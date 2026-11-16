@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11 - Readable headers for linked items
+
+- A linked item whose collection names no label field is titled by its `label` field, and only without
+  one by its `documentId`.
+
 ## 2026-11 - Lint, CI and a test of the whole app
 
 - Internal: Vitest 4 (the 15 audit advisories of Vitest 2 are gone; 2 moderate dev-only ones remain via
