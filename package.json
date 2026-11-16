@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "settings:backup": "node build-tools/backupSettings.js",
     "items:dump": "node build-tools/dumpItems.js",
-    "fields:sync": "node build-tools/syncFieldConfig.js"
+    "fields:sync": "node build-tools/syncFieldConfig.js",
+    "project:create": "node build-tools/createProject.js"
   },
   "dependencies": {
     "highlight.js": "^11.12.0",
