@@ -33,11 +33,13 @@ describe('linked items', () => {
     expect(item.remarks).toBe('')
   })
 
-  test('the header is the label field value, else the id', () => {
-    const item = { label: ' item_1 ', __onlineMeta: { id: 'doc1' } }
-    expect(describeLinkedItem(item, 'label')).toBe('item_1')
-    expect(describeLinkedItem({ ...item, label: '' }, 'label')).toBe('doc1')
-    expect(describeLinkedItem(item, '')).toBe('doc1')
+  test('the header is the configured label field value, else the label, else the id', () => {
+    const item = { title: ' Title ', label: ' item_1 ', __onlineMeta: { id: 'doc1' } }
+    expect(describeLinkedItem(item, 'title')).toBe('Title')
+    expect(describeLinkedItem({ ...item, title: '' }, 'title')).toBe('item_1')
+    expect(describeLinkedItem(item, '')).toBe('item_1')
+    expect(describeLinkedItem({ ...item, label: '' }, '')).toBe('doc1')
+    expect(describeLinkedItem({ __onlineMeta: { id: 'doc2' } }, 'title')).toBe('doc2')
   })
 
   test('language maps fall back to de, en, then any entry', () => {
