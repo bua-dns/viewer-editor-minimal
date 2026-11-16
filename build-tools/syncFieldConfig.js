@@ -11,6 +11,7 @@ import { confirmWith, runMenu } from './fieldSyncMenu.js'
 import { checkProjectField, loadProjectState, resolveProjectToken, syncProjectField } from './fieldSyncStrapi.js'
 import { PROJECTS_DIR_ENV_KEY } from './projectMode.js'
 import { listBackupableProjects, TOKEN_ENV_KEY } from './settingsBackup.js'
+import { withTerminalMenu } from './menuTerminal.js'
 
 export const USAGE = `Usage: pnpm fields:sync                     (menu, in a terminal)
        pnpm fields:sync check <project> --from <collection> --to <collection> --field <key>
@@ -91,28 +92,17 @@ export async function main(argv, io) {
   }
 }
 
-// The menu talks on stderr; Ctrl+C exits with 130, Ctrl+D quits quietly.
-async function startMenu(projectsDir) {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stderr })
-  rl.on('SIGINT', () => process.exit(130))
-  const closed = new Promise((resolve) => rl.once('close', resolve))
-  const ask = (prompt) => Promise.race([rl.question(prompt), closed.then(() => Promise.reject(new Error('closed')))])
-  const write = (line) => process.stderr.write(`${line}\n`)
-  const io = { write, confirm: (question) => confirmWith(ask, question), projectsDir, env: process.env, fetchImpl: fetch }
-  try {
-    await runMenu({
+function startMenu(projectsDir) {
+  return withTerminalMenu(({ ask, write }) => {
+    const io = { write, confirm: (question) => confirmWith(ask, question), projectsDir, env: process.env, fetchImpl: fetch }
+    return runMenu({
       ask,
       write,
       listProjects: () => listBackupableProjects(projectsDir),
       loadState: (name) => loadProjectState({ projectsDir, name, token: resolveProjectToken(projectsDir, name), fetchImpl: fetch }),
       run: (argv) => main(argv, io),
     })
-  } catch (error) {
-    if (error.message !== 'closed') throw error
-  } finally {
-    rl.close()
-  }
-  return 0
+  })
 }
 
 async function confirmInTerminal(question) {
