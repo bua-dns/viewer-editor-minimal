@@ -192,6 +192,7 @@ Entscheidungen und Fallstricke:
 - `build-tools/projectMode.js` - Projekt-Modi: Projektordner auflösen, `public/`-Overlay, `index.html`-Titel/Favicon
 - `build-tools/projectCreate*.js`, `createProject.js` - neues Projekt anlegen (`pnpm project:create`)
 - `package.json` / `pnpm-lock.yaml` - Abhängigkeiten und Skripte
+- `CLAUDE.md` - Arbeitsregeln für Claude Code, u. a. welche Doku bei welcher Änderung mitzieht
 - `docs/` - `technical-documentation.md` (dieses Dokument), `how-to-use-this-tool.md`, `conventions.md`,
   `changelog.md`
 - `public/app-config/` - Grundkonfiguration `viewer-editor-app-config.v1.json` und Wording
