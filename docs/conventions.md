@@ -10,13 +10,68 @@
 ## Datenformate
 
 - Der Datenmodus (JSON/CSV) muss zum hochgeladenen Dateityp passen.
-- JSON akzeptiert entweder ein Top-Level-Array oder ein Objekt mit `data`-Array.
-- CSV erwartet eine Header-Zeile, danach Datensätze.
-- Spaltennamen in CSV müssen eindeutig sein und dürfen nicht leer sein.
-- Signifikante Leerzeichen in CSV-Feldwerten bleiben erhalten; nur Zeilenumbrüche/CRLF-Terminatoren werden entfernt.
+- Wenn noch keine Datei geladen ist, können alternativ passende Beispieldaten je Modus geladen werden.
+- Ein Import ist atomar: Ist die Datei ungültig, bleibt der bisherige Stand vollständig erhalten.
+
+### JSON
+
+Zwei Formen werden gelesen. Ein Top-Level-Array von Objekten:
+
+```json
+[
+  {
+    "inventory_number": "A.51-98-6-778",
+    "species": "Cedrus atlantica",
+    "collector": "Georg August Schweinfurth",
+    "location": "Tugurt bei Batna",
+    "date": "3.6.1898",
+    "scan": "https://example.org/card-1.jpg"
+  }
+]
+```
+
+Oder ein Objekt mit Daten und eingebetteter Konfiguration (so schreibt die App auch den Export):
+
+```json
+{
+  "data": [
+    { "inventory_number": "A.51-98-6-778", "species": "Cedrus atlantica", "scan": "https://example.org/card-1.jpg" }
+  ],
+  "config": {
+    "version": 1,
+    "fields": {
+      "species": { "type": "normal", "label": "", "order": 0, "placeholder": "" }
+    }
+  },
+  "suspendedItems": [],
+  "replacements": {
+    "allFields": { "Berl.": "Berlin" }
+  }
+}
+```
+
+- Jedes Element in `data` (bzw. im Array) muss ein Objekt sein; ist `data` vorhanden, muss es ein Array sein.
+- `config` ist optional; wenn vorhanden, ein gültiges Objekt mit `fields` (Aufbau siehe
+  [Konfiguration](#konfiguration-json)). Ohne `config` (reines Array, CSV) startet die Datenquelle ohne
+  Felder; der Tab `Konfiguration` bietet die Schlüssel aus den Daten zum Hinzufügen an.
+- `suspendedItems` ist optional, ein Array von Item-Indizes.
+- `replacements` ist optional, ein Objekt (siehe [Replacements](#replacements)).
+
+### CSV
+
+```csv
+inventory_number,species,collector,scan
+A.51-98-6-778,Cedrus atlantica,Georg August Schweinfurth,https://example.org/card-1.jpg
+```
+
+- Die erste Zeile ist der Header, danach folgen die Datensätze.
+- Spaltennamen müssen eindeutig sein und dürfen nicht leer sein.
+- Signifikante Leerzeichen in Feldwerten bleiben erhalten; entfernt werden nur Zeilenumbrüche (auch CRLF)
+  und ein BOM am Dateianfang.
 - Werte mit Komma, Anführungszeichen oder Zeilenumbruch stehen in Anführungszeichen (`""` für ein `"`);
   ein Zeilenumbruch in Anführungszeichen gehört zum Wert.
-- Wenn noch keine Datei geladen ist, können alternativ passende Beispieldaten je Modus geladen werden.
+- Eine Spalte `scan` (Groß-/Kleinschreibung egal) wird als Digitalisat-URL gelesen.
+- Der CSV-Export enthält nur die Daten, keine Konfiguration und keine Ersetzungsregeln.
 
 ## Feldkonventionen
 
@@ -28,7 +83,7 @@
 
 ## Konfiguration (JSON)
 
-- Beim JSON-Export wird immer das kanonische Format `{ data, config, replacements, suspendedItems }` geschrieben.
+- Beim JSON-Export wird immer das kanonische Format `{ data, config, suspendedItems, replacements }` geschrieben; `config` enthält auch die Viewer-Einstellungen der Datenquelle (`language`, `languageMode`, `primaryColor`, `dataInspectionMode`).
 - Im Online-Modus liegen `config` und `replacements` in getrennten Props der Viewer-Settings: `Konfiguration anwenden` schreibt nur `settings`, `Änderungen speichern` nur `replacements`.
 - Optional kann `suspendedItems` bereits beim JSON-Import mitgegeben werden (Array von Item-Indizes).
 - `config.fields` muss ein Objekt sein, dessen Schlüssel den Feldnamen entsprechen.
@@ -83,12 +138,13 @@
 
 ### Anwendung
 
-- **Ersetzungen werden angewendet, sobald eine Regel hinzugefügt oder `Ersetzungen anwenden` geklickt wird** - ohne Vorschau und ohne Rückfrage. Das bloße Laden von Regeln ändert nichts.
-- Offline wirkt ein Lauf auf die geladenen Datensätze, online auf die **gesamte Collection**: geladene Items ändern sich sofort sichtbar, alle übrigen werden nachgeladen und als ungespeicherte Änderungen vorgemerkt. Geschrieben wird erst mit `Änderungen speichern`.
-- Es gibt kein Undo. Vor dem Speichern hilft nur `Reset`; das Entfernen einer Regel wirkt ausschließlich auf künftige Läufe.
-- Gesucht wird **literal** (kein Regex), als **Teilzeichenkette** und **case-sensitiv**; ersetzt werden alle Vorkommen. Ein leerer Ersetzungstext löscht den Suchtext.
-- Betroffen sind nur Felder der Typen `normal` und `text` mit String-Wert. Read-only-Felder sowie `scan`, `suspendEditing` und `__onlineMeta` bleiben unangetastet.
-- `allFields` bedeutet: jedes konfigurierte Feld, das diese Bedingungen erfüllt. Aus der Konfiguration entfernte Felder sind nicht dabei.
+- Gesucht wird **literal** (kein Regex), als **Teilzeichenkette** und **case-sensitiv**; ersetzt werden alle
+  Vorkommen. Ein leerer Ersetzungstext löscht den Suchtext. Je Feld wirken erst die `allFields`-Regeln, dann
+  die feldspezifischen, jeweils in Einfügereihenfolge.
+- Betroffen sind nur Felder der Typen `normal` und `text` mit String-Wert, keine sichtbaren Read-only-Felder
+  und nicht `scan`, `suspendEditing`, `__onlineMeta`.
+- Wann Regeln angewendet werden (nur beim Hinzufügen und mit `Ersetzungen anwenden`, online auf die ganze
+  Collection, kein Undo), beschreibt die [Bedienungsanleitung](how-to-use-this-tool.md#ersetzungen-tab-ersetzungen).
 
 ## Speichern und Dateinamen
 

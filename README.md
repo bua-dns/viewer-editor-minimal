@@ -1,6 +1,8 @@
-# Viewer Editor Minimal
+# Viewer-Editor
 
-Kleine Vue-3-Webapp zum Laden, Durchsuchen, Bearbeiten und Exportieren von JSON- und CSV-Listen mit Objektkarten (inkl. Scan-Vorschau).
+Vue-3-Webapp zum Sichten und Bearbeiten von Objektlisten mit Scan-Vorschau: offline aus JSON- oder
+CSV-Dateien, online direkt in einer Strapi-Datenbank. Ein Build pro Projekt (`--mode <project>`), dazu
+Admin-Skripte für Projekte und Strapi-Konfiguration.
 
 > Diese README ist die kurze Einstiegs- und Setup-Beschreibung.
 > Die maßgebliche Implementierungs- und Architekturreferenz ist
@@ -80,7 +82,7 @@ pnpm test
 pnpm lint
 ```
 
-CI (`.github/workflows/ci.yml`) führt bei jedem Push Lint, Tests und Build aus.
+CI (`.github/workflows/ci.yml`) führt bei jedem Push und Pull Request Lint, Tests und Build aus.
 
 ## Admin-Skripte
 
@@ -95,110 +97,10 @@ pnpm project:create                      # neues Projekt im Config-Repo anlegen 
 
 Details: [technische Dokumentation, Kapitel 2](docs/technical-documentation.md#2-tech-stack-und-lokale-entwicklung).
 
-## Erwartetes JSON-Format
+## Datenformate
 
-Beim Import werden zwei JSON-Formate akzeptiert:
-
-1) Top-Level-Array (kompatibel zum bisherigen Verhalten):
-
-```json
-[
-  {
-    "inventory_number": "A.51-98-6-778",
-    "species": "Cedrus atlantica",
-    "collector": "Georg August Schweinfurth",
-    "location": "Tugurt bei Batna",
-    "date": "3.6.1898",
-    "scan": "https://example.org/card-1.jpg"
-  }
-]
-```
-
-2) Objekt mit eingebettetem Nutzdaten- und Konfigurationsblock:
-
-```json
-{
-  "data": [
-    {
-      "inventory_number": "A.51-98-6-778",
-      "species": "Cedrus atlantica",
-      "scan": "https://example.org/card-1.jpg"
-    }
-  ],
-  "config": {
-    "version": 1,
-    "fields": {
-      "species": {
-        "type": "normal",
-        "label": "",
-        "order": 0,
-        "placeholder": ""
-      }
-    }
-  },
-  "replacements": {
-    "abbreviations": { "Berl.": "Berlin" }
-  }
-}
-```
-
-Beim JSON-Export nutzt die App immer das kanonische Format `{ data, config, suspendedItems, replacements }`. `suspendedItems` ist ein Array von Item-Indizes und darf auch beim Import mitgegeben werden; `replacements` wird unverändert durchgereicht.
-Wenn beim Download noch nicht angewendete Konfigurationsänderungen vorhanden sind, werden diese vor dem Export automatisch angewendet. Dadurch passen exportierte Daten und exportierte Konfiguration immer zusammen.
-
-### Feldtyp `candidate` in `config.fields`
-
-`candidate` ist ein regulärer Feldtyp in `config.fields` und speichert den Vorschlagswert selbst als String im Item.
-
-Beispiel:
-
-```json
-{
-  "fields": {
-    "title": {
-      "type": "normal"
-    },
-    "title_candidate": {
-      "type": "candidate",
-      "candidate": {
-        "targetField": "title",
-        "inputType": "normal"
-      }
-    }
-  }
-}
-```
-
-Hinweise:
-- `candidate.targetField` ist Pflicht und muss auf ein vorhandenes, nicht-`candidate` Feld zeigen.
-- Gültige Zieltypen: `normal`, `text`, `integer`, `checkbox`, `wikidata-autosuggest`.
-- `candidate.inputType` ist optional und kann `normal` (Default) oder `text` sein.
-- In der Sidebar ist pro Candidate-Feld ein Inline-Button verfügbar: Klick übernimmt den Vorschlag in das Ziel-Feld.
-- Bei Zieltyp `wikidata-autosuggest` wird der Wert als Such-Query vorbefüllt und die Suche direkt gestartet (ohne Auto-Selektion).
-
-Hinweise:
-- Nicht-Objekte im Array werden abgewiesen.
-- Falls `data` vorhanden ist, muss `data` ein Array sein.
-- Falls `config` vorhanden ist, muss `config` ein valides Objekt mit `fields` sein. Optional trägt `config` die Viewer-Einstellungen `language`, `languageMode`, `primaryColor` und `dataInspectionMode`; fehlende Werte kommen aus der Grundkonfiguration.
-- Ohne `config` (reines Array, CSV) startet die Datenquelle ohne Felder. Der Tab `Konfiguration` listet die Schlüssel aus den Daten zum Hinzufügen.
-- Falls `replacements` vorhanden ist, muss `replacements` ein Objekt sein. Inhalt wird derzeit nicht weiter validiert und beim Export unverändert durchgereicht.
-- Bei ungültigem JSON oder falscher Struktur zeigt die App eine Fehlermeldung.
-- Für die Bildvorschau muss `scan` eine direkt ladbare Bild-URL sein (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`).
-
-## Erwartetes CSV-Format
-
-CSV erwartet eine Header-Zeile und danach Datensätze:
-
-```csv
-inventory_number,species,collector,scan
-A.51-98-6-778,Cedrus atlantica,Georg August Schweinfurth,https://example.org/card-1.jpg
-```
-
-Hinweise:
-- Das Feld `scan` wird automatisch als Digitalisat-URL interpretiert und für die Scan-Anzeige genutzt.
-- Headernamen müssen eindeutig sein (keine doppelten Spaltennamen).
-- Leere Spaltennamen sind unzulässig.
-- Führende/nachgestellte Leerzeichen in CSV-Werten bleiben beim Import erhalten (auch in unquoted Feldern).
-- CRLF-Zeilenenden werden unterstützt; nur der Zeilenumbruch selbst wird entfernt.
+Welche JSON- und CSV-Dateien die App liest und schreibt (mit Beispielen), steht in den
+[Konventionen](docs/conventions.md#datenformate).
 
 ## Projektstruktur (Überblick)
 

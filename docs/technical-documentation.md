@@ -294,7 +294,8 @@ erscheint im Ziel nur richtig, wenn es dort dieselbe Struktur und dieselbe Feldk
 - `build-tools/projectMode.js` - Projekt-Modi: Projektordner auflösen, `public/`-Overlay, `index.html`-Titel/Favicon
 - `build-tools/projectCreate*.js`, `createProject.js` - neues Projekt anlegen (`pnpm project:create`)
 - `package.json` / `pnpm-lock.yaml` - Abhängigkeiten und Skripte
-- `docs/` - `technical-documentation.md` (dieses Dokument), `conventions.md`, `changelog.md`
+- `docs/` - `technical-documentation.md` (dieses Dokument), `how-to-use-this-tool.md`, `conventions.md`,
+  `changelog.md`
 - `public/app-config/` - Grundkonfiguration `viewer-editor-app-config.v1.json` und Wording
   `wording.json`, beide zur Laufzeit geladen (siehe [4.2](#42-grundkonfiguration-publicapp-config))
 
@@ -696,7 +697,8 @@ Ort jedes Treffers (`Level-1 / Level-2`, leere Werte als "Ohne Zuordnung") und d
   bleibt danach als lokaler Filter über den Treffern stehen. Treffer lassen sich bearbeiten und speichern
   wie Items einer Kategorie. Zurück (Knopf, leere Anfrage + Enter, Abschalten des Schalters) lädt die
   gewählte Kategorie neu bzw. leert die Liste ohne Auswahl; ein Klick auf eine Level-1-Box verlässt die
-  Treffer ebenfalls. Es gibt **keine Obergrenze** für die Trefferzahl.
+  Treffer ebenfalls. Mehr als 500 Treffer lädt die Suche nicht und bittet um eine genauere Anfrage (siehe
+  [12.4](#124-query-aufbau)).
 
 Trefferzähler im Listenkopf und Vor/Zurück folgen dem, was die Liste zeigt (`navigableViewItems`): in einer
 Kategorie nur deren Treffer, in der Trefferansicht alle.
@@ -712,7 +714,7 @@ dort dauerhaft geöffnet.
 **Die Feldkonfiguration hat keinen Default.** Sie kommt immer aus der Datenquelle (`config` der JSON-Datei
 bzw. `viewer-setting.settings`, siehe [4.1](#41-zwei-ebenen)). Jeder Import setzt sie zuerst zurück
 (`initializeUserConfig()`) und wendet dann eine mitgelieferte `config` an. Eine Datenquelle ohne `config`
-(reines JSON-Array, CSV) startet ohne Felder - außer offline beim ersten Laden, siehe oben; es wird nichts
+(reines JSON-Array, CSV) startet ohne Felder - außer offline beim ersten Laden, siehe unten; es wird nichts
 aus den Datenschlüsseln abgeleitet und nichts im Browser zwischengespeichert.
 
 `Feld hinzufügen` ist ein **Dropdown der noch nicht konfigurierten Felder**: online die Felder des
@@ -855,7 +857,7 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
 - `ItemFieldEditor.vue` kapselt das Rendering der Datenfelder in der Sidebar.
 - `suspendEditing` wird dort **nicht** als Datenfeld gerendert. Die Checkbox liegt im Sidebar-Header
   (gerendert in `App.vue`, `sidebar-suspend-toggle`, neben dem Close-Button); zusätzlich existiert je
-  Item eine Checkbox in der grauen Item-Leiste der Karten-/Listenansicht (`ListPanel.vue`).
+  Item eine Checkbox in der grauen Item-Leiste der Karten-/Listenansicht (`ListItems.vue`).
 - `__onlineMeta` erscheint nie als editierbares Feld.
 - Nur bei `dataInspectionMode = true` rendert `ItemFieldEditor.vue` am Ende der Feldliste eine
   JSON-Preview des selektierten Rohobjekts (`<pre>`) mit `show/hide raw data` und `Copy raw data`.
@@ -906,7 +908,8 @@ Die Data-Transfer-Funktion ist modularisiert:
 - `useDataTransferStore.js` kapselt Datenmodus, Session-Persistenz und Dateinamenslogik.
 - `useDataImportExport.js` kapselt Dateityp-Prüfung, Importpfad (`csv`/`json`), Beispieldaten,
   Start-from-Scratch, Download und Reset.
-- Parsing/Serialisierung liegen in `useViewerData` und im User-Config-Store.
+- Parsing liegt in `useViewerData` (JSON, CSV-Mapping) und `src/domain/csvFormat.js` (CSV lesen/schreiben),
+  die Serialisierung der Konfiguration im User-Config-Store.
 - `App.vue` orchestriert die Integrationspunkte und bindet die Handler in die UI ein.
 
 ### 9.1 Datenmodus im Header
@@ -926,7 +929,8 @@ Die Data-Transfer-Funktion ist modularisiert:
 
 ### 9.2 JSON-Import
 
-1. Die Datei wird in `App.vue` per `<input type="file">` geladen.
+1. Die Datei wird in `DataTransferControls.vue` per `<input type="file">` gewählt (`file-selected`) und in
+   `useDataImportExport` per `file.text()` gelesen.
 2. Der Text geht an `importFromJsonText(text, fileName)`.
 3. `parseJsonPayload` validiert:
    - gültiges JSON
@@ -1101,7 +1105,9 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
   persistiert. `connectionMode` aus der App-Config kann ihn fixieren; dann wird kein Umschalter angeboten.
 - Login/Logout für Strapi-FE-Users laufen über `useAuthStore.js` + `strapiApi.js` (JWT +
   Session-Restore beim App-Start).
-- Der gesamte HTTP-Zugriff liegt in `src/services/strapiApi.js`. `strapiFetchJson(...)` setzt
+- Strapi-Requests laufen über `strapiFetchJson(...)` in `src/services/strapiApi.js`; die übrigen
+  `services/strapi*.js` bauen darauf auf. Ausnahme: der Verbindungstest in `useConnectionProfileStore.js`
+  ruft `fetch` direkt auf (ohne den Timeout und die Fehlerform unten). `strapiFetchJson(...)` setzt
   `Accept`, bei Body `Content-Type` und bei vorhandenem Token `Authorization: Bearer ...`; Fehlerobjekte
   tragen `status` und `payload`, die Fehlermeldung stammt bevorzugt aus `payload.error.message`.
   - **Timeout:** jeder Request endet nach `READ_TIMEOUT_MS` (30 s, `GET`) bzw. `WRITE_TIMEOUT_MS`
