@@ -135,6 +135,18 @@ describe('project:create menu', () => {
     expect(io.ask).toHaveBeenCalledTimes(9)
   })
 
+  test('a failed write is shown and the confirmation is asked again', async () => {
+    const { io, lines, done } = session(['', 'demo', '', '', '', '', '', '', 'y', 'y', 'n'])
+    io.create.mockImplementationOnce(() => {
+      throw new Error('EBUSY: resource busy')
+    })
+    await done
+
+    expect(lines).toContain('Error: EBUSY: resource busy')
+    expect(io.create).toHaveBeenCalledTimes(2)
+    expect(lines).toContain(`Created ${path.join(projectsDir, 'demo')}`)
+  })
+
   test('copy takes its defaults from the source and asks the profile again', async () => {
     const { io, prompts, done } = session(['4', '', 'demo', '', '', '', 'https://cms.example.org/other', '', '', 'y'])
     await done

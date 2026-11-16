@@ -232,30 +232,38 @@ function writeFolder(dir, files) {
   }
 }
 
+// Retries cover short Windows locks (virus scanner, indexer, a file watcher letting go).
+const RM_OPTIONS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
+
 /**
- * Builds the new folder next to the old one (dot names: not listed as projects), swaps the two, moves
- * the kept entries (KEPT_ON_OVERWRITE) over and deletes the old folder. Until the swap the old
- * folder is untouched; if moving a kept entry fails, the old folder stays and the error names it.
+ * Replaces the folder's content in place: the folder itself is never renamed, because Windows refuses
+ * that while a dev server or editor watches it. Steps: build the new files in a dot folder next to it
+ * (not listed as a project), back up the entries that get replaced (all but KEPT_ON_OVERWRITE), delete
+ * them, copy the new files in, delete staging and backup. Until the deleting starts the old folder is
+ * untouched; after that, a failure names the backup.
  */
 function replaceProject(projectsDir, plan) {
   const dir = path.join(projectsDir, plan.name)
   const stamp = Date.now()
   const staging = path.join(projectsDir, `.${plan.name}.new-${stamp}`)
-  const old = path.join(projectsDir, `.${plan.name}.old-${stamp}`)
+  const backup = path.join(projectsDir, `.${plan.name}.old-${stamp}`)
   writeFolder(staging, plan.files)
+  const replaced = fs.readdirSync(dir).filter((entry) => !KEPT_ON_OVERWRITE.includes(entry))
   try {
-    fs.renameSync(dir, old)
+    for (const entry of replaced) fs.cpSync(path.join(dir, entry), path.join(backup, entry), { recursive: true })
   } catch (error) {
-    fs.rmSync(staging, { recursive: true, force: true })
-    throw new Error(`Cannot replace ${dir} (is a dev server or editor using it?): ${error.message}`)
+    fs.rmSync(staging, RM_OPTIONS)
+    fs.rmSync(backup, RM_OPTIONS)
+    throw new Error(`Cannot back up ${dir}; nothing was changed: ${error.message}`)
   }
-  fs.renameSync(staging, dir)
   try {
-    for (const entry of keptEntries(old)) fs.renameSync(path.join(old, entry), path.join(dir, entry))
+    for (const entry of replaced) fs.rmSync(path.join(dir, entry), RM_OPTIONS)
+    fs.cpSync(staging, dir, { recursive: true })
   } catch (error) {
-    throw new Error(`Replaced ${dir}, but could not move the kept files over; they are still in ${old}: ${error.message}`)
+    throw new Error(`Replacing ${dir} failed (is a dev server or editor using it?). Old files: ${backup}, new files: ${staging}. ${error.message}`)
   }
-  fs.rmSync(old, { recursive: true, force: true })
+  fs.rmSync(staging, RM_OPTIONS)
+  fs.rmSync(backup, RM_OPTIONS)
   return dir
 }
 

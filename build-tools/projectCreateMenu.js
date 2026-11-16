@@ -176,18 +176,32 @@ function devBase(session, answers) {
   return session.source?.projectJson.base || defaultBase(answers.name, 'serve')
 }
 
+// Asks until the project is written (returns its folder), declined (BACK) or quit (QUIT). A failed
+// write (e.g. a locked file) is shown and asked again, so it can be retried after fixing the cause.
+async function createConfirmed(io, plan, overwrite) {
+  for (;;) {
+    const answer = (await io.ask(`${overwrite ? 'Replace' : 'Create'} this project? [y/N] (b back, q quit) `)).trim().toLowerCase()
+    if (answer === 'q') return QUIT
+    if (answer !== 'y' && answer !== 'yes') {
+      io.write('Nothing written.')
+      return BACK
+    }
+    try {
+      return io.create(plan)
+    } catch (error) {
+      io.write(`Error: ${error.message}`)
+      io.write('Fix the cause, then answer y to try again.')
+    }
+  }
+}
+
 async function confirmAndCreate(io, session) {
   const answers = answersOf(session)
   const plan = planProject(answers, session.source)
   io.write('')
   describePlan(plan, io.projectsDir).forEach((line) => io.write(line))
-  const answer = (await io.ask(`${answers.overwrite ? 'Replace' : 'Create'} this project? [y/N] (b back, q quit) `)).trim().toLowerCase()
-  if (answer === 'q') return QUIT
-  if (answer !== 'y' && answer !== 'yes') {
-    io.write('Nothing written.')
-    return BACK
-  }
-  const dir = io.create(plan)
+  const dir = await createConfirmed(io, plan, answers.overwrite)
+  if (typeof dir !== 'string') return dir
   nextStepLines(session, answers, dir).forEach((line) => io.write(line))
   if (answers.profile) {
     io.write('')

@@ -141,12 +141,13 @@ Legt `<projects dir>/<name>/` im Config-Repo an, sodass `pnpm dev --mode <name>`
 lokal, nie nach Strapi, und committet nicht im Config-Repo. Scheitert ein Schreibvorgang, wird der neue Ordner
 wieder entfernt.
 
-- **Vorhandener Name:** das Menü fragt `Overwrite it? [y/N]`; `n` fragt nach einem anderen Namen. Beim
-  Überschreiben entsteht der neue Ordner zuerst als `.<name>.new-<zeit>` daneben, dann werden die Ordner
-  getauscht, `.env.local`, `settings-backups/`, `item-dumps/` und `_INTERN/` aus dem alten übernommen und der
-  alte gelöscht; alles andere darin ist weg (im Config-Repo per git wiederherstellbar, wenn committet). Bis zum
-  Tausch bleibt der alte Ordner unberührt; ist er gesperrt (z. B. laufender Dev-Server), bricht das Tool mit
-  Hinweis ab.
+- **Vorhandener Name:** das Menü fragt `Overwrite it? [y/N]`; `n` fragt nach einem anderen Namen. Ersetzt
+  wird im Ordner selbst, der Ordner wird nie umbenannt (Windows verweigert das, solange ein Dev-Server oder
+  Editor ihn beobachtet: `EPERM`/`EBUSY`). Ablauf: neue Dateien in `.<name>.new-<zeit>` daneben, Sicherung der zu
+  ersetzenden Einträge in `.<name>.old-<zeit>`, diese Einträge löschen, neue hineinkopieren, beide Hilfsordner
+  löschen. `.env.local`, `settings-backups/`, `item-dumps/` und `_INTERN/` bleiben, alles andere ist danach weg.
+  Scheitert ein Schritt, nennt der Fehler die Sicherung; das Menü zeigt ihn und fragt erneut `Replace this
+  project?`, sodass nach dem Beheben der Ursache ein zweiter Versuch möglich ist.
 
 | Start | Dateien | Gefragt (Enter = Vorschlag) |
 | --- | --- | --- |
