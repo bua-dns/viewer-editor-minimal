@@ -22,6 +22,9 @@ Admin-Skripte für Projekte und Strapi-Konfiguration.
 - Online-Betrieb gegen Strapi: Login (FE-Users), Laden der Konfiguration und Items, feldgenaues Speichern
 - Anlegen neuer Items im Online-Modus (lokaler Entwurf, Persistenz beim Speichern)
 - Items ableiten (optional, online): aus einem Item ein verknüpftes Item in einer anderen Collection anlegen
+- Collection-Layout (online): mehrere Deployments teilen sich eine Strapi-Konfiguration; verknüpfte Items einer
+  zweiten Collection erscheinen unter dem gewählten Item und lassen sich dort bearbeiten, lösen oder löschen
+- Projekt-Modi: ein Build je Projekt mit eigener Grundkonfiguration, Titel und Favicon
 - Hierarchische Navigation (Level-1-Boxen, einklappbare Level-2-Gruppen) mit bedarfsgesteuertem Nachladen
 - Konfigurierbare Feldtypen: `normal`, `text`, `integer`, `checkbox`, `candidate`, `wikidata-autosuggest`
 - Wikidata-Autosuggest inkl. Priorisierung, Statement-Nachladen und mehrsprachigen Labels
