@@ -3,15 +3,22 @@ import { useAppConfigStore } from './useAppConfigStore'
 import { useConnectionProfileStore } from './useConnectionProfileStore'
 import { createLocalStorageMock } from '../../test/helpers/storageMock.js'
 
-// Stubs the two endpoints `testConnection` probes. `status` is returned for both.
-function stubConnectionTest(status = 200) {
+// Stubs the two endpoints `testConnection` probes. `status` is returned for both; Strapi answers JSON
+// even for errors, `isJson: false` imitates an HTML page (proxy or SPA fallback).
+function stubConnectionTest(status = 200, { isJson = true } = {}) {
   const calls = []
   globalThis.fetch = async (url, options = {}) => {
-    calls.push({ url, method: options.method || 'GET' })
-    return { ok: status < 400, status }
+    calls.push({ url, method: options.method || 'GET', signal: options.signal })
+    const json = async () => {
+      if (!isJson) throw new SyntaxError('Unexpected token <')
+      return { data: null }
+    }
+    return { ok: status < 400, status, json }
   }
   return calls
 }
+
+const PROFILE = { baseUrl: 'https://cms.example.org/project', configPath: '/api/viewer-setting' }
 
 describe('useConnectionProfileStore', () => {
   const originalFetch = globalThis.fetch
@@ -131,5 +138,54 @@ describe('useConnectionProfileStore', () => {
     expect(calls).toHaveLength(0)
     expect(store.clearConnectionProfile()).toBe(false)
     expect(store.connectionProfile.value.baseUrl).toBe('https://shipped.example.org')
+  })
+
+  test('connection test reports the status of both endpoints, each request with a timeout', async () => {
+    const calls = stubConnectionTest(403)
+
+    const result = await useConnectionProfileStore().testConnection(PROFILE)
+
+    expect(result.ok).toBe(true)
+    expect(result.details).toEqual({ configStatus: 403, authStatus: 403 })
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET https://cms.example.org/project/api/viewer-setting',
+      'POST https://cms.example.org/project/api/auth/local',
+    ])
+    expect(calls.every((call) => call.signal instanceof AbortSignal)).toBe(true)
+  })
+
+  test('connection test fails when an endpoint answers with a page instead of JSON', async () => {
+    stubConnectionTest(200, { isJson: false })
+
+    const result = await useConnectionProfileStore().testConnection(PROFILE)
+
+    expect(result.ok).toBe(false)
+    expect(result.error).toMatch(/did not answer with JSON/)
+    expect(result.details).toEqual({ configStatus: 200, authStatus: 200 })
+  })
+
+  test('connection test names the endpoint that could not be reached', async () => {
+    globalThis.fetch = async () => {
+      throw new TypeError('Failed to fetch')
+    }
+
+    const result = await useConnectionProfileStore().testConnection(PROFILE)
+
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('Could not reach config endpoint. The server could not be reached.')
+    expect(result.configUrl).toBe('https://cms.example.org/project/api/viewer-setting')
+  })
+
+  test('connection test keeps the config status when only the auth probe fails', async () => {
+    globalThis.fetch = async (url) => {
+      if (url.endsWith('/api/auth/local')) throw new TypeError('Failed to fetch')
+      return { ok: true, status: 200, json: async () => ({ data: {} }) }
+    }
+
+    const result = await useConnectionProfileStore().testConnection(PROFILE)
+
+    expect(result.ok).toBe(false)
+    expect(result.error).toMatch(/^Config endpoint is reachable, but auth endpoint probe failed\./)
+    expect(result.details).toEqual({ configStatus: 200 })
   })
 })

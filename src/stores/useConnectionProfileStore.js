@@ -5,7 +5,7 @@ import {
   parseConnectionProfileJsonText,
   validateConnectionProfile,
 } from '../domain/connectionProfile'
-import { checkDataModelImplementationInStrapi } from '../services/strapiApi'
+import { checkDataModelImplementationInStrapi, probeStrapiEndpoint } from '../services/strapiApi'
 import { useAppConfigStore } from './useAppConfigStore'
 
 // A profile shipped in the basic config is fixed. Without one, the user enters a profile
@@ -136,102 +136,74 @@ function buildDraftProfile() {
   }
 }
 
-async function testConnection(input = {}) {
+// The connection test asks two endpoints without credentials; any answer but 404 shows they exist.
+const AUTH_PROBE_PATH = '/api/auth/local'
+const AUTH_PROBE_BODY = { identifier: '__probe__', password: '__probe__' }
+
+/** The profile to check: the form input if given, else the saved one; validated and normalized. */
+function resolveProfileToCheck(input) {
   const profile = Object.keys(input || {}).length ? createSavedConnectionProfile(input) : connectionProfile.value
   if (!profile) {
     return { ok: false, error: 'No connection profile available.', errors: { profile: 'missing' } }
   }
-
   const validation = validateConnectionProfile(profile)
   if (!validation.ok) {
     return { ok: false, error: 'Validation failed.', errors: validation.errors }
   }
+  return { ok: true, profile: validation.profile }
+}
 
-  if (typeof globalThis.fetch !== 'function') {
-    return { ok: false, error: 'Fetch API is not available in this environment.' }
+function describeProbeProblem(config, auth) {
+  if (config.status === 404 || auth.status === 404) {
+    return 'Connection test failed. One or more endpoints returned 404.'
+  }
+  if (!config.isJson || !auth.isJson) {
+    return 'Connection test failed. An endpoint did not answer with JSON; the base URL may not point to Strapi.'
+  }
+  return ''
+}
+
+async function testConnection(input = {}) {
+  const resolved = resolveProfileToCheck(input)
+  if (!resolved.ok) return resolved
+  const { profile } = resolved
+  const urls = {
+    configUrl: joinBaseUrlAndPath(profile.baseUrl, profile.configPath),
+    authUrl: joinBaseUrlAndPath(profile.baseUrl, AUTH_PROBE_PATH),
   }
 
-  const configUrl = joinBaseUrlAndPath(validation.profile.baseUrl, validation.profile.configPath)
-  const authUrl = joinBaseUrlAndPath(validation.profile.baseUrl, '/api/auth/local')
-
-  let configStatus = null
-  let authStatus = null
-
+  let config
   try {
-    const configResponse = await fetch(configUrl, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-    configStatus = configResponse.status
-  } catch {
-    return { ok: false, error: 'Could not reach config endpoint.', configUrl, authUrl }
+    config = await probeStrapiEndpoint({ profile, path: profile.configPath })
+  } catch (error) {
+    return { ok: false, error: `Could not reach config endpoint. ${error.message}`, ...urls }
   }
 
+  let auth
   try {
-    const authResponse = await fetch(authUrl, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ identifier: '__probe__', password: '__probe__' }),
-    })
-    authStatus = authResponse.status
-  } catch {
+    auth = await probeStrapiEndpoint({ profile, path: AUTH_PROBE_PATH, method: 'POST', body: AUTH_PROBE_BODY })
+  } catch (error) {
     return {
       ok: false,
-      error: 'Config endpoint is reachable, but auth endpoint probe failed.',
-      configUrl,
-      authUrl,
-      details: {
-        configStatus,
-      },
+      error: `Config endpoint is reachable, but auth endpoint probe failed. ${error.message}`,
+      ...urls,
+      details: { configStatus: config.status },
     }
   }
 
-  const hasConfigEndpoint = configStatus !== 404
-  const hasAuthEndpoint = authStatus !== 404
-
-  if (!hasConfigEndpoint || !hasAuthEndpoint) {
-    return {
-      ok: false,
-      error: 'Connection test failed. One or more endpoints returned 404.',
-      configUrl,
-      authUrl,
-      details: {
-        configStatus,
-        authStatus,
-      },
-    }
-  }
-
-  return {
-    ok: true,
-    configUrl,
-    authUrl,
-    details: {
-      configStatus,
-      authStatus,
-    },
-  }
+  const details = { configStatus: config.status, authStatus: auth.status }
+  const problem = describeProbeProblem(config, auth)
+  if (problem) return { ok: false, error: problem, ...urls, details }
+  return { ok: true, ...urls, details }
 }
 
 async function checkDataModelImplementation(input = {}, options = {}) {
-  const profile = Object.keys(input || {}).length ? createSavedConnectionProfile(input) : connectionProfile.value
-  if (!profile) {
-    return { ok: false, error: 'No connection profile available.', errors: { profile: 'missing' } }
-  }
-
-  const validation = validateConnectionProfile(profile)
-  if (!validation.ok) {
-    return { ok: false, error: 'Validation failed.', errors: validation.errors }
-  }
+  const resolved = resolveProfileToCheck(input)
+  if (!resolved.ok) return resolved
 
   try {
     const result = await checkDataModelImplementationInStrapi({
-      profile: validation.profile,
+      profile: resolved.profile,
       token: String(options?.token || ''),
     })
 

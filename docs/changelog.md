@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11 - Sturdier connection test
+
+- `Verbindung testen` gives up after 30 s instead of waiting for the browser, and fails when an address
+  answers with a web page instead of Strapi's JSON (e.g. a base URL that points to the proxy or another
+  app). Error messages say why the server could not be reached.
+- Internal: the test uses the same request core as all other Strapi requests.
+
 ## 2026-11 - Documentation brought up to date
 
 - The user manual now covers the admin scripts (`project:create`, `settings:backup`, `items:dump`,

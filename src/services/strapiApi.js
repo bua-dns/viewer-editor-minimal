@@ -67,6 +67,32 @@ function readBackendErrorMessage(payload, status) {
   return payload?.error?.message || payload?.message || `Request failed with HTTP ${status}.`
 }
 
+/** One request with the shared headers and timeout; a missing answer becomes a transport error. */
+async function sendRequest({ profile, path, method, token, body, signal, timeoutMs }) {
+  try {
+    return await fetch(joinBaseUrlAndPath(profile.baseUrl, path), {
+      method,
+      headers: buildRequestHeaders(token, body !== undefined),
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: buildRequestSignal(signal, timeoutMs),
+    })
+  } catch (error) {
+    throw toTransportError(error, timeoutMs)
+  }
+}
+
+/**
+ * For the connection test: the HTTP status of one request without credentials, and whether the answer
+ * is JSON (Strapi answers JSON even for errors; an HTML page means the URL does not reach Strapi).
+ * An error status is a result here, not a failure. Throws the transport error (`status: 0`) on timeout
+ * or when the server cannot be reached.
+ */
+export async function probeStrapiEndpoint({ profile, path, method = 'GET', body = undefined }) {
+  const response = await sendRequest({ profile, path, method, token: '', body, timeoutMs: READ_TIMEOUT_MS })
+  const payload = await parseJsonResponseSafe(response)
+  return { status: response.status, isJson: payload !== null }
+}
+
 export async function strapiFetchJson({
   profile,
   path,
@@ -76,20 +102,7 @@ export async function strapiFetchJson({
   signal = undefined,
   timeoutMs = method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS,
 }) {
-  const requestUrl = joinBaseUrlAndPath(profile.baseUrl, path)
-
-  let response
-  try {
-    response = await fetch(requestUrl, {
-      method,
-      headers: buildRequestHeaders(token, body !== undefined),
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: buildRequestSignal(signal, timeoutMs),
-    })
-  } catch (error) {
-    throw toTransportError(error, timeoutMs)
-  }
-
+  const response = await sendRequest({ profile, path, method, token, body, signal, timeoutMs })
   const payload = await parseJsonResponseSafe(response)
 
   if (!response.ok) {

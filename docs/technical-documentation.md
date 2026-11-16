@@ -1004,8 +1004,9 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
 - Login/Logout für Strapi-FE-Users laufen über `useAuthStore.js` + `strapiApi.js` (JWT +
   Session-Restore beim App-Start).
 - Strapi-Requests laufen über `strapiFetchJson(...)` in `src/services/strapiApi.js`; die übrigen
-  `services/strapi*.js` bauen darauf auf. Ausnahme: der Verbindungstest in `useConnectionProfileStore.js`
-  ruft `fetch` direkt auf (ohne den Timeout und die Fehlerform unten). `strapiFetchJson(...)` setzt
+  `services/strapi*.js` bauen darauf auf. Der Verbindungstest nutzt `probeStrapiEndpoint(...)`, das denselben
+  Request-Kern (`sendRequest`: Header, Timeout, Transportfehler) teilt, aber den HTTP-Status zurückgibt statt
+  bei 4xx zu werfen. `strapiFetchJson(...)` setzt
   `Accept`, bei Body `Content-Type` und bei vorhandenem Token `Authorization: Bearer ...`; Fehlerobjekte
   tragen `status` und `payload`, die Fehlermeldung stammt bevorzugt aus `payload.error.message`.
   - **Timeout:** jeder Request endet nach `READ_TIMEOUT_MS` (30 s, `GET`) bzw. `WRITE_TIMEOUT_MS`
@@ -1035,8 +1036,11 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
   - Sonst gilt das vom Nutzer eingegebene Profil aus localStorage.
 - **Speichern** (`saveConnectionProfile`, auch beim JSON-Import) ist asynchron: das Profil wird validiert,
   dann läuft `testConnection`; nur bei bestandenem Test wird es gespeichert. `testConnection` ruft den
-  Settings-Endpunkt ohne Token per `GET` und `POST /api/auth/local` mit Probe-Credentials auf und schlägt
-  nur bei Netzwerkfehler oder `404` fehl.
+  Settings-Endpunkt ohne Token per `GET` und `POST /api/auth/local` mit Probe-Credentials auf
+  (`probeStrapiEndpoint`, je 30 s Timeout). Jede Antwort außer `404` zeigt, dass der Endpunkt existiert
+  (401/403/400 sind normal). Der Test schlägt fehl bei Netzwerkfehler oder Timeout, bei `404` und bei einer
+  Antwort, die kein JSON ist: Strapi antwortet auch bei Fehlern mit JSON, eine HTML-Seite heißt, dass die
+  Base URL auf einen Proxy oder eine andere App zeigt.
 - **Online ohne Profil:** Im Modus `switchable` bleibt die App bei `Online` ohne Profil offline
   (`isOnlineSwitchPending`) und öffnet den Tab `Einstellungen`; sobald ein Profil gespeichert ist,
   wechselt sie auf `online`, danach folgt der Login. Wird das Profil gelöscht, fällt ein
