@@ -30,30 +30,23 @@
 
 ## 1 Projektüberblick
 
-`viewer-editor-minimal-version` ist eine Vue-3-Einzelansicht zum Sichten, Filtern, Bearbeiten und
-Exportieren tabellarischer Datensätze. Die App arbeitet wahlweise rein lokal (JSON/CSV-Datei) oder
-online gegen eine Strapi-Instanz.
+Der Viewer-Editor ist eine Vue-3-Single-Page-App zum Sichten, Filtern und Bearbeiten von Objektlisten mit
+Scan-Vorschau. Sie arbeitet wahlweise rein lokal (JSON/CSV-Datei, [Kapitel 9](#9-import-validierung-und-parsing)
+und [10](#10-export-und-reset)) oder online gegen eine Strapi-Instanz ([Kapitel 12](#12-online-modus-und-strapi-integration)).
+Ein Repo, viele Deployments: die Projekt-Modi bauen je Projekt eine eigene Variante mit eigener
+Grundkonfiguration ([Kapitel 2](#projekt-modi---mode-project), [4](#4-konfiguration-und-wording)). Die
+Feature-Liste steht im [README](../README.md#features).
 
-Kernfunktionen:
-
-- Lokales Bearbeiten von JSON- und CSV-Daten inkl. Validierung, Reset auf Import-Snapshot und Export
-- Online-Betrieb gegen Strapi: Login (FE-Users), Laden von Konfiguration und Items, feldgenaues Speichern
-- Anlegen neuer Items im Online-Modus (lokaler Entwurf, Persistenz per `POST` beim Speichern)
-- Hierarchische Navigation (Level-1-Boxen, einklappbare Level-2-Gruppen) mit bedarfsgesteuertem Nachladen
-- Konfigurierbare Feldtypen über eine zentrale Registry (`normal`, `text`, `integer`, `checkbox`,
-  `candidate`, `wikidata-autosuggest`)
-- Wikidata-Autosuggest inkl. Priorisierung, Statement-Nachladen und mehrsprachigen Labels
-- User-Config-GUI pro Datenfeld (Typ, Label, Placeholder, Hint, Breite, Reihenfolge, Read-only)
-- Volltextsuche über alle Feldwerte sowie Sortiersteuerung über Bearbeitungsstand und `suspendEditing`
-- Ersetzungsregeln je Feld, die auf Nutzeraktion hin auf die Daten angewendet werden (offline auf die
-  geladenen Items, online auf die gesamte Collection, siehe [Kapitel 11](#11-ersetzungen-replacements))
-- Bildvorschau für `scan`-URLs inkl. Lightbox und Fullscreen; automatischer Listenmodus ohne `scan`-Spalte
-- Lokalisierung über Wording-Handles (DE/EN) mit optionaler Überschreibung aus dem Backend
-- Zwei Konfigurationsebenen: Grundkonfiguration aus `public/app-config/` und Konfiguration der
-  Datenquelle (JSON-Datei bzw. Strapi-Settings); Tab `Einstellungen` für Verbindungsprofil und
-  Viewer-Einstellungen
-- Responsives Editor-Layout mit dreistufig sticky Kopfbereich (Topbar, Tab-Reihe, Edit-Kopfzeile),
-  Sidebar-Editor und erweitertem Vollbreiten-Modus
+```
+public/app-config/ (Grundkonfiguration, Wording)
+        │  vor dem Mount geladen (main.js)
+        ▼
+App.vue ── Composables ── Stores ── services/ ──▶ Strapi, Wikidata
+   │            │            │
+   │            └── domain/ (reine Logik), fields/ (Feldtypen)
+   ▼
+Komponenten (Liste, Editor, Tabs)            offline: Datei rein, Datei raus
+```
 
 ---
 
@@ -88,10 +81,10 @@ pnpm build      # Produktionsbuild
 pnpm preview    # Build lokal serven
 pnpm test       # vitest run
 pnpm lint       # eslint .
-pnpm settings:backup <project> | --all   # Strapi viewer-setting lokal sichern (siehe unten)
-pnpm items:dump <project> | --all        # alle Items der Collection lokal ablegen (siehe unten)
-pnpm fields:sync                         # Feldkonfiguration zwischen Collections prüfen/angleichen (Menü, siehe unten)
-pnpm project:create                      # neues Projekt im Config-Repo anlegen (Menü, siehe unten)
+pnpm settings:backup <project> | --all   # Strapi viewer-setting lokal sichern
+pnpm items:dump <project> | --all        # alle Items der Collection lokal ablegen
+pnpm fields:sync                         # Feldkonfiguration zwischen Collections prüfen/angleichen (Menü)
+pnpm project:create                      # neues Projekt im Config-Repo anlegen (Menü)
 ```
 
 Die Skriptnamen sind identisch für `npm run ...`; ein `npm install` erzeugt allerdings ein
@@ -106,7 +99,7 @@ pnpm preview --mode xylothek
 ```
 
 Ohne `--mode` (bzw. mit Vites eigenen Modi `development`, `production`, `test`) entsteht der generische
-Build wie bisher: `base` `/viewer-editor/`, Ausgabe `dist/`. Jeder andere Modus ist ein Projektname.
+Build: `base` `/viewer-editor/`, Ausgabe `dist/`. Jeder andere Modus ist ein Projektname.
 
 - **Wo die Projekte liegen:** in einem eigenen Config-Repo, per Konvention im Nachbarordner
   `../viewer-editor-projects/<project>/`. Ein anderer Ort wird in der (ungetrackten) `.env.local` dieses
@@ -131,157 +124,62 @@ Build wie bisher: `base` `/viewer-editor/`, Ausgabe `dist/`. Jeder andere Modus 
   in `vite.config.js`. Tests: `build-tools/projectMode.test.js`.
 - Deployment bleibt manuell (Inhalt von `dist-projects/<project>/` hochladen).
 
-### Neues Projekt anlegen (`pnpm project:create`)
+### Admin-Skripte (`build-tools/`)
 
-```bash
-pnpm project:create     # Menü, nur im Terminal (sonst: Hilfe, Exit 2)
-```
+Bedienung, Optionen, Exit-Codes und Fehlerbilder stehen in der
+[Bedienungsanleitung](how-to-use-this-tool.md#projekte-und-strapi-verwalten-admin-skripte). Hier nur, wie sie
+gebaut sind und warum.
 
-Legt `<projects dir>/<name>/` im Config-Repo an, sodass `pnpm dev --mode <name>` sofort läuft. Schreibt nur
-lokal, nie nach Strapi, und committet nicht im Config-Repo. Scheitert ein Schreibvorgang, wird der neue Ordner
-wieder entfernt.
+| Skript | CLI | Logik | Tests |
+| --- | --- | --- | --- |
+| `project:create` | `createProject.js` | `projectCreate.js` (Validierung, Plan, Schreiben, Strapi-Check), `projectCreateMenu.js` (Schritte) | `projectCreate.test.js` (Temp-Ordner, Fake-Strapi), `projectCreateMenu.test.js` (geskriptete Sitzungen) |
+| `settings:backup` | `backupSettings.js` | `settingsBackup.js` | `settingsBackup.test.js` |
+| `items:dump` | `dumpItems.js` | `itemsDump.js` | `itemsDump.test.js` |
+| `fields:sync` | `syncFieldConfig.js` | `fieldConfigSync.js` (rein: Collections, Schema-Vergleich, Diff, Zielkonfiguration), `fieldSyncStrapi.js` (Lesen, Backup, Schreiben), `fieldSyncMenu.js` | `fieldConfigSync.test.js`, `fieldSyncStrapi.test.js` (Fake-Strapi), `fieldSyncMenu.test.js` |
 
-- **Vorhandener Name:** das Menü fragt `Overwrite it? [y/N]`; `n` fragt nach einem anderen Namen. Ersetzt
-  wird im Ordner selbst, der Ordner wird nie umbenannt (Windows verweigert das, solange ein Dev-Server oder
-  Editor ihn beobachtet: `EPERM`/`EBUSY`). Ablauf: neue Dateien in `.<name>.new-<zeit>` daneben, Sicherung der zu
-  ersetzenden Einträge in `.<name>.old-<zeit>`, diese Einträge löschen, neue hineinkopieren, beide Hilfsordner
-  löschen. `.env.local`, `settings-backups/`, `item-dumps/` und `_INTERN/` bleiben, alles andere ist danach weg.
-  Scheitert ein Schritt, nennt der Fehler die Sicherung; das Menü zeigt ihn und fragt erneut `Replace this
-  project?`, sodass nach dem Beheben der Ursache ein zweiter Versuch möglich ist.
+Gemeinsam genutzt:
 
-| Start | Dateien | Gefragt (Enter = Vorschlag) |
-| --- | --- | --- |
-| `offline-empty` (Default) | `project.json` (`title`), Grundkonfiguration mit `connectionMode: offline` | Name, Seitentitel, App-Titel DE/EN, Sprache, Sprachmodus, Primärfarbe |
-| `offline-data` | wie oben + die genannte CSV/JSON-Datei als `public/sample-data.csv|json` (ersetzt die generischen Beispieldaten, `Beispieldaten laden` öffnet sie) | wie oben + Pfad der Datei (muss existieren; JSON muss gültig sein) |
-| `online-strapi` | `connectionMode: online`, festes `connectionProfile`, `primaryCollection` (außer bei `settings`) + `strapi-setup/<attribut>.json` (`{ version, itemsPath, fields: {} }`) | wie oben + `baseUrl`, Label, `configPath` (`/api/viewer-setting`), Collection-Attribut (`settings` = einfaches Layout), `itemsPath` |
-| Kopie | alle Dateien des Quellprojekts außer `.env.local`, `settings-backups/`, `item-dumps/`, `_INTERN/`, `strapi-setup/`; `project.json`-`title`, `appTitle` und ggf. `connectionProfile` neu | Quelle (Projekte mit Grundkonfiguration), Name, Titel; Profil nur, wenn die Quelle eins hat. Sprache, Farbe, Collections bleiben |
+- `cliEnv.js` lädt `.env` und `.env.local` dieses Repos (`process.loadEnvFile`) und liefert den Projektordner
+  (`VIEWER_EDITOR_PROJECTS_DIR`, Default `../viewer-editor-projects`).
+- `settingsBackup.js` ist die Basis für alle Strapi-Zugriffe der Skripte: Profil aus
+  `<project>/public/app-config/viewer-editor-app-config.v1.json` lesen (`readConnectionProfile`), URL
+  auflösen, `viewer-setting` holen; `REQUEST_TIMEOUT_MS` (30 s) gilt für jeden Request.
+  `VIEWER_SETTING_TOKEN` geht als `Bearer` mit, wenn gesetzt.
+- `menuPrompts.js` (`choose`, `askText`, `confirmWith`, `runSteps`) und `menuTerminal.js` (readline auf
+  **stderr**, Ctrl+C → Exit 130, Ctrl+D beendet still): die Menüs bekommen alle I/O injiziert und sind
+  deshalb ohne Terminal testbar. Menüs starten nur, wenn stdin und stderr ein TTY sind.
+- Validierung: Projektnamen wie bei den Projekt-Modi; Verbindungsprofile mit `validateConnectionProfile`
+  der App (`src/domain/connectionProfile.js`), Objekte mit `src/domain/objects.js`.
 
-- **Collection kommt aus Strapi:** `itemsPath` steht im `viewer-setting`, nicht in der Grundkonfiguration.
-  Für eine neue Instanz schreibt das Tool deshalb `strapi-setup/<attribut>.json`; den Inhalt im Strapi-Admin
-  in das gleichnamige JSON-Feld des `viewer-setting` kopieren (wie beim Wiederherstellen eines Backups).
-  Der Ordner liegt außerhalb von `public/` und gelangt nicht in den Build.
-- **Strapi-Check (nur lesend)** am Ende bei Online-Projekten und kopierten Projekten mit Profil, ohne Token:
-  antwortet `configPath`? hat der `viewer-setting` das Attribut? antwortet `<itemsPath>?pagination[pageSize]=1`?
-  (401/403 gilt als ok: die App liest nach dem Login). Ergebnis als `ok`/`!!`-Zeilen; ein Fehlschlag
-  macht das angelegte Projekt nicht rückgängig.
-- **Validierung:** Projektname wie bei den Projekt-Modi; Profilfelder mit `validateConnectionProfile` der App
-  (`src/domain/connectionProfile.js`); Sprache als Code (`de`), Farbe als Hex-Wert.
-- **Menü:** auf stderr; Enter = Vorschlag, `b` zurück, `q` beenden (auch an der Rückfrage), Ctrl+C bricht ab
-  (130), Ctrl+D beendet still. Vor dem Schreiben eine Zusammenfassung der Dateien und `[y/N]`; `n` geht zur
-  letzten Frage zurück. In das Terminal gezogene Pfade dürfen in Anführungszeichen stehen.
-- **Danach:** das Tool nennt `pnpm dev --mode <name>` und die URL `http://localhost:5173/<name>/` und bietet an,
-  den Dev-Server gleich zu starten (`[y/N]`, startet erst nach dem Schließen des Menüs). Ohne `--mode` nimmt
-  Vite den Namen als Root-Ordner und liefert 404.
-- Code: `build-tools/projectCreate.js` (Validierung, Plan, Schreiben, Strapi-Check),
-  `build-tools/projectCreateMenu.js` (Schritte, alle I/O injiziert), `build-tools/createProject.js` (CLI),
-  gemeinsam mit `fields:sync`: `build-tools/menuPrompts.js` (`choose`, `askText`, `confirmWith`,
-  `runSteps`) und `build-tools/menuTerminal.js` (readline auf stderr, Ctrl+C/Ctrl+D). Tests:
-  `projectCreate.test.js` (Temp-Ordner, Fake-Strapi), `projectCreateMenu.test.js` (geskriptete Sitzungen).
+Entscheidungen und Fallstricke:
 
-### Backup der Viewer-Settings (`pnpm settings:backup`)
-
-```bash
-pnpm settings:backup xylothek-index-cards   # ein oder mehrere Projekte
-pnpm settings:backup --all                  # alle Projekte mit Grundkonfiguration
-```
-
-Die Online-Konfiguration (Felder, Hierarchie, Wording, Mappings) liegt nur im Strapi-Single-Type
-`viewer-setting`; ein Speichern im Tab `Konfiguration` überschreibt sie ohne Versionsstand. Das Skript sichert
-sie lokal:
-
-- **Quelle:** `connectionProfile.baseUrl` + `configPath` aus
-  `<project>/public/app-config/viewer-editor-app-config.v1.json` im Config-Repo. Projekte ohne diese Datei
-  werden bei `--all` übergangen und bei expliziter Nennung als Fehler gemeldet.
-- **Ziel:** `<project>/settings-backups/<updatedAt>/` mit einer Datei pro Attribut des Single Types:
-  `settings.json`, `wording.json`, `mappings.json` (und jedes später ergänzte Attribut), jeweils unverändert.
-  Strapis Systemfelder (`id`, `documentId`, `createdAt`, `updatedAt`, `publishedAt`, `locale`) und die
-  Quell-URL stehen in `_meta.json`. Der Ordner liegt außerhalb von `public/` und gelangt nicht in den Build.
-  Der Ordnername kommt aus dem `updatedAt` des Servers: Existiert er schon, wird nichts geschrieben
-  (`unchanged`).
-- **Auth:** ohne Token (der Endpoint ist öffentlich lesbar). Optional `VIEWER_SETTING_TOKEN` (JWT oder
-  API-Token) in der `.env.local` dieses Repos oder in der Umgebung; wird als `Bearer` gesendet.
-- **Wiederherstellen:** im Strapi-Admin den Inhalt von `<attribut>.json` in das gleichnamige JSON-Feld des
-  Single Types kopieren, speichern und veröffentlichen.
-- Exit-Code `1`, wenn ein Projekt fehlschlägt; die übrigen werden trotzdem gesichert.
-- Code: `build-tools/settingsBackup.js` (Logik), `build-tools/backupSettings.js` (CLI). Tests:
-  `build-tools/settingsBackup.test.js`.
-
-### Dump aller Items einer Collection (`pnpm items:dump`)
-
-```bash
-pnpm items:dump xylothek-index-cards                                   # Collection aus viewer-setting.itemsPath
-pnpm items:dump xylothek-index-cards --collection /api/collection-items  # andere Collection
-pnpm items:dump --all [--page-size 100]
-```
-
-- **Quelle:** `connectionProfile.baseUrl` wie beim Settings-Backup; Collection ist `itemsPath` (Legacy
-  `item_path`) des `viewer-setting`, außer `--collection` ist gesetzt. Seitenweise (`pagination[pageSize]`,
-  Default 100), mit `populate=*` (Relationen/Komponenten der ersten Ebene) und `sort=id:asc` – beides nur,
-  wenn der Pfad nicht selbst `populate`/`sort` setzt.
-- **Ziel:** `<project>/item-dumps/<collection>/<Abrufzeit>/items.json` (Rohzeilen, unverändert) und
-  `_meta.json` (`source`, `itemsPath`, `count`, `fetchedAt`). Jeder Lauf schreibt einen neuen Ordner. Ein
-  HTTP-Fehler auf einer Seite bricht das Projekt ab; ein Teil-Dump wird nicht geschrieben.
-- **Größe:** der Index-Karten-Dump hat ~18 000 Items / ~20 MB.
-- **Auth:** wie oben, optional `VIEWER_SETTING_TOKEN`.
-- Code: `build-tools/itemsDump.js` (Logik), `build-tools/dumpItems.js` (CLI), gemeinsames Env-Setup beider
-  CLIs in `build-tools/cliEnv.js`. Tests: `build-tools/itemsDump.test.js`.
-
-### Feldkonfiguration zwischen Collections angleichen (`pnpm fields:sync`)
-
-```bash
-pnpm fields:sync                                    # Menü (nur im Terminal)
-pnpm fields:sync check xylothek-index-cards --from index_cards --to collection_items --field collectors
-pnpm fields:sync sync  xylothek-index-cards --from index_cards --to collection_items --field collectors [--yes]
-```
-
-Gegenstück zum Kopieren von Komponenten beim Ableiten ([12.12](#1212-items-ableiten)): ein kopiertes Feld
-erscheint im Ziel nur richtig, wenn es dort dieselbe Struktur und dieselbe Feldkonfiguration hat.
-
-- **Collections** sind die Attribute des `viewer-setting` mit `itemsPath` und `fields` (v2-Layout, z. B.
-  `index_cards`, `collection_items`); das v1-Attribut `settings` wird nicht angeboten und nicht angefasst.
-  Felder werden über denselben Schlüssel in Quelle und Ziel verglichen.
-- **check** (nur lesend): Strapi-Schema des Felds in beiden Collections (`GET
-  /api/content-type-builder/content-types`, Content-Type über den Plural-Namen aus `itemsPath`): gleicher
-  Typ, bei Komponenten gleiche UID und gleiches `repeatable`. Dann die Viewer-Konfiguration: in beiden
-  konfiguriert? Unterschiede als Schlüsselpfade (`autosuggest.prioritize: — → {…}`). Exit `0` gleiche Struktur
-  und identisch, `1` Unterschiede bzw. Schema-Problem, `2` Fehler. Ohne Leserecht aufs Schema meldet der Check
-  `schema not readable` statt abzubrechen.
-- **Was „identisch" heißt:** alle Schlüssel außer `order` (Position im Formular der jeweiligen Collection).
-  `prefillWith` wird nur übernommen, wenn das genannte Feld im Ziel konfiguriert ist; sonst entfällt es mit
-  Hinweis. Check und Sync nutzen dieselbe Regel, nach einem Sync meldet der Check „identical".
-- **sync:** verweigert, wenn der Strapi-Check scheitert oder das Feld in der Quelle fehlt; bei identischer
-  Konfiguration passiert nichts. Sonst: Settings-Backup (`backupProject`, wie `settings:backup`) → Diff →
-  Rückfrage `[y/N]` (Default nein; `--yes` überspringt sie, ohne Terminal ohne `--yes` wird nichts geschrieben)
-  → `viewer-setting` frisch lesen → `PUT <configPath>` mit `{ data: { <Ziel-Attribut>: … } }` (nur dieses
-  Attribut, darin nur dieses Feld) → erneut lesen und prüfen. Ein neues Feld kommt ans Ende der `order`.
-- **Token:** `VIEWER_SETTING_TOKEN` aus `<project>/.env.local` bzw. `.env` im Config-Repo, sonst aus der
-  `.env.local` dieses Repos bzw. der Umgebung. Sync braucht Schreibrecht auf den `viewer-setting`.
-- **Menü** (auf stderr; Enter = Vorschlag, `b` zurück, `q` beenden, Ctrl+C bricht ab): Projekt → Quelle →
-  Ziel (ohne die Quelle) → Feld (Komponenten zuerst, darin die auch im Ziel konfigurierten) → Operation.
-  Jeder Lauf ist ein CLI-Aufruf, das Menü zeigt ihn an; danach geht es zurück zur Feldauswahl.
-
-  ```
-  Field:
-    1) collectors  (component, configured in target)  (default)
-    2) locations  (component, not in target)
-  Choice [1] (b back, q quit):
-  Operation for "collectors":
-    1) check  (read only)  (default)
-    2) sync   (writes the target config after a backup and a confirmation)
-  > pnpm fields:sync check xylothek-index-cards --from index_cards --to collection_items --field collectors
-  Field "collectors": index_cards → collection_items
-    Strapi:  same structure — source: component metadata-forms.wikidata-reference, repeatable; target: …
-    Viewer:  configured in source: yes; in target: yes
-    Config:  2 difference(s) (target vs. source):
-      autosuggest.alsoGetDataFrom: — → [{"propertyId":"P227","label":"GND"}]
-      autosuggest.prioritize: — → {"claimPresence":{…}}
-    Note:    prefillWith "ai_collector" is left out: the target has no field "ai_collector".
-  ```
-
-- Code: `build-tools/fieldConfigSync.js` (reine Logik: Collections, Schema-Vergleich, Diff, Zielkonfiguration),
-  `build-tools/fieldSyncStrapi.js` (Lesen, Backup, Schreiben), `build-tools/fieldSyncMenu.js` (Menü, alle I/O
-  injiziert), `build-tools/syncFieldConfig.js` (CLI). Tests: `fieldConfigSync.test.js`,
-  `fieldSyncStrapi.test.js` (Fake-Strapi), `fieldSyncMenu.test.js` (geskriptete Sitzungen, CLI-Argumente).
+- **`project:create` ersetzt im Ordner, benennt ihn nie um.** Windows verweigert das Umbenennen, solange ein
+  Dev-Server oder Editor den Ordner beobachtet (`EPERM`/`EBUSY`). Ablauf: neue Dateien in
+  `.<name>.new-<zeit>` daneben, Sicherung der zu ersetzenden Einträge in `.<name>.old-<zeit>`, diese Einträge
+  löschen, neue hineinkopieren, beide Hilfsordner löschen. Erhalten bleibt `KEPT_ON_OVERWRITE`
+  (`.env.local`, `settings-backups`, `item-dumps`, `_INTERN`). Scheitert ein Schritt, nennt der Fehler die
+  Sicherung und das Menü fragt erneut. Ein neu angelegter Ordner wird bei einem Fehler wieder entfernt.
+- **`itemsPath` steht im `viewer-setting`, nicht in der Grundkonfiguration.** Für Online-Projekte schreibt
+  `project:create` deshalb `strapi-setup/<attribut>.json` (`{ version, itemsPath, fields: {} }`) zum
+  Einfügen im Strapi-Admin, außerhalb von `public/`. Der abschließende Strapi-Check ist nur lesend und ohne
+  Token: `configPath`, Attribut im `viewer-setting`, `<itemsPath>?pagination[pageSize]=1`; 401/403 gelten
+  als ok, weil die App erst nach dem Login liest.
+- **Backups sind nach `updatedAt` des Servers benannt**, eine Datei je Attribut des Single Types
+  (unverändert), Strapis Systemfelder und die Quell-URL in `_meta.json`. Existiert der Ordner, wird nichts
+  geschrieben: wiederholte Läufe sind billig und erzeugen keine Duplikate.
+- **`items:dump`** paginiert mit `populate=*` (eine Ebene) und `sort=id:asc`, beides nur, wenn `itemsPath`
+  sie nicht selbst setzt; Collection ist `itemsPath` (Legacy `item_path`) oder `--collection`. Ein
+  HTTP-Fehler auf einer Seite bricht das Projekt ab, ein Teil-Dump wird nicht geschrieben.
+- **`fields:sync`**: Collections sind die Attribute des `viewer-setting` mit `itemsPath` und `fields`
+  (v2-Layout); das v1-Attribut `settings` wird nicht angeboten. Das Schema kommt aus
+  `GET /api/content-type-builder/content-types` (Content-Type über den Plural-Namen aus `itemsPath`);
+  verglichen werden Typ und bei Komponenten UID und `repeatable`. „Identisch" heißt alle Schlüssel außer
+  `order`; `prefillWith` wird nur übernommen, wenn das genannte Feld im Ziel konfiguriert ist. Check und
+  Sync nutzen dieselbe Regel, nach einem Sync meldet der Check „identical". Sync: Backup (`backupProject`)
+  → Diff → Rückfrage → `viewer-setting` frisch lesen → `PUT <configPath>` mit
+  `{ data: { <Ziel-Attribut>: … } }` (nur dieses Attribut, darin nur dieses Feld) → erneut lesen und
+  prüfen. Ein neues Feld kommt ans Ende der `order`. Das Token sucht `resolveProjectToken` zuerst in
+  `<project>/.env.local` bzw. `.env` des Config-Repos.
 
 ---
 
@@ -294,7 +192,9 @@ erscheint im Ziel nur richtig, wenn es dort dieselbe Struktur und dieselbe Feldk
 - `build-tools/projectMode.js` - Projekt-Modi: Projektordner auflösen, `public/`-Overlay, `index.html`-Titel/Favicon
 - `build-tools/projectCreate*.js`, `createProject.js` - neues Projekt anlegen (`pnpm project:create`)
 - `package.json` / `pnpm-lock.yaml` - Abhängigkeiten und Skripte
-- `docs/` - `technical-documentation.md` (dieses Dokument), `conventions.md`, `changelog.md`
+- `CLAUDE.md` - Arbeitsregeln für Claude Code, u. a. welche Doku bei welcher Änderung mitzieht
+- `docs/` - `technical-documentation.md` (dieses Dokument), `how-to-use-this-tool.md`, `conventions.md`,
+  `changelog.md`
 - `public/app-config/` - Grundkonfiguration `viewer-editor-app-config.v1.json` und Wording
   `wording.json`, beide zur Laufzeit geladen (siehe [4.2](#42-grundkonfiguration-publicapp-config))
 
@@ -521,7 +421,7 @@ Der Dateiname ist fest: `viewer-editor-app-config.v1.json` (`BASIC_CONFIG_FILE` 
 | `primaryColor` | CSS-Farbe (`#0066CC`) | wird als `--color-primary` gesetzt (siehe [Kapitel 15](#15-styling-und-responsiveness)) |
 | `dataInspectionMode` | `true` \| `false` (`false`) | blendet im Sidebar-Editor `show/hide raw data` und `Copy raw data` ein |
 | `deriveItems` | `true` \| `false` (`false`) | schaltet `Item ableiten` ein (nur online; nur ein literales `true` gilt), siehe [12.12](#1212-items-ableiten) |
-| `primaryCollection` | Name eines JSON-Props von `viewer-setting` (`''`) | schaltet das Collection-Layout ein: diese Collection ist die Liste; ohne Wert gilt `viewer-setting.settings` wie bisher, siehe [12.13](#1213-collection-layout-und-verknüpfte-items) |
+| `primaryCollection` | Name eines JSON-Props von `viewer-setting` (`''`) | schaltet das Collection-Layout ein: diese Collection ist die Liste; ohne Wert gilt `viewer-setting.settings`, siehe [12.13](#1213-collection-layout-und-verknüpfte-items) |
 | `secondaryCollections` | Liste von Prop-Namen (`[]`) | Collections, deren verknüpfte Items unter dem gewählten Item erscheinen (nur mit `primaryCollection`) |
 | `appTitle` | Sprachmap oder `null` | App-Titel des Deployments; schlägt `wording.appTitle` der Datenquelle |
 
@@ -677,7 +577,7 @@ Sortiert wird in drei Stufen:
 Ohne Hierarchie deckt die lokale Suche alle geladenen Items ab. Mit Hierarchie bestimmt
 `useCollectionSearch` den **Suchbereich**:
 
-- **Ist eine Level-1-Kategorie gewählt**, sucht die Suche nur in ihr (wie bisher).
+- **Ist eine Level-1-Kategorie gewählt**, sucht die Suche nur in ihr.
 - **Ist keine gewählt**, sucht sie im gesamten Bestand.
 - Der Schalter **Gesamter Bestand** neben dem Suchfeld erzwingt innerhalb einer Kategorie die
   bestandsweite Suche. Ohne Auswahl ist er angehakt und gesperrt. Er wird nicht gespeichert.
@@ -696,7 +596,8 @@ Ort jedes Treffers (`Level-1 / Level-2`, leere Werte als "Ohne Zuordnung") und d
   bleibt danach als lokaler Filter über den Treffern stehen. Treffer lassen sich bearbeiten und speichern
   wie Items einer Kategorie. Zurück (Knopf, leere Anfrage + Enter, Abschalten des Schalters) lädt die
   gewählte Kategorie neu bzw. leert die Liste ohne Auswahl; ein Klick auf eine Level-1-Box verlässt die
-  Treffer ebenfalls. Es gibt **keine Obergrenze** für die Trefferzahl.
+  Treffer ebenfalls. Mehr als 500 Treffer lädt die Suche nicht und bittet um eine genauere Anfrage (siehe
+  [12.4](#124-query-aufbau)).
 
 Trefferzähler im Listenkopf und Vor/Zurück folgen dem, was die Liste zeigt (`navigableViewItems`): in einer
 Kategorie nur deren Treffer, in der Trefferansicht alle.
@@ -712,7 +613,7 @@ dort dauerhaft geöffnet.
 **Die Feldkonfiguration hat keinen Default.** Sie kommt immer aus der Datenquelle (`config` der JSON-Datei
 bzw. `viewer-setting.settings`, siehe [4.1](#41-zwei-ebenen)). Jeder Import setzt sie zuerst zurück
 (`initializeUserConfig()`) und wendet dann eine mitgelieferte `config` an. Eine Datenquelle ohne `config`
-(reines JSON-Array, CSV) startet ohne Felder - außer offline beim ersten Laden, siehe oben; es wird nichts
+(reines JSON-Array, CSV) startet ohne Felder - außer offline beim ersten Laden, siehe unten; es wird nichts
 aus den Datenschlüsseln abgeleitet und nichts im Browser zwischengespeichert.
 
 `Feld hinzufügen` ist ein **Dropdown der noch nicht konfigurierten Felder**: online die Felder des
@@ -855,7 +756,7 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
 - `ItemFieldEditor.vue` kapselt das Rendering der Datenfelder in der Sidebar.
 - `suspendEditing` wird dort **nicht** als Datenfeld gerendert. Die Checkbox liegt im Sidebar-Header
   (gerendert in `App.vue`, `sidebar-suspend-toggle`, neben dem Close-Button); zusätzlich existiert je
-  Item eine Checkbox in der grauen Item-Leiste der Karten-/Listenansicht (`ListPanel.vue`).
+  Item eine Checkbox in der grauen Item-Leiste der Karten-/Listenansicht (`ListItems.vue`).
 - `__onlineMeta` erscheint nie als editierbares Feld.
 - Nur bei `dataInspectionMode = true` rendert `ItemFieldEditor.vue` am Ende der Feldliste eine
   JSON-Preview des selektierten Rohobjekts (`<pre>`) mit `show/hide raw data` und `Copy raw data`.
@@ -906,7 +807,8 @@ Die Data-Transfer-Funktion ist modularisiert:
 - `useDataTransferStore.js` kapselt Datenmodus, Session-Persistenz und Dateinamenslogik.
 - `useDataImportExport.js` kapselt Dateityp-Prüfung, Importpfad (`csv`/`json`), Beispieldaten,
   Start-from-Scratch, Download und Reset.
-- Parsing/Serialisierung liegen in `useViewerData` und im User-Config-Store.
+- Parsing liegt in `useViewerData` (JSON, CSV-Mapping) und `src/domain/csvFormat.js` (CSV lesen/schreiben),
+  die Serialisierung der Konfiguration im User-Config-Store.
 - `App.vue` orchestriert die Integrationspunkte und bindet die Handler in die UI ein.
 
 ### 9.1 Datenmodus im Header
@@ -926,7 +828,8 @@ Die Data-Transfer-Funktion ist modularisiert:
 
 ### 9.2 JSON-Import
 
-1. Die Datei wird in `App.vue` per `<input type="file">` geladen.
+1. Die Datei wird in `DataTransferControls.vue` per `<input type="file">` gewählt (`file-selected`) und in
+   `useDataImportExport` per `file.text()` gelesen.
 2. Der Text geht an `importFromJsonText(text, fileName)`.
 3. `parseJsonPayload` validiert:
    - gültiges JSON
@@ -1101,7 +1004,10 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
   persistiert. `connectionMode` aus der App-Config kann ihn fixieren; dann wird kein Umschalter angeboten.
 - Login/Logout für Strapi-FE-Users laufen über `useAuthStore.js` + `strapiApi.js` (JWT +
   Session-Restore beim App-Start).
-- Der gesamte HTTP-Zugriff liegt in `src/services/strapiApi.js`. `strapiFetchJson(...)` setzt
+- Strapi-Requests laufen über `strapiFetchJson(...)` in `src/services/strapiApi.js`; die übrigen
+  `services/strapi*.js` bauen darauf auf. Der Verbindungstest nutzt `probeStrapiEndpoint(...)`, das denselben
+  Request-Kern (`sendRequest`: Header, Timeout, Transportfehler) teilt, aber den HTTP-Status zurückgibt statt
+  bei 4xx zu werfen. `strapiFetchJson(...)` setzt
   `Accept`, bei Body `Content-Type` und bei vorhandenem Token `Authorization: Bearer ...`; Fehlerobjekte
   tragen `status` und `payload`, die Fehlermeldung stammt bevorzugt aus `payload.error.message`.
   - **Timeout:** jeder Request endet nach `READ_TIMEOUT_MS` (30 s, `GET`) bzw. `WRITE_TIMEOUT_MS`
@@ -1109,8 +1015,8 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
     einem Fehler mit `status: 0` und `outcomeUnknown: true` - bei einem Schreibzugriff ist dann offen,
     ob der Server ihn ausgeführt hat (siehe [12.9](#129-create-flow-neues-item)).
   - **2xx ohne JSON** (z. B. eine Proxy- oder SPA-Fallback-Seite) ist ein Fehler; nur `204` liefert
-    `null`. Früher kam `null` zurück, und die populate-Wiederholung in `fetchAllCollectionItemsFromStrapi`
-    lief damit endlos.
+    `null`. Sonst liefe die populate-Wiederholung in `fetchAllCollectionItemsFromStrapi` auf einer
+    solchen Seite endlos.
   - **401 mit Token** meldet der Request an den per `setUnauthorizedHandler(...)` registrierten Handler
     (`useAuthStore.handleUnauthorized`, siehe [12.2](#122-login-modal)).
   - Wikidata-Requests (10 s) und die Config-Dateien aus `public/app-config/` (10 s) haben eigene Timeouts.
@@ -1131,8 +1037,11 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
   - Sonst gilt das vom Nutzer eingegebene Profil aus localStorage.
 - **Speichern** (`saveConnectionProfile`, auch beim JSON-Import) ist asynchron: das Profil wird validiert,
   dann läuft `testConnection`; nur bei bestandenem Test wird es gespeichert. `testConnection` ruft den
-  Settings-Endpunkt ohne Token per `GET` und `POST /api/auth/local` mit Probe-Credentials auf und schlägt
-  nur bei Netzwerkfehler oder `404` fehl.
+  Settings-Endpunkt ohne Token per `GET` und `POST /api/auth/local` mit Probe-Credentials auf
+  (`probeStrapiEndpoint`, je 30 s Timeout). Jede Antwort außer `404` zeigt, dass der Endpunkt existiert
+  (401/403/400 sind normal). Der Test schlägt fehl bei Netzwerkfehler oder Timeout, bei `404` und bei einer
+  Antwort, die kein JSON ist: Strapi antwortet auch bei Fehlern mit JSON, eine HTML-Seite heißt, dass die
+  Base URL auf einen Proxy oder eine andere App zeigt.
 - **Online ohne Profil:** Im Modus `switchable` bleibt die App bei `Online` ohne Profil offline
   (`isOnlineSwitchPending`) und öffnet den Tab `Einstellungen`; sobald ein Profil gespeichert ist,
   wechselt sie auf `online`, danach folgt der Login. Wird das Profil gelöscht, fällt ein
@@ -1717,7 +1626,7 @@ Aufbau der Seite:
   `topbar-condensed`: der Titel wird ausgeblendet und das vertikale Padding reduziert, damit die
   Controls einzeilig passen und der Sticky-Stack weniger Hoehe kostet; unter `8px` Scrollposition
   klappt sie wieder auf (Hysterese gegen Flackern, weil das Einklappen die Dokumenthoehe verringert).
-  Unterhalb von `769px` bleibt die Topbar wie bisher im normalen Fluss. Die Header-Controls sind so
+  Unterhalb von `769px` bleibt die Topbar im normalen Fluss. Die Header-Controls sind so
   ausgerichtet, dass sie bei ausreichend Platz in einem horizontalen Fluss stehen.
 - **Tab-Leiste** (sticky) mit fünf Bereichen: `Editieren`, `Konfiguration`, `Ersetzungen`,
   `Einstellungen`, `Info`. Interner Tab-Key des Settings-Tabs ist weiterhin `database-connection`.
@@ -1775,22 +1684,13 @@ Die Styles sind in Layer aufgeteilt (`src/assets/styles/index.scss`):
 
 Komponentenspezifische Styles gehören in die jeweilige SFC (`<style scoped lang="scss">`).
 
-**Farbschema:** semantische Root-Tokens (`--color-*`) mit Mapping auf die bestehenden `--ve-*`
-Variablen, damit Komponenten-Regeln unverändert bleiben. Token-Defaults:
-
-- Primary `#0066CC` / Hover `#004F99`
-- Secondary `#FF8C42` / Hover `#E56E2E`
-- Background `#EEF1F5`, Surface `#FFFFFF`
-- Border `#D6DCE5` / Soft `#E5EAF0`
-- Text `#1F2937` / Secondary `#5B6575`
+**Farbschema:** semantische Root-Tokens (`--color-*`, Werte in `tokens/_index.scss`) mit Mapping auf die
+bestehenden `--ve-*` Variablen, damit Komponenten-Regeln unverändert bleiben.
 
 > **Achtung:** `--color-primary` ist zur Laufzeit überschrieben. `App.vue` setzt beim Start und bei
 > jeder Änderung `document.documentElement.style.setProperty('--color-primary', primaryColor)` aus der
-> Grundkonfiguration bzw. der Datenquelle. Der Token-Wert `#0066CC` ist damit nur der Fallback, nicht die effektive Farbe.
-> `--color-primary-hover` wird nicht mitgesetzt.
-
-Globaler Seitenhintergrund:
-`radial-gradient(circle at top, #F8FAFC 0%, #EEF1F5 60%, #E7ECF2 100%)`.
+> Grundkonfiguration bzw. der Datenquelle. Der Token-Wert ist damit nur der Fallback, nicht die effektive
+> Farbe. `--color-primary-hover` wird nicht mitgesetzt.
 
 Layoutverhalten:
 
@@ -1830,16 +1730,19 @@ Weitere Konventionen:
 
 ## 16 Testabdeckung
 
-Testlauf:
-
 ```bash
-pnpm test        # entspricht: vitest run
+pnpm test        # vitest run
 ```
 
-Einzelne Komponenten (`.vue`) haben noch keine eigenen Tests; das betrifft u. a. den Auswahlabbruch und
-`missingData` im Wikidata-Feld. `src/App.smoke.test.js` montiert die ganze App in `jsdom`
-(Charakterisierungstest aus `plan-composition-root` Phase 1.2): Jeder Test startet mit frischem
-Modulgraph (`vi.resetModules()`), weil die Stores modulglobalen Zustand halten; `fetch` ist ein
+- Jeder Test liegt als `*.test.js` neben seinem Modul (`src/`, `build-tools/`); was er prüft, sagen die
+  Testnamen. Standard-Umgebung ist `node`, DOM-Tests schalten je Datei per `// @vitest-environment jsdom` um.
+- Gemeinsame Helfer in `test/helpers/` (siehe [Kapitel 3](#tests)); `src/domain/fixtures/` enthält einen
+  echten `viewer-setting` als Beispiel für die Hierarchie-Auflösung.
+- Strapi wird nie echt angesprochen: Services und Stores bekommen einen `fetch`-Stub, die Admin-Skripte
+  einen Fake-Strapi bzw. Temp-Ordner, die Menüs geskriptete Sitzungen mit injizierter I/O.
+
+**App-Smoke-Test** (`src/App.smoke.test.js`): montiert die ganze App in `jsdom`. Jeder Test startet mit
+frischem Modulgraph (`vi.resetModules()`), weil die Stores modulglobalen Zustand halten; `fetch` ist ein
 Strapi-Stub, der jeden Request mitschreibt. Geprüft wird über Requests, gerenderten Text und
 Formularzustand, nicht über Layout-Klassen:
 
@@ -1848,7 +1751,7 @@ Formularzustand, nicht über Layout-Klassen:
 | Offline-Start | Kein Request, keine Items |
 | Hierarchie aus Datei | `config.hierarchyFields` mit zwei Feldern ergibt Level-1-Boxen mit Zahlen; Klick öffnet die erste Level-2-Gruppe |
 | Ungültige `config` | Fehlermeldung, die geladenen Items bleiben |
-| Letztes Item aussetzen | bleibt ausgesetzt (schlägt gegen den Stand vor `74202e9` fehl) |
+| Letztes Item aussetzen | bleibt ausgesetzt |
 | Ausgesetztes Item wählen | wird wieder aufgenommen |
 | `beforeunload` | fragt nur bei ungespeicherten Änderungen |
 | Info-Tab | lädt nachträglich und rendert den Text |
@@ -1856,60 +1759,9 @@ Formularzustand, nicht über Layout-Klassen:
 | Online speichern | genau ein `PUT` mit nur dem geänderten Feld |
 | Abmelden mit Änderungen | fragt; Abbrechen behält Änderung und Sitzung, `beforeunload` warnt weiter |
 
-### Composables und Domain-Logik
-
-| Datei | Geprüftes Verhalten |
-| --- | --- |
-| `domain/csvFormat.test.js` | Quoted Zellen mit Zeilenumbruch, Trennzeichen und `""`; CRLF als Satzende und in Quotes; leere Zeilen und BOM; nicht geschlossenes Anführungszeichen als Fehler mit Zeile; `toCsvCell`-Ausgabe liest sich zurück |
-| `composables/useViewerData.test.js` | Validierung von `parseJsonPayload` (Top-Level-Array, eingebettete `data`/`config`, `suspendedItems`), `looksLikeImageUrl`, CSV-Randfälle (`splitCsvLine` mit Quotes/escaped Quotes, leere und fehlende trailing Spalten, Spaltenüberschuss als Fehlerpfad, Whitespace-erhaltender Roundtrip, Export-Import-Roundtrip mehrzeiliger Werte, Zeilenangabe nach mehrzeiliger Zelle), Mindestlänge der Suche, Label-Feld-Priorisierung, Sortierung nach Bearbeitungsstand inkl. invertiertem Modus und Zusammenspiel mit `suspendEditing`, Suspend-Toggle per UID, Import/Export der Suspend-Indizes, Kern-Flow (Init → Filter → Select → Update → Reset), atomarer Import (ungültige eingebettete `config` oder defekte Datei: Daten, Dateiname und Ersetzungsregeln bleiben), Wikidata-Werte als Entity-Arrays inkl. Metadaten-Roundtrip, `appendOnlineDraftItem` und `syncSnapshotItemAtIndex`, `applyReplacementsToLoadedItems` (Wertänderung, `_searchText`, `isDirty`; keine Wirkung ohne Treffer) |
-| `domain/userConfigValidation.test.js` | Gültige Config-Payloads; Ablehnung fehlender/ungültiger `fields`, unbekannter Feldtypen, ungültiger `itemLabelField`/`markAsEditedBasis`/`showOnlyNonEmptyFields`/`fieldWidth`/`hint`/`readOnly`; `readOnly` verboten für `wikidata-autosuggest`; `autosuggest` nur auf Wikidata-Feldern; `prefillWith`-Regeln; `alsoGetDataFrom` als String und Repeater inkl. Property-ID-Prüfung; Candidate-Regeln (`targetField` Pflicht, kein Candidate-Ziel, `inputType`); Typen der Viewer-Einstellungen (`language`, `languageMode`, `primaryColor`, `dataInspectionMode`) |
-| `composables/useFieldMapping.test.js` | Leere Wikidata-Felder bleiben bei `showOnlyNonEmptyFields` sichtbar; `suspendEditing` und `__onlineMeta` erscheinen nie als editierbare Felder; Candidate-gesteuertes Prefill/Force-Search für Autosuggest-Bindings |
-| `composables/useDataImportExport.test.js` | Eine noch nicht angewendete User-Config wird vor JSON- **und** CSV-Export automatisch angewendet; JSON-Export schreibt die Viewer-Einstellungen der Datenquelle in `config`; JSON-Import übernimmt sie, CSV-Import und ungültige `config` fallen auf die Grundkonfiguration zurück; eine ohne Daten vorbereitete Feldkonfiguration bleibt beim ersten Import ohne `config` erhalten und geht in `Neu beginnen` ein, wird sonst ersetzt |
-| `composables/useSelectionNavigation.test.js` | Navigation folgt der aktuellen gefilterten Reihenfolge nach Umsortierung; Vorwärts-Navigation ist bei nur einem Item deaktiviert |
-| `services/wikidataApi.test.js` | Resilientes Merge-Verhalten bei Ausfall einer Suchsprache; `AbortError`-Pfad ohne Warning-Logging; `claimPresence` mit Objekt-Defs; Nachladen roher Statement-Daten; Nachladen lokalisierter Labels/Descriptions (`de`/`en`) |
-| `domain/replacementRules.test.js` | Ersetzbare Feldtypen (`normal`/`text`, ohne sichtbare Read-only-Felder und Reservierte, ausgeblendete auch read-only enthalten); literales, case-sensitives Ersetzen aller Vorkommen; Reihenfolge `allFields` vor feldspezifisch; Löschen per leerem Ersetzungstext; Ignorieren nicht-primitiver Regelwerte; Änderungsliste je Item-Index |
-| `composables/useReplacementsApply.test.js` | Offline-Lauf ändert nur geladene Items und rührt die Online-Pipeline nicht an; Online-Lauf trackt Deltas der geladenen Items und reicht die geladenen IDs an den Collection-Durchlauf; Fehlerfall des Collection-Durchlaufs; Lauf ohne Regeln bleibt wirkungslos |
-| `domain/hierarchyConfig.test.js` | Normalisierung von Hierarchie-Feldlisten (Array und kommaseparierter String); Formen-Matrix der Hierarchie-Auflösung (alle Schlüssel, Objektform, Auto-Erkennung, Konfliktregel, ein Eintrag, Live-Settings-Beispiel aus `fixtures/` ergibt `[]`) und von `firstLevelStaticList`; Level-1-Optionen aus reinen Feldwerten (online); Level-1-Optionen mit Trefferzahl, alphabetischer Sortierung und `isUnassigned`-Bucket am Ende; `firstLevelStaticList` fixiert Reihenfolge, fehlende Datenwerte bleiben erreichbar; Level-2-Optionen nur innerhalb des gewählten Level-1-Werts; Zugehörigkeitsprüfung zu einem Level-1-Wert |
-| `domain/collectionPath.test.js` | Query, Fragment, abschließende `/` und Leerraum werden ignoriert; Nicht-Strings ergeben `''`; verschiedene Collections bleiben verschieden |
-| `domain/objects.test.js` | `isPlainObject` akzeptiert Objekte, lehnt `null`, Arrays und Primitive ab |
-| `domain/searchQuery.test.js` | Tokenisierung (lowercase, Whitespace); Mindestlänge drei Zeichen; `null`/`undefined` als leere Anfrage |
-| `composables/useCollectionSearch.test.js` | Suchbereich: lokal in einer Kategorie, bestandsweit ohne Auswahl, Schalter überschreibt; ohne Hierarchie keine Trefferansicht; Panel-Zustand (Suchfeld online ohne Items aktiv); offline: nur Kategorie-Treffer navigierbar, Trefferansicht live, Zurück leert Anfrage und schließt das Item, Schalter aus behält die Anfrage; online: Suche erst bei Submit, nicht in einer Kategorie ohne Schalter, Fehler/Abbruch behalten die Kategorieansicht, entfernte Felder, leere Anfrage kehrt zurück, abgebrochene Rückkehr bleibt in den Treffern, Schalter aus lädt die Kategorie neu |
-| `domain/valueChecks.test.js` | Leere Strings/Arrays/Objekte gelten als leer, `0` und `false` als gefüllt |
-| `domain/requestSequence.test.js` | Nur der neueste Lauf ist aktuell; `invalidate` macht laufende Läufe veraltet; ein langsamerer früherer Request schreibt nicht nach einem neueren |
-| `domain/connectionProfile.test.js` | Normalisierung von `baseUrl` (Trim, trailing Slash) und `configPath` (führender Slash); Pflichtfeld-Validierung; `createSavedConnectionProfile` mit `updatedAt`; JSON-Parsing; `joinBaseUrlAndPath` |
-| `domain/derivationRules.test.js` | Normalisieren der Regeln (`null` → keine, Pfade ohne Query/Slash, unbrauchbare Regeln/Zeilen verworfen, Label als String); Regel je Quelle; Ersetzen der eigenen Regel ohne die anderen; Validierung (Ziel fehlt/gleich Quelle, Relation fehlt, keine Felder, Zielfeld doppelt); Button-Label je Sprache mit Fallback; Zielwerte mit Präfix, Kopie und Konstante, leere Quellen ausgelassen, `0`/`false` übernommen; wählbare strukturierte Felder; Kompatibilität (Komponenten-UID, `repeatable`, Typ); unpassende Zeilen; Bereinigen von Komponenten (Einträge-`id`, Medien/Relationen, verschachtelt, JSON unverändert); kein Präfix für Objekte; zu populierende Felder; `connect` über `documentId` bzw. `id`; Ergebnisbeschreibung |
-| `composables/useItemDerivation.test.js` | Aktion nur mit Schalter und Regel für die geladene Collection; Beschriftung aus der Regel, sonst Default; Regel-Editor nur bei schreibbaren Settings; Vorschau aus Serverwerten plus lokalen Änderungen; Anlegen mit Relation und Ergebnis; Vorab-Speichern vor dem POST; kein Anlegen, wenn das Speichern scheitert; Entwurf wird über die neue Identität verknüpft; Meldung bei unklarem Ausgang; kein Schließen während des Anlegens; Komponente populiert und ohne `id`/Medien gesendet (Beispiel `collectors`); Modelle beim Anlegen nachgeladen, wenn die Quelle ein Entwurf war; Anlegen auch ohne lesbares Schema |
-| `composables/useDerivationRuleDraft.test.js` | Entwurf aus der gespeicherten Regel inkl. Laden des Zielmodells; nur Relationsattribute als Relationsfeld; ohne Regel nicht speicherbar; unvollständige Zeile blockiert; Speichern über den Store und Abgleich danach; Entfernen einer Zeile; unpassende Komponente blockiert das Speichern |
-| `composables/useOnlineSave.test.js` | Ohne angemeldete Online-Sitzung kein Speichern (`false`); nichts ausstehend → `true`; Items und Regeln speichern und als gespeichert markieren; nur Regeln; `false` bei fehlgeschlagenen Regeln; Teilfehler hält erstellte Items synchron |
-| `domain/linkedItems.test.js` | Gespeichertes Item ist Verknüpfungsziel, Entwurf nicht; Schlüssel aus Collection-Pfad und ID; konfigurierte Felder mit Defaults und normalisiert; Kopfzeile aus dem Label-Feld, sonst dem Feld `label`, sonst der ID; Sprach-Fallback de → en → beliebig |
-| `domain/onlineSaveConflicts.test.js` | Leere Werte gelten als gleich; Zahl und String-Form gleich, Objekt-Schlüsselreihenfolge egal; `false` bleibt von leer verschieden; Konflikt, wenn der Serverwert weder Basis noch gesendeter Wert ist; kein Konflikt ohne Basis oder Serverwert |
-| `composables/useSecondaryItems.test.js` | Ein Abschnitt je sekundärer Collection mit eigener Feldkonfiguration; Laden über die konfigurierte Relation; Bearbeitung als ausstehende Änderung, auch nach Neuladen; Zurücknehmen; nach dem Ableiten wird das neue Item geöffnet; Entwurf zeigt keine verknüpften Items; Konfiguration anwenden schreibt nur das eigene Attribut; Konfiguration neu laden (mit Rückfrage bei nicht angewendeten Änderungen); Lösen, Löschen, Ablehnen der Rückfrage, Fehler; eigenes Speichern |
-| `composables/useRemoteFieldModel.test.js` | Lädt erst, wenn benötigt, und nur einmal je Kontext; lädt neu bei anderer Collection und bei `reload`; leert das Modell offline bzw. abgemeldet; `loadStructuredFieldKeys` lädt bei Bedarf genau einmal und liefert die strukturierten Felder, ohne Modell eine leere Liste; Fehlerstatus mit Meldung |
-
-### Fields und Services
-
-| Datei | Geprüftes Verhalten |
-| --- | --- |
-| `fields/fieldRegistry.test.js` | Registrierte Feldtypen bleiben stabil; Fallback auf abgeleiteten Editor-Typ bei unbekanntem Typ; Editor-Bindings für Checkbox, Read-only-Text und Candidate; Defaults je Typ; Normalisierung beim Config-Apply inkl. best-effort Integer-Coercion; kanonische Form für fehlerhafte Wikidata-Werte; `autosuggest`-Config bleibt opaker Pass-through; Edit-Normalisierung inkl. Legacy-Pfad und `configuredType`-gesteuerter Integer-Logik |
-| `services/strapiSearch.test.js` | Durchsuchbare Felder (Texttypen, ohne Typ, Hierarchie-Felder; ohne Checkbox/Integer/Wikidata); Filteraufbau UND über Tokens, ODER über Felder; Request enthält die Filter; abgelehntes Feld wird entfernt und die Suche wiederholt; Fehler ohne verbleibendes Feld; mehr Treffer als die Obergrenze brechen nach der ersten Seite ab (mit `total`) bzw. sobald überschritten (ohne `total`); andere Fehler werden durchgereicht |
-| `services/strapiDataModel.test.js` | Felder des passenden Content-Types ohne Systemfelder; vorgeschlagener Viewer-Typ je Strapi-Typ, strukturierte Typen markiert; kein passender Content-Type; Beispiel-Item (v5 und v4 `attributes`) mit geratenen Typen; Schema zuerst, Fallback auf Beispiel-Item mit `populate=*`, dann ohne `populate`; Fehler, wenn nichts lesbar ist; Collection-Types nur `api::`-Collection-Types nach Anzeigename, leere Liste ohne Leserecht; Komponenten-UID und `repeatable`; Komponenten-Schemas je UID, `{}` ohne Leserecht |
-| `services/strapiCollectionConfig.test.js` | Filter über die Relation zum primären Item (`documentId`, bei Strapi 4 `id`); Attribut frisch lesen, nur dieses senden, Antwort übernehmen; ohne Attribut Fehler und kein Schreiben |
-| `services/viewerSettingsLayout.test.js` | v1 ohne `primaryCollection` (auch Ersetzungen in `settings`, Fehler ohne `settings`); v2 reicht das primäre Attribut als Settings weiter, meldet fehlende Attribute; Zurückführen erhält Ersetzungen bzw. ungeänderte Schlüssel |
-| `services/strapiApi.test.js` | Normalisierung flacher und `attributes`-basierter Zeilen inkl. `documentId`/`id`-Fallback und hartem Fehler ohne stabile ID; Update-Payload mit `data`-Wrapper; Update-Request gegen den aufgelösten Item-Pfad; `populate[n]`-Aufbau; Ermittlung der Wikidata-Feldschlüssel aus Settings; Wikidata-Mapping Strapi ↔ Viewer in beide Richtungen; Settings lesen (inkl. optionalem Wording) und schreiben über `configPath`; Ersetzungsregeln aus `data.replacements` inkl. Legacy-Fallback auf `data.settings.replacements`, Schreiben nach `data.replacements` und Fehler bei fehlendem Prop; Datenmodell-Prüfung inkl. `wikidata_id`-Mismatch und Retry nach abgelehntem `populate`-Key; Item-Fetch-Retry ohne ungültigen `populate`-Key; 2xx ohne JSON bricht nach einem Request ab (Items und Datenmodell-Prüfung), `204` liefert `null`; Timeout und Netzwerkfehler als `outcomeUnknown`; 401 mit Token erreicht den Unauthorized-Handler, ohne Token nicht |
-
-### Stores
-
-| Datei | Geprüftes Verhalten |
-| --- | --- |
-| `stores/useAppConfigStore.test.js` | Lokales Wording als Default; sprachweise Überschreibung durch Backend-Wording; reine Backend-Handles; Rückfall auf lokales Wording nach `clearOnlineWording`; geschützte Settings-Tab-Handles bleiben lokal; Inline-Fallback ohne Wording; eingebaute Defaults; Laden von Grundkonfiguration und Wording aus `app-config/`; Normalisierung bzw. Verwerfen eines mitgelieferten Profils; Defaults bei fehlender oder ungültiger Datei; Überlagerung der Viewer-Einstellungen durch die Datenquelle inkl. Sprache; Entfernen des alten localStorage-Snapshots; Export eines bearbeiteten Entwurfs als Dateiinhalt; `deriveItems` nur bei literalem `true` |
-| `stores/useUserConfigStore.test.js` | Initialisierung minimaler Autosuggest-Config beim Typwechsel; Erhalt unbekannter Autosuggest-Schlüssel; Entfernen von `autosuggest`/`readOnly` bei Typwechsel; Candidate-Initialisierung, -Aktualisierung und Abwehr ungültiger Ziele; Persistenz und Bereinigung von `itemLabelField`; leere Feldkonfiguration nach `initializeUserConfig`; Hinzufügen aus Datenschlüsseln ohne reservierte und bereits konfigurierte Schlüssel |
-| `stores/useAuthStore.test.js` | Login speichert das JWT; `restoreSession` lädt Token und Nutzer; Login ohne Credentials schlägt fehl; 401 in der Sitzung lässt Sitzung und Nutzer bestehen und verwirft das Token; fehlgeschlagener Neu-Login hält die Sitzung offen; erneuter Login beendet den Ablauf; Logout schließt die Sitzung; abgelehntes gespeichertes Token beim Start zählt nicht als Ablauf |
-| `stores/useConnectionProfileStore.test.js` | Speichern nur nach bestandenem Verbindungstest und Neuladen; kein Speichern bei fehlgeschlagenem Test; Ablehnung ungültiger Profile ohne Backend-Aufruf; JSON-Import; mitgeliefertes Profil hat Vorrang vor einem gespeicherten und lässt sich weder speichern noch löschen |
-| `stores/useOnlineModeStore.test.js` | Speichern/Restore des App-Modus mit Profil; Ablehnung ungültiger Modi; kein Wechsel auf `online` ohne Profil und automatischer Wechsel nach dem Speichern; gespeichertes `online` ohne Profil wird `offline`; Rückfall auf `offline` beim Entfernen des Profils; deaktiviertes Umschalten bei fixiertem `connectionMode` |
-| `stores/useOnlineSettingsStore.test.js` | Laden aus `response.data.settings`; Persistieren gegen den Singleton-Endpoint; lokaler State bleibt bei fehlgeschlagenem Persist erhalten; Persistieren der Ersetzungsregeln inkl. Fehlerpfad |
-| `stores/useDerivationRulesStore.test.js` | `null` heißt keine Regeln; Speichern ersetzt nur die Regel der eigenen Quelle; fehlgeschlagenes Speichern behält die geladenen Regeln und meldet den Fehler |
-| `stores/useOnlineItemsStore.test.js` | Laden und Sanitizing über `settings.itemsPath`; `attributes`-Form mit numerischem ID-Fallback; harter Fehler ohne stabile ID; Level-1-Optionen ohne Voll-Item-Fetch; `firstLevelStaticList` ohne Item-Requests; Hierarchie-Erkennung über den Legacy-Schlüssel `hierarchy_fields`; bestandsweite Suche ohne ausgeschlossene (strukturierte) Felder, die als nicht durchsucht gemeldet werden; zu kurze Anfrage ohne Request und ohne Laden des Datenmodells |
-| `stores/useOnlineUpdatesStore.test.js` | Delta-Tracking inkl. Revert auf den Snapshot-Wert; Teilfehler bleiben pending und werden gemeldet; Draft-Tracking (unberührter Entwurf zählt als pending, persistierte Items nicht); POST nur mit nicht-leeren Feldern und Übernahme der `documentId`; fehlgeschlagener Create bleibt retry-fähig; erstellte Items wechseln danach auf den Update-Pfad; unklarer Create-Ausgang ohne `createKeyField` warnt vor Duplikaten, mit `createKeyField` findet das nächste Speichern das Item statt erneut zu posten bzw. postet mit demselben Schlüssel; Ersetzungslauf über die Collection registriert Deltas nur für nicht geladene Treffer, meldet Fetch-Fehler ohne Pending-Updates und verlangt einen `itemsPath` |
+**Nicht getestet:** einzelne Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
+`missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab
+`Konfiguration` und das Layout (Sticky-Stack, Container Queries).
 
 ---
 
