@@ -9,7 +9,9 @@ import {
   cleanPath,
   colorError,
   dataFileError,
+  describePlan,
   planProject,
+  projectExists,
   projectNameError,
   readSourceProject,
   writeProject,
@@ -39,15 +41,24 @@ afterEach(() => {
   fs.rmSync(projectsDir, { recursive: true, force: true })
 })
 
+// Writes { 'relative/path': content } below dir.
+function writeTree(dir, files) {
+  for (const [file, content] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
+    fs.writeFileSync(path.join(dir, file), content)
+  }
+}
+
 const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(projectsDir, ...parts), 'utf8'))
 
 describe('validation', () => {
-  test('project names follow the project-mode rule and must be new', () => {
+  test('project names follow the project-mode rule', () => {
     fs.mkdirSync(path.join(projectsDir, 'taken'))
-    expect(projectNameError('', projectsDir)).toMatch(/required/)
-    expect(projectNameError('mit leerzeichen', projectsDir)).toMatch(/letters, digits/)
-    expect(projectNameError('taken', projectsDir)).toMatch(/already exists/)
-    expect(projectNameError('demo_2', projectsDir)).toBe('')
+    expect(projectNameError('')).toMatch(/required/)
+    expect(projectNameError('mit leerzeichen')).toMatch(/letters, digits/)
+    expect(projectNameError('demo_2')).toBe('')
+    expect(projectExists(projectsDir, 'taken')).toBe(true)
+    expect(projectExists(projectsDir, 'demo_2')).toBe(false)
   })
 
   test('colors are hex; data files must be existing CSV or valid JSON', () => {
@@ -101,11 +112,49 @@ describe('templates', () => {
 })
 
 describe('writing', () => {
-  test('never overwrites an existing folder', () => {
+  test('without overwrite, an existing folder is an error and stays as it is', () => {
     fs.mkdirSync(path.join(projectsDir, 'demo'))
     fs.writeFileSync(path.join(projectsDir, 'demo', 'keep.txt'), 'mine')
     expect(() => writeProject(projectsDir, planProject({ ...base, template: 'offline-empty' }))).toThrow(/EEXIST/)
     expect(fs.readdirSync(path.join(projectsDir, 'demo'))).toEqual(['keep.txt'])
+  })
+
+  function makeOldProject() {
+    const files = {
+      'project.json': '{"title":"Old"}',
+      'public/old-logo.svg': '<svg/>',
+      '.env.local': 'SECRET=1',
+      'settings-backups/x/settings.json': '{}',
+      '_INTERN/notes.md': 'notes',
+    }
+    writeTree(path.join(projectsDir, 'demo'), files)
+  }
+
+  test('overwrite replaces the folder, keeps secrets, backups and notes, and leaves no temp folders', () => {
+    makeOldProject()
+    const plan = planProject({ ...base, template: 'offline-empty', overwrite: true })
+    expect(describePlan(plan, projectsDir)).toEqual([
+      `Replaces the project folder: ${path.join(projectsDir, 'demo')}`,
+      '  project.json',
+      '  public/app-config/viewer-editor-app-config.v1.json',
+      '  Everything else in the old folder is deleted, except .env.local, settings-backups, _INTERN (kept).',
+    ])
+    writeProject(projectsDir, plan)
+
+    expect(readJson('demo', 'project.json')).toEqual({ title: 'Demo' })
+    expect(fs.existsSync(path.join(projectsDir, 'demo', 'public', 'old-logo.svg'))).toBe(false)
+    expect(fs.readFileSync(path.join(projectsDir, 'demo', '.env.local'), 'utf8')).toBe('SECRET=1')
+    expect(fs.existsSync(path.join(projectsDir, 'demo', 'settings-backups', 'x', 'settings.json'))).toBe(true)
+    expect(fs.existsSync(path.join(projectsDir, 'demo', '_INTERN', 'notes.md'))).toBe(true)
+    expect(fs.readdirSync(projectsDir)).toEqual(['demo'])
+  })
+
+  test('a failed overwrite leaves the old folder untouched', () => {
+    makeOldProject()
+    const plan = { name: 'demo', overwrite: true, files: [{ path: 'project.json', content: '{}' }, { path: 'x.csv', from: path.join(projectsDir, 'missing.csv') }] }
+    expect(() => writeProject(projectsDir, plan)).toThrow()
+    expect(readJson('demo', 'project.json')).toEqual({ title: 'Old' })
+    expect(fs.readdirSync(projectsDir)).toEqual(['demo'])
   })
 
   test('a failed write removes the new folder again', () => {
@@ -127,10 +176,7 @@ describe('copy', () => {
       'settings-backups/x/settings.json': '{}',
       '_INTERN/notes.md': 'notes',
     }
-    for (const [file, content] of Object.entries(files)) {
-      fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
-      fs.writeFileSync(path.join(dir, file), content)
-    }
+    writeTree(dir, files)
   }
 
   test('keeps the source config, replaces title, app title and profile, leaves out secrets and backups', () => {

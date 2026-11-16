@@ -30,16 +30,21 @@ const LANGUAGE_PATTERN = /^[a-z]{2,3}$/
 const DATA_FILE_EXTENSIONS = new Set(['.csv', '.json'])
 // Files of a source project that a copy leaves out: secrets, backups, dumps, notes.
 const COPY_EXCLUDES = new Set(['.env.local', 'settings-backups', 'item-dumps', '_INTERN', STRAPI_SETUP_DIR])
+// What overwriting a project keeps from the old folder: local data that no template can recreate.
+export const KEPT_ON_OVERWRITE = ['.env.local', 'settings-backups', 'item-dumps', '_INTERN']
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`
 
 // --- validation: each returns an error message or '' -------------------------------------------
 
-export function projectNameError(name, projectsDir) {
+export function projectNameError(name) {
   if (!name) return 'A project name is required.'
   if (!PROJECT_NAME_PATTERN.test(name)) return 'Use letters, digits, "-" and "_" only, starting with a letter or digit.'
-  if (fs.existsSync(path.join(projectsDir, name))) return `A project "${name}" already exists in ${projectsDir}.`
   return ''
+}
+
+export function projectExists(projectsDir, name) {
+  return fs.existsSync(path.join(projectsDir, name))
 }
 
 export function languageError(value) {
@@ -178,33 +183,79 @@ function copyFiles(source, answers) {
   return [...Object.entries(rewritten).map(([filePath, content]) => ({ path: filePath, content })), ...copied]
 }
 
-/** `{ name, files }`; a file has `content` (written) or `from` (copied). `source` only for a copy. */
+/**
+ * `{ name, files, overwrite }`; a file has `content` (written) or `from` (copied). `source` only for a
+ * copy. `overwrite` (from `answers.overwrite`) replaces an existing folder, see writeProject.
+ */
 export function planProject(answers, source = null) {
   const files = answers.template === 'copy' ? copyFiles(source, answers) : templateFiles(answers)
-  return { name: answers.name, files }
+  return { name: answers.name, files, overwrite: Boolean(answers.overwrite) }
+}
+
+function keptEntries(dir) {
+  return KEPT_ON_OVERWRITE.filter((entry) => fs.existsSync(path.join(dir, entry)))
 }
 
 /** Lines for the summary before writing. */
 export function describePlan(plan, projectsDir) {
+  const dir = path.join(projectsDir, plan.name)
+  const replaces = plan.overwrite && fs.existsSync(dir)
+  const kept = replaces ? keptEntries(dir) : []
   return [
-    `New project folder: ${path.join(projectsDir, plan.name)}`,
+    `${replaces ? 'Replaces the project folder' : 'New project folder'}: ${dir}`,
     ...plan.files.map((file) => `  ${file.path}${file.from ? `  (copy of ${file.from})` : ''}`),
+    ...(replaces ? [`  Everything else in the old folder is deleted${kept.length ? `, except ${kept.join(', ')} (kept)` : ''}.`] : []),
   ]
 }
 
 // --- writing -----------------------------------------------------------------------------------
 
-/** Creates the folder and its files. Never overwrites: an existing folder is an error; a failed write removes the new folder again. */
+/**
+ * Creates the folder and its files. Without `plan.overwrite` an existing folder is an error. A failed
+ * write removes the new folder again and leaves an existing one untouched.
+ */
 export function writeProject(projectsDir, plan) {
   const dir = path.join(projectsDir, plan.name)
   fs.mkdirSync(projectsDir, { recursive: true })
+  if (plan.overwrite && fs.existsSync(dir)) return replaceProject(projectsDir, plan)
+  writeFolder(dir, plan.files)
+  return dir
+}
+
+function writeFolder(dir, files) {
   fs.mkdirSync(dir)
   try {
-    for (const file of plan.files) writeFile(dir, file)
+    for (const file of files) writeFile(dir, file)
   } catch (error) {
     fs.rmSync(dir, { recursive: true, force: true })
     throw error
   }
+}
+
+/**
+ * Builds the new folder next to the old one (dot names: not listed as projects), swaps the two, moves
+ * the kept entries (KEPT_ON_OVERWRITE) over and deletes the old folder. Until the swap the old
+ * folder is untouched; if moving a kept entry fails, the old folder stays and the error names it.
+ */
+function replaceProject(projectsDir, plan) {
+  const dir = path.join(projectsDir, plan.name)
+  const stamp = Date.now()
+  const staging = path.join(projectsDir, `.${plan.name}.new-${stamp}`)
+  const old = path.join(projectsDir, `.${plan.name}.old-${stamp}`)
+  writeFolder(staging, plan.files)
+  try {
+    fs.renameSync(dir, old)
+  } catch (error) {
+    fs.rmSync(staging, { recursive: true, force: true })
+    throw new Error(`Cannot replace ${dir} (is a dev server or editor using it?): ${error.message}`)
+  }
+  fs.renameSync(staging, dir)
+  try {
+    for (const entry of keptEntries(old)) fs.renameSync(path.join(old, entry), path.join(dir, entry))
+  } catch (error) {
+    throw new Error(`Replaced ${dir}, but could not move the kept files over; they are still in ${old}: ${error.message}`)
+  }
+  fs.rmSync(old, { recursive: true, force: true })
   return dir
 }
 

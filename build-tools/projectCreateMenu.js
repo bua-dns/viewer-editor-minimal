@@ -16,6 +16,8 @@ import {
   languageError,
   planProject,
   profileFieldError,
+  KEPT_ON_OVERWRITE,
+  projectExists,
   projectNameError,
   SIMPLE_LAYOUT_ATTRIBUTE,
   STRAPI_SETUP_DIR,
@@ -83,7 +85,21 @@ const STEPS = [
       return value
     },
   },
-  textStep('name', 'Project name (folder)', { validate: (input, io) => projectNameError(input, io.projectsDir) }),
+  {
+    // An existing name is only taken after an explicit overwrite confirmation; "no" asks for another name.
+    async run(io, session) {
+      for (;;) {
+        const value = await askText(io, { label: 'Project name (folder)', defaultValue: session.name, validate: projectNameError })
+        if (typeof value !== 'string') return value
+        session.name = value
+        session.overwrite = projectExists(io.projectsDir, value)
+        if (!session.overwrite) return value
+        io.write(`A project "${value}" already exists in ${io.projectsDir}.`)
+        if (await confirmWith(io.ask, `Overwrite it? Its files are replaced; ${KEPT_ON_OVERWRITE.join(', ')} are kept.`)) return value
+        session.name = ''
+      }
+    },
+  },
   textStep('title', 'Page title', { defaultOf: (session) => session.source?.projectJson.title || session.name }),
   textStep('appTitleDe', 'App title DE', { defaultOf: (session) => session.source?.appConfig.appTitle?.de || session.title }),
   textStep('appTitleEn', 'App title EN', { defaultOf: (session) => session.source?.appConfig.appTitle?.en || session.appTitleDe }),
@@ -134,6 +150,7 @@ export function answersOf(session) {
     profile: asksProfile(session) ? { ...session.profile } : null,
     collection: session.collection,
     itemsPath: session.itemsPath,
+    overwrite: session.overwrite,
   }
   // A copied online project is checked against its source's collection.
   if (isCopy(session)) answers.collection = session.source.appConfig.primaryCollection || SIMPLE_LAYOUT_ATTRIBUTE
@@ -141,7 +158,7 @@ export function answersOf(session) {
 }
 
 function nextStepLines(session, answers, dir) {
-  const lines = ['', `Created ${dir}`]
+  const lines = ['', `${answers.overwrite ? 'Replaced' : 'Created'} ${dir}`]
   if (session.template === 'online-strapi') {
     lines.push(`If viewer-setting has no "${answers.collection}" yet: paste ${STRAPI_SETUP_DIR}/${answers.collection}.json into that field in the Strapi admin.`)
   }
@@ -164,7 +181,7 @@ async function confirmAndCreate(io, session) {
   const plan = planProject(answers, session.source)
   io.write('')
   describePlan(plan, io.projectsDir).forEach((line) => io.write(line))
-  const answer = (await io.ask('Create this project? [y/N] (b back, q quit) ')).trim().toLowerCase()
+  const answer = (await io.ask(`${answers.overwrite ? 'Replace' : 'Create'} this project? [y/N] (b back, q quit) `)).trim().toLowerCase()
   if (answer === 'q') return QUIT
   if (answer !== 'y' && answer !== 'yes') {
     io.write('Nothing written.')

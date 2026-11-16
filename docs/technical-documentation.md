@@ -138,8 +138,15 @@ pnpm project:create     # Menü, nur im Terminal (sonst: Hilfe, Exit 2)
 ```
 
 Legt `<projects dir>/<name>/` im Config-Repo an, sodass `pnpm dev --mode <name>` sofort läuft. Schreibt nur
-lokal, nie nach Strapi, überschreibt nie (vorhandener Ordner: Fehler; scheitert ein Schreibvorgang, wird der
-neue Ordner wieder entfernt) und committet nicht im Config-Repo.
+lokal, nie nach Strapi, und committet nicht im Config-Repo. Scheitert ein Schreibvorgang, wird der neue Ordner
+wieder entfernt.
+
+- **Vorhandener Name:** das Menü fragt `Overwrite it? [y/N]`; `n` fragt nach einem anderen Namen. Beim
+  Überschreiben entsteht der neue Ordner zuerst als `.<name>.new-<zeit>` daneben, dann werden die Ordner
+  getauscht, `.env.local`, `settings-backups/`, `item-dumps/` und `_INTERN/` aus dem alten übernommen und der
+  alte gelöscht; alles andere darin ist weg (im Config-Repo per git wiederherstellbar, wenn committet). Bis zum
+  Tausch bleibt der alte Ordner unberührt; ist er gesperrt (z. B. laufender Dev-Server), bricht das Tool mit
+  Hinweis ab.
 
 | Start | Dateien | Gefragt (Enter = Vorschlag) |
 | --- | --- | --- |

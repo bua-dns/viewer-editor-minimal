@@ -4,7 +4,8 @@
 
 - `pnpm project:create` creates a project folder in the config repo from a template (offline from
   scratch, offline with your CSV/JSON as sample data, online with one Strapi collection) or as a copy of
-  an existing project. It never overwrites, writes nothing to Strapi, and checks an online project's
+  an existing project. An existing project is replaced only after you confirm it (its `.env.local`,
+  settings backups, item dumps and `_INTERN/` are kept). It writes nothing to Strapi and checks an online project's
   Strapi read-only at the end. For a new Strapi instance it writes `strapi-setup/<collection>.json` to
   paste into the Strapi admin.
 - Internal: `fields:sync` and `project:create` share their menu prompts and terminal handling.

@@ -1,5 +1,6 @@
 // CLI: pnpm project:create — a menu (terminal only) that creates a new project folder in the config
-// repo from a template or as a copy of an existing project. Never overwrites; writes nothing to Strapi.
+// repo from a template or as a copy of an existing project. Overwrites only after a confirmation; writes
+// nothing to Strapi.
 // Logic: projectCreate.js, menu: projectCreateMenu.js.
 import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
@@ -12,7 +13,7 @@ import { listBackupableProjects } from './settingsBackup.js'
 
 export const USAGE = `Usage: pnpm project:create   (menu, in a terminal)
 
-Creates <projects dir>/<name>/ with project.json and public/app-config/viewer-editor-app-config.v1.json.
+Creates (or, after a confirmation, replaces) <projects dir>/<name>/ with project.json and public/app-config/viewer-editor-app-config.v1.json.
 Templates: offline-empty (default), offline-data (a CSV/JSON file as sample data), online-strapi
 (connection profile + strapi-setup/<collection>.json to paste into the Strapi admin), or a copy of
 an existing project. Online projects get a read-only Strapi check at the end.

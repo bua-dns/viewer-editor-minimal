@@ -98,12 +98,23 @@ describe('project:create menu', () => {
   })
 
   test('bad input is asked again with what is valid', async () => {
-    const { lines, prompts, done } = session(['', 'taken', 'Bad Name', 'demo', 'q'])
+    const { prompts, lines, done } = session(['', 'Bad Name', 'demo', 'q'])
     await done
 
-    expect(lines).toContain(`A project "taken" already exists in ${projectsDir}.`)
     expect(lines).toContain('Use letters, digits, "-" and "_" only, starting with a letter or digit.')
-    expect(prompts.filter((prompt) => prompt.startsWith('Project name'))).toHaveLength(3)
+    expect(prompts.filter((prompt) => prompt.startsWith('Project name'))).toHaveLength(2)
+  })
+
+  test('an existing name needs an explicit overwrite; "no" asks for another name', async () => {
+    const { io, prompts, lines, done } = session(['', 'taken', '', 'taken', 'y', '', '', '', '', '', '', 'y'])
+    await done
+
+    expect(lines.filter((line) => line === `A project "taken" already exists in ${projectsDir}.`)).toHaveLength(2)
+    expect(prompts).toContain('Overwrite it? Its files are replaced; .env.local, settings-backups, item-dumps, _INTERN are kept. [y/N] ')
+    expect(prompts.filter((prompt) => prompt.startsWith('Project name'))).toHaveLength(2)
+    expect(io.create.mock.calls[0][0]).toMatchObject({ name: 'taken', overwrite: true })
+    expect(prompts).toContain('Replace this project? [y/N] (b back, q quit) ')
+    expect(lines).toContain(`Replaced ${path.join(projectsDir, 'taken')}`)
   })
 
   test('b goes back; declining writes nothing and returns to the last question', async () => {
