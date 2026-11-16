@@ -3,31 +3,10 @@
 // does can be typed. All I/O is injected: `ask(prompt)` (resolves to the typed line), `write(line)`,
 // `listProjects()`, `loadState(project)` and `run(argv)`.
 import { listFieldChoices, findSchemaAttributes } from './fieldConfigSync.js'
+import { BACK, QUIT, choose } from './menuPrompts.js'
 
-export const BACK = Symbol('back')
-export const QUIT = Symbol('quit')
-
-/** Numbered choice; Enter takes the default, `b` goes back, `q` quits; anything else is asked again. */
-export async function choose({ ask, write }, { title, options, defaultIndex = 0 }) {
-  write('')
-  write(title)
-  options.forEach((option, index) => write(`  ${index + 1}) ${option.label}${index === defaultIndex ? '  (default)' : ''}`))
-  for (;;) {
-    const answer = (await ask(`Choice [${defaultIndex + 1}] (b back, q quit): `)).trim().toLowerCase()
-    if (answer === '') return options[defaultIndex].value
-    if (answer === 'b') return BACK
-    if (answer === 'q') return QUIT
-    const index = Number(answer) - 1
-    if (Number.isInteger(index) && options[index]) return options[index].value
-    write(`Please enter a number from 1 to ${options.length}, b or q.`)
-  }
-}
-
-/** y/N question; only `y` / `yes` confirms. */
-export async function confirmWith(ask, question) {
-  const answer = (await ask(`${question} [y/N] `)).trim().toLowerCase()
-  return answer === 'y' || answer === 'yes'
-}
+// Kept as exports of this module for syncFieldConfig.js and the tests.
+export { BACK, QUIT, choose, confirmWith } from './menuPrompts.js'
 
 function fieldLabel(choice) {
   const kind = choice.isComponent ? 'component' : 'field'
