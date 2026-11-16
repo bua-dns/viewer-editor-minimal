@@ -81,10 +81,10 @@ pnpm build      # Produktionsbuild
 pnpm preview    # Build lokal serven
 pnpm test       # vitest run
 pnpm lint       # eslint .
-pnpm settings:backup <project> | --all   # Strapi viewer-setting lokal sichern (siehe unten)
-pnpm items:dump <project> | --all        # alle Items der Collection lokal ablegen (siehe unten)
-pnpm fields:sync                         # Feldkonfiguration zwischen Collections prüfen/angleichen (Menü, siehe unten)
-pnpm project:create                      # neues Projekt im Config-Repo anlegen (Menü, siehe unten)
+pnpm settings:backup <project> | --all   # Strapi viewer-setting lokal sichern
+pnpm items:dump <project> | --all        # alle Items der Collection lokal ablegen
+pnpm fields:sync                         # Feldkonfiguration zwischen Collections prüfen/angleichen (Menü)
+pnpm project:create                      # neues Projekt im Config-Repo anlegen (Menü)
 ```
 
 Die Skriptnamen sind identisch für `npm run ...`; ein `npm install` erzeugt allerdings ein
@@ -124,157 +124,62 @@ Build: `base` `/viewer-editor/`, Ausgabe `dist/`. Jeder andere Modus ist ein Pro
   in `vite.config.js`. Tests: `build-tools/projectMode.test.js`.
 - Deployment bleibt manuell (Inhalt von `dist-projects/<project>/` hochladen).
 
-### Neues Projekt anlegen (`pnpm project:create`)
+### Admin-Skripte (`build-tools/`)
 
-```bash
-pnpm project:create     # Menü, nur im Terminal (sonst: Hilfe, Exit 2)
-```
+Bedienung, Optionen, Exit-Codes und Fehlerbilder stehen in der
+[Bedienungsanleitung](how-to-use-this-tool.md#projekte-und-strapi-verwalten-admin-skripte). Hier nur, wie sie
+gebaut sind und warum.
 
-Legt `<projects dir>/<name>/` im Config-Repo an, sodass `pnpm dev --mode <name>` sofort läuft. Schreibt nur
-lokal, nie nach Strapi, und committet nicht im Config-Repo. Scheitert ein Schreibvorgang, wird der neue Ordner
-wieder entfernt.
+| Skript | CLI | Logik | Tests |
+| --- | --- | --- | --- |
+| `project:create` | `createProject.js` | `projectCreate.js` (Validierung, Plan, Schreiben, Strapi-Check), `projectCreateMenu.js` (Schritte) | `projectCreate.test.js` (Temp-Ordner, Fake-Strapi), `projectCreateMenu.test.js` (geskriptete Sitzungen) |
+| `settings:backup` | `backupSettings.js` | `settingsBackup.js` | `settingsBackup.test.js` |
+| `items:dump` | `dumpItems.js` | `itemsDump.js` | `itemsDump.test.js` |
+| `fields:sync` | `syncFieldConfig.js` | `fieldConfigSync.js` (rein: Collections, Schema-Vergleich, Diff, Zielkonfiguration), `fieldSyncStrapi.js` (Lesen, Backup, Schreiben), `fieldSyncMenu.js` | `fieldConfigSync.test.js`, `fieldSyncStrapi.test.js` (Fake-Strapi), `fieldSyncMenu.test.js` |
 
-- **Vorhandener Name:** das Menü fragt `Overwrite it? [y/N]`; `n` fragt nach einem anderen Namen. Ersetzt
-  wird im Ordner selbst, der Ordner wird nie umbenannt (Windows verweigert das, solange ein Dev-Server oder
-  Editor ihn beobachtet: `EPERM`/`EBUSY`). Ablauf: neue Dateien in `.<name>.new-<zeit>` daneben, Sicherung der zu
-  ersetzenden Einträge in `.<name>.old-<zeit>`, diese Einträge löschen, neue hineinkopieren, beide Hilfsordner
-  löschen. `.env.local`, `settings-backups/`, `item-dumps/` und `_INTERN/` bleiben, alles andere ist danach weg.
-  Scheitert ein Schritt, nennt der Fehler die Sicherung; das Menü zeigt ihn und fragt erneut `Replace this
-  project?`, sodass nach dem Beheben der Ursache ein zweiter Versuch möglich ist.
+Gemeinsam genutzt:
 
-| Start | Dateien | Gefragt (Enter = Vorschlag) |
-| --- | --- | --- |
-| `offline-empty` (Default) | `project.json` (`title`), Grundkonfiguration mit `connectionMode: offline` | Name, Seitentitel, App-Titel DE/EN, Sprache, Sprachmodus, Primärfarbe |
-| `offline-data` | wie oben + die genannte CSV/JSON-Datei als `public/sample-data.csv|json` (ersetzt die generischen Beispieldaten, `Beispieldaten laden` öffnet sie) | wie oben + Pfad der Datei (muss existieren; JSON muss gültig sein) |
-| `online-strapi` | `connectionMode: online`, festes `connectionProfile`, `primaryCollection` (außer bei `settings`) + `strapi-setup/<attribut>.json` (`{ version, itemsPath, fields: {} }`) | wie oben + `baseUrl`, Label, `configPath` (`/api/viewer-setting`), Collection-Attribut (`settings` = einfaches Layout), `itemsPath` |
-| Kopie | alle Dateien des Quellprojekts außer `.env.local`, `settings-backups/`, `item-dumps/`, `_INTERN/`, `strapi-setup/`; `project.json`-`title`, `appTitle` und ggf. `connectionProfile` neu | Quelle (Projekte mit Grundkonfiguration), Name, Titel; Profil nur, wenn die Quelle eins hat. Sprache, Farbe, Collections bleiben |
+- `cliEnv.js` lädt `.env` und `.env.local` dieses Repos (`process.loadEnvFile`) und liefert den Projektordner
+  (`VIEWER_EDITOR_PROJECTS_DIR`, Default `../viewer-editor-projects`).
+- `settingsBackup.js` ist die Basis für alle Strapi-Zugriffe der Skripte: Profil aus
+  `<project>/public/app-config/viewer-editor-app-config.v1.json` lesen (`readConnectionProfile`), URL
+  auflösen, `viewer-setting` holen; `REQUEST_TIMEOUT_MS` (30 s) gilt für jeden Request.
+  `VIEWER_SETTING_TOKEN` geht als `Bearer` mit, wenn gesetzt.
+- `menuPrompts.js` (`choose`, `askText`, `confirmWith`, `runSteps`) und `menuTerminal.js` (readline auf
+  **stderr**, Ctrl+C → Exit 130, Ctrl+D beendet still): die Menüs bekommen alle I/O injiziert und sind
+  deshalb ohne Terminal testbar. Menüs starten nur, wenn stdin und stderr ein TTY sind.
+- Validierung: Projektnamen wie bei den Projekt-Modi; Verbindungsprofile mit `validateConnectionProfile`
+  der App (`src/domain/connectionProfile.js`), Objekte mit `src/domain/objects.js`.
 
-- **Collection kommt aus Strapi:** `itemsPath` steht im `viewer-setting`, nicht in der Grundkonfiguration.
-  Für eine neue Instanz schreibt das Tool deshalb `strapi-setup/<attribut>.json`; den Inhalt im Strapi-Admin
-  in das gleichnamige JSON-Feld des `viewer-setting` kopieren (wie beim Wiederherstellen eines Backups).
-  Der Ordner liegt außerhalb von `public/` und gelangt nicht in den Build.
-- **Strapi-Check (nur lesend)** am Ende bei Online-Projekten und kopierten Projekten mit Profil, ohne Token:
-  antwortet `configPath`? hat der `viewer-setting` das Attribut? antwortet `<itemsPath>?pagination[pageSize]=1`?
-  (401/403 gilt als ok: die App liest nach dem Login). Ergebnis als `ok`/`!!`-Zeilen; ein Fehlschlag
-  macht das angelegte Projekt nicht rückgängig.
-- **Validierung:** Projektname wie bei den Projekt-Modi; Profilfelder mit `validateConnectionProfile` der App
-  (`src/domain/connectionProfile.js`); Sprache als Code (`de`), Farbe als Hex-Wert.
-- **Menü:** auf stderr; Enter = Vorschlag, `b` zurück, `q` beenden (auch an der Rückfrage), Ctrl+C bricht ab
-  (130), Ctrl+D beendet still. Vor dem Schreiben eine Zusammenfassung der Dateien und `[y/N]`; `n` geht zur
-  letzten Frage zurück. In das Terminal gezogene Pfade dürfen in Anführungszeichen stehen.
-- **Danach:** das Tool nennt `pnpm dev --mode <name>` und die URL `http://localhost:5173/<name>/` und bietet an,
-  den Dev-Server gleich zu starten (`[y/N]`, startet erst nach dem Schließen des Menüs). Ohne `--mode` nimmt
-  Vite den Namen als Root-Ordner und liefert 404.
-- Code: `build-tools/projectCreate.js` (Validierung, Plan, Schreiben, Strapi-Check),
-  `build-tools/projectCreateMenu.js` (Schritte, alle I/O injiziert), `build-tools/createProject.js` (CLI),
-  gemeinsam mit `fields:sync`: `build-tools/menuPrompts.js` (`choose`, `askText`, `confirmWith`,
-  `runSteps`) und `build-tools/menuTerminal.js` (readline auf stderr, Ctrl+C/Ctrl+D). Tests:
-  `projectCreate.test.js` (Temp-Ordner, Fake-Strapi), `projectCreateMenu.test.js` (geskriptete Sitzungen).
+Entscheidungen und Fallstricke:
 
-### Backup der Viewer-Settings (`pnpm settings:backup`)
-
-```bash
-pnpm settings:backup xylothek-index-cards   # ein oder mehrere Projekte
-pnpm settings:backup --all                  # alle Projekte mit Grundkonfiguration
-```
-
-Die Online-Konfiguration (Felder, Hierarchie, Wording, Mappings) liegt nur im Strapi-Single-Type
-`viewer-setting`; ein Speichern im Tab `Konfiguration` überschreibt sie ohne Versionsstand. Das Skript sichert
-sie lokal:
-
-- **Quelle:** `connectionProfile.baseUrl` + `configPath` aus
-  `<project>/public/app-config/viewer-editor-app-config.v1.json` im Config-Repo. Projekte ohne diese Datei
-  werden bei `--all` übergangen und bei expliziter Nennung als Fehler gemeldet.
-- **Ziel:** `<project>/settings-backups/<updatedAt>/` mit einer Datei pro Attribut des Single Types:
-  `settings.json`, `wording.json`, `mappings.json` (und jedes später ergänzte Attribut), jeweils unverändert.
-  Strapis Systemfelder (`id`, `documentId`, `createdAt`, `updatedAt`, `publishedAt`, `locale`) und die
-  Quell-URL stehen in `_meta.json`. Der Ordner liegt außerhalb von `public/` und gelangt nicht in den Build.
-  Der Ordnername kommt aus dem `updatedAt` des Servers: Existiert er schon, wird nichts geschrieben
-  (`unchanged`).
-- **Auth:** ohne Token (der Endpoint ist öffentlich lesbar). Optional `VIEWER_SETTING_TOKEN` (JWT oder
-  API-Token) in der `.env.local` dieses Repos oder in der Umgebung; wird als `Bearer` gesendet.
-- **Wiederherstellen:** im Strapi-Admin den Inhalt von `<attribut>.json` in das gleichnamige JSON-Feld des
-  Single Types kopieren, speichern und veröffentlichen.
-- Exit-Code `1`, wenn ein Projekt fehlschlägt; die übrigen werden trotzdem gesichert.
-- Code: `build-tools/settingsBackup.js` (Logik), `build-tools/backupSettings.js` (CLI). Tests:
-  `build-tools/settingsBackup.test.js`.
-
-### Dump aller Items einer Collection (`pnpm items:dump`)
-
-```bash
-pnpm items:dump xylothek-index-cards                                   # Collection aus viewer-setting.itemsPath
-pnpm items:dump xylothek-index-cards --collection /api/collection-items  # andere Collection
-pnpm items:dump --all [--page-size 100]
-```
-
-- **Quelle:** `connectionProfile.baseUrl` wie beim Settings-Backup; Collection ist `itemsPath` (Legacy
-  `item_path`) des `viewer-setting`, außer `--collection` ist gesetzt. Seitenweise (`pagination[pageSize]`,
-  Default 100), mit `populate=*` (Relationen/Komponenten der ersten Ebene) und `sort=id:asc` – beides nur,
-  wenn der Pfad nicht selbst `populate`/`sort` setzt.
-- **Ziel:** `<project>/item-dumps/<collection>/<Abrufzeit>/items.json` (Rohzeilen, unverändert) und
-  `_meta.json` (`source`, `itemsPath`, `count`, `fetchedAt`). Jeder Lauf schreibt einen neuen Ordner. Ein
-  HTTP-Fehler auf einer Seite bricht das Projekt ab; ein Teil-Dump wird nicht geschrieben.
-- **Größe:** der Index-Karten-Dump hat ~18 000 Items / ~20 MB.
-- **Auth:** wie oben, optional `VIEWER_SETTING_TOKEN`.
-- Code: `build-tools/itemsDump.js` (Logik), `build-tools/dumpItems.js` (CLI), gemeinsames Env-Setup beider
-  CLIs in `build-tools/cliEnv.js`. Tests: `build-tools/itemsDump.test.js`.
-
-### Feldkonfiguration zwischen Collections angleichen (`pnpm fields:sync`)
-
-```bash
-pnpm fields:sync                                    # Menü (nur im Terminal)
-pnpm fields:sync check xylothek-index-cards --from index_cards --to collection_items --field collectors
-pnpm fields:sync sync  xylothek-index-cards --from index_cards --to collection_items --field collectors [--yes]
-```
-
-Gegenstück zum Kopieren von Komponenten beim Ableiten ([12.12](#1212-items-ableiten)): ein kopiertes Feld
-erscheint im Ziel nur richtig, wenn es dort dieselbe Struktur und dieselbe Feldkonfiguration hat.
-
-- **Collections** sind die Attribute des `viewer-setting` mit `itemsPath` und `fields` (v2-Layout, z. B.
-  `index_cards`, `collection_items`); das v1-Attribut `settings` wird nicht angeboten und nicht angefasst.
-  Felder werden über denselben Schlüssel in Quelle und Ziel verglichen.
-- **check** (nur lesend): Strapi-Schema des Felds in beiden Collections (`GET
-  /api/content-type-builder/content-types`, Content-Type über den Plural-Namen aus `itemsPath`): gleicher
-  Typ, bei Komponenten gleiche UID und gleiches `repeatable`. Dann die Viewer-Konfiguration: in beiden
-  konfiguriert? Unterschiede als Schlüsselpfade (`autosuggest.prioritize: — → {…}`). Exit `0` gleiche Struktur
-  und identisch, `1` Unterschiede bzw. Schema-Problem, `2` Fehler. Ohne Leserecht aufs Schema meldet der Check
-  `schema not readable` statt abzubrechen.
-- **Was „identisch" heißt:** alle Schlüssel außer `order` (Position im Formular der jeweiligen Collection).
-  `prefillWith` wird nur übernommen, wenn das genannte Feld im Ziel konfiguriert ist; sonst entfällt es mit
-  Hinweis. Check und Sync nutzen dieselbe Regel, nach einem Sync meldet der Check „identical".
-- **sync:** verweigert, wenn der Strapi-Check scheitert oder das Feld in der Quelle fehlt; bei identischer
-  Konfiguration passiert nichts. Sonst: Settings-Backup (`backupProject`, wie `settings:backup`) → Diff →
-  Rückfrage `[y/N]` (Default nein; `--yes` überspringt sie, ohne Terminal ohne `--yes` wird nichts geschrieben)
-  → `viewer-setting` frisch lesen → `PUT <configPath>` mit `{ data: { <Ziel-Attribut>: … } }` (nur dieses
-  Attribut, darin nur dieses Feld) → erneut lesen und prüfen. Ein neues Feld kommt ans Ende der `order`.
-- **Token:** `VIEWER_SETTING_TOKEN` aus `<project>/.env.local` bzw. `.env` im Config-Repo, sonst aus der
-  `.env.local` dieses Repos bzw. der Umgebung. Sync braucht Schreibrecht auf den `viewer-setting`.
-- **Menü** (auf stderr; Enter = Vorschlag, `b` zurück, `q` beenden, Ctrl+C bricht ab): Projekt → Quelle →
-  Ziel (ohne die Quelle) → Feld (Komponenten zuerst, darin die auch im Ziel konfigurierten) → Operation.
-  Jeder Lauf ist ein CLI-Aufruf, das Menü zeigt ihn an; danach geht es zurück zur Feldauswahl.
-
-  ```
-  Field:
-    1) collectors  (component, configured in target)  (default)
-    2) locations  (component, not in target)
-  Choice [1] (b back, q quit):
-  Operation for "collectors":
-    1) check  (read only)  (default)
-    2) sync   (writes the target config after a backup and a confirmation)
-  > pnpm fields:sync check xylothek-index-cards --from index_cards --to collection_items --field collectors
-  Field "collectors": index_cards → collection_items
-    Strapi:  same structure — source: component metadata-forms.wikidata-reference, repeatable; target: …
-    Viewer:  configured in source: yes; in target: yes
-    Config:  2 difference(s) (target vs. source):
-      autosuggest.alsoGetDataFrom: — → [{"propertyId":"P227","label":"GND"}]
-      autosuggest.prioritize: — → {"claimPresence":{…}}
-    Note:    prefillWith "ai_collector" is left out: the target has no field "ai_collector".
-  ```
-
-- Code: `build-tools/fieldConfigSync.js` (reine Logik: Collections, Schema-Vergleich, Diff, Zielkonfiguration),
-  `build-tools/fieldSyncStrapi.js` (Lesen, Backup, Schreiben), `build-tools/fieldSyncMenu.js` (Menü, alle I/O
-  injiziert), `build-tools/syncFieldConfig.js` (CLI). Tests: `fieldConfigSync.test.js`,
-  `fieldSyncStrapi.test.js` (Fake-Strapi), `fieldSyncMenu.test.js` (geskriptete Sitzungen, CLI-Argumente).
+- **`project:create` ersetzt im Ordner, benennt ihn nie um.** Windows verweigert das Umbenennen, solange ein
+  Dev-Server oder Editor den Ordner beobachtet (`EPERM`/`EBUSY`). Ablauf: neue Dateien in
+  `.<name>.new-<zeit>` daneben, Sicherung der zu ersetzenden Einträge in `.<name>.old-<zeit>`, diese Einträge
+  löschen, neue hineinkopieren, beide Hilfsordner löschen. Erhalten bleibt `KEPT_ON_OVERWRITE`
+  (`.env.local`, `settings-backups`, `item-dumps`, `_INTERN`). Scheitert ein Schritt, nennt der Fehler die
+  Sicherung und das Menü fragt erneut. Ein neu angelegter Ordner wird bei einem Fehler wieder entfernt.
+- **`itemsPath` steht im `viewer-setting`, nicht in der Grundkonfiguration.** Für Online-Projekte schreibt
+  `project:create` deshalb `strapi-setup/<attribut>.json` (`{ version, itemsPath, fields: {} }`) zum
+  Einfügen im Strapi-Admin, außerhalb von `public/`. Der abschließende Strapi-Check ist nur lesend und ohne
+  Token: `configPath`, Attribut im `viewer-setting`, `<itemsPath>?pagination[pageSize]=1`; 401/403 gelten
+  als ok, weil die App erst nach dem Login liest.
+- **Backups sind nach `updatedAt` des Servers benannt**, eine Datei je Attribut des Single Types
+  (unverändert), Strapis Systemfelder und die Quell-URL in `_meta.json`. Existiert der Ordner, wird nichts
+  geschrieben: wiederholte Läufe sind billig und erzeugen keine Duplikate.
+- **`items:dump`** paginiert mit `populate=*` (eine Ebene) und `sort=id:asc`, beides nur, wenn `itemsPath`
+  sie nicht selbst setzt; Collection ist `itemsPath` (Legacy `item_path`) oder `--collection`. Ein
+  HTTP-Fehler auf einer Seite bricht das Projekt ab, ein Teil-Dump wird nicht geschrieben.
+- **`fields:sync`**: Collections sind die Attribute des `viewer-setting` mit `itemsPath` und `fields`
+  (v2-Layout); das v1-Attribut `settings` wird nicht angeboten. Das Schema kommt aus
+  `GET /api/content-type-builder/content-types` (Content-Type über den Plural-Namen aus `itemsPath`);
+  verglichen werden Typ und bei Komponenten UID und `repeatable`. „Identisch" heißt alle Schlüssel außer
+  `order`; `prefillWith` wird nur übernommen, wenn das genannte Feld im Ziel konfiguriert ist. Check und
+  Sync nutzen dieselbe Regel, nach einem Sync meldet der Check „identical". Sync: Backup (`backupProject`)
+  → Diff → Rückfrage → `viewer-setting` frisch lesen → `PUT <configPath>` mit
+  `{ data: { <Ziel-Attribut>: … } }` (nur dieses Attribut, darin nur dieses Feld) → erneut lesen und
+  prüfen. Ein neues Feld kommt ans Ende der `order`. Das Token sucht `resolveProjectToken` zuerst in
+  `<project>/.env.local` bzw. `.env` des Config-Repos.
 
 ---
 

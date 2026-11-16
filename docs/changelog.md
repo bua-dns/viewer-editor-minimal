@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11 - Documentation brought up to date
+
+- The user manual now covers the admin scripts (`project:create`, `settings:backup`, `items:dump`,
+  `fields:sync`): what they do, what they write, how to restore a backup, exit codes and common errors.
+  The technical documentation keeps only how they are built.
+- The JSON and CSV formats with examples live in one place, the conventions; the README links there.
+- The manual explains the 500-hit limit of the collection-wide search.
+- Technical documentation: stale facts fixed, the per-file test tables replaced by a short chapter on how
+  the tests work and what is not tested.
+
 ## 2026-11 - New projects from a menu
 
 - `pnpm project:create` creates a project folder in the config repo from a template (offline from

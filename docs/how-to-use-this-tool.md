@@ -2,7 +2,9 @@
 
 Für Menschen, die mit dem Viewer-Editor **arbeiten**: Daten sichten, bearbeiten, speichern. Wie das
 Tool innen gebaut ist, steht in der [technischen Dokumentation](technical-documentation.md); welche
-Datenformate und Feldnamen erwartet werden, in den [Konventionen](conventions.md).
+Datenformate und Feldnamen erwartet werden, in den [Konventionen](conventions.md). Für die Betreuung eines
+Projekts (Projekte anlegen, Strapi-Konfiguration sichern und angleichen) siehe
+[Projekte und Strapi verwalten](#projekte-und-strapi-verwalten-admin-skripte).
 
 ## Was das Tool macht
 
@@ -114,7 +116,8 @@ der gewählten Kategorie.
 
 Online wird eine Kategorie erst beim Anklicken geladen. Mit dem Schalter `Gesamter Bestand` und `Suchen`
 durchsuchen Sie alle Kategorien auf einmal; `Zurück zu den Kategorien` beendet die Trefferansicht. Felder,
-die der Server nicht durchsuchen kann, nennt die Zeile `Auf dem Server nicht durchsucht:`.
+die der Server nicht durchsuchen kann, nennt die Zeile `Auf dem Server nicht durchsucht:`. Mehr als 500
+Treffer werden nicht geladen; fassen Sie die Suche dann genauer oder wählen Sie eine Kategorie.
 
 ## Felder konfigurieren (Tab Konfiguration)
 
@@ -177,4 +180,114 @@ Datenbank. `Werte der Grundkonfiguration verwenden` nimmt die Vorgaben der Insta
 | Meldung, ein neues Objekt sei vielleicht schon angelegt (Verbindung abgebrochen) | Erst in der Liste nachsehen, ob es das Objekt gibt, dann erneut speichern, sonst entsteht es doppelt. |
 | `Die Regel kennt die Struktur von … nicht.` beim Ableiten | Jemand mit Zugriff auf das Strapi-Datenmodell öffnet die Regel im Tab `Konfiguration` und speichert sie einmal neu. |
 | `Die Feldliste stammt aus einem Beispiel-Eintrag und ist möglicherweise unvollständig.` | Ihre Rolle darf das Datenmodell nicht lesen; Felder ggf. mit eigenem Namen hinzufügen oder die Betreuung um die Berechtigung bitten. |
+| `… hits - too many to load (limit 500). Please refine the search.` | Die bestandsweite Suche findet zu viel. Weitere Suchwörter ergänzen (alle müssen vorkommen) oder in einer Kategorie suchen. |
 | Eine Änderung ist nach dem Neuladen weg | Offline: vor dem Schließen herunterladen. Online: vor dem Schließen speichern. |
+
+## Projekte und Strapi verwalten (Admin-Skripte)
+
+Für die Betreuung eines Projekts, nicht für die tägliche Arbeit. Die Skripte laufen im Terminal in diesem
+Repository (Node.js 20.12+ und pnpm, siehe [README](../README.md#voraussetzungen)). Jedes Projekt ist ein
+Ordner im Config-Repo, normalerweise `../viewer-editor-projects/<projekt>/`.
+
+| Befehl | Wofür | Schreibt |
+|---|---|---|
+| `pnpm project:create` | neues Projekt anlegen oder ein bestehendes ersetzen (Menü) | den Projektordner im Config-Repo |
+| `pnpm settings:backup <projekt>` bzw. `--all` | die Online-Konfiguration aus Strapi sichern | `<projekt>/settings-backups/` |
+| `pnpm items:dump <projekt>` bzw. `--all` | alle Objekte einer Collection als Datei ablegen | `<projekt>/item-dumps/` |
+| `pnpm fields:sync` | die Konfiguration eines Felds zwischen zwei Collections prüfen und angleichen (Menü) | nur bei `sync`: die Strapi-Konfiguration, nach Backup und Rückfrage |
+
+`settings:backup`, `items:dump` und `fields:sync check` lesen Strapi nur. `project:create` schreibt nie nach
+Strapi und committet nichts im Config-Repo.
+
+**Einstellungen** stehen in der Datei `.env.local` in diesem Repository (wird nicht eingecheckt):
+
+| Variable | Wofür |
+|---|---|
+| `VIEWER_EDITOR_PROJECTS_DIR` | anderer Ort des Config-Repos als `../viewer-editor-projects` |
+| `VIEWER_SETTING_TOKEN` | Strapi-Token (JWT oder API-Token). Fürs Lesen meist unnötig, weil die Konfiguration öffentlich lesbar ist; `fields:sync sync` braucht eines mit Schreibrecht. `fields:sync` sucht es zuerst in `<projekt>/.env.local` bzw. `.env` im Config-Repo. |
+
+### Neues Projekt anlegen
+
+```bash
+pnpm project:create
+```
+
+Das Menü fragt Schritt für Schritt; Enter übernimmt den Vorschlag, `b` geht zurück, `q` beendet. Zur Wahl
+stehen:
+
+| Start | Ergebnis |
+|---|---|
+| `offline-empty` (Vorschlag) | Projekt ohne Daten und ohne Datenbank |
+| `offline-data` | wie oben, mit einer CSV- oder JSON-Datei als Beispieldaten (`Mit Beispieldaten arbeiten` öffnet sie) |
+| `online-strapi` | Projekt mit fester Strapi-Verbindung; gefragt werden Base URL, Konfig-Pfad, Collection und `itemsPath` |
+| Kopie | Kopie eines bestehenden Projekts mit neuem Namen und Titel |
+
+Vor dem Schreiben zeigt das Menü die Dateien und fragt `[y/N]`. Danach nennt es den Startbefehl
+(`pnpm dev --mode <name>`, im Browser `http://localhost:5173/<name>/`) und bietet an, ihn gleich zu starten.
+Ohne `--mode` findet der Dev-Server das Projekt nicht (404).
+
+- **Name schon vergeben:** das Menü fragt `Overwrite it?`. Ersetzt wird der Inhalt des Ordners;
+  `.env.local`, `settings-backups/`, `item-dumps/` und `_INTERN/` bleiben erhalten.
+- **Online-Projekt:** Die Collection-Einstellungen liegen in Strapi, nicht im Projekt. Das Skript legt
+  deshalb `strapi-setup/<collection>.json` an; deren Inhalt im Strapi-Admin in das gleichnamige JSON-Feld des
+  `viewer-setting` kopieren, speichern und veröffentlichen. Am Ende prüft das Skript lesend, ob Strapi
+  antwortet (`ok`/`!!`-Zeilen); ein `!!` macht das Projekt nicht rückgängig.
+
+### Online-Konfiguration sichern und wiederherstellen
+
+```bash
+pnpm settings:backup xylothek-index-cards   # ein oder mehrere Projekte
+pnpm settings:backup --all                  # alle Projekte mit Grundkonfiguration
+```
+
+Ein Speichern im Tab `Konfiguration` überschreibt die Konfiguration in Strapi ohne Versionsstand. Sichern Sie
+deshalb vor größeren Änderungen. Das Skript legt je Stand einen Ordner
+`<projekt>/settings-backups/<Zeitpunkt der letzten Änderung>/` an, mit einer Datei je Bereich
+(`settings.json`, `wording.json`, `mappings.json`, …). Ist der Stand schon gesichert, meldet es `unchanged`.
+
+**Wiederherstellen:** im Strapi-Admin den `viewer-setting` öffnen, den Inhalt von `<bereich>.json` in das
+gleichnamige JSON-Feld kopieren, speichern und veröffentlichen.
+
+### Alle Objekte einer Collection ablegen
+
+```bash
+pnpm items:dump xylothek-index-cards                                     # Collection aus der Konfiguration
+pnpm items:dump xylothek-index-cards --collection /api/collection-items  # andere Collection
+pnpm items:dump --all
+```
+
+Schreibt `<projekt>/item-dumps/<collection>/<Abrufzeit>/items.json` (die Objekte, wie Strapi sie liefert) und
+`_meta.json` (Quelle, Anzahl, Zeitpunkt). Jeder Lauf legt einen neuen Ordner an. Scheitert eine Seite, wird
+für dieses Projekt nichts geschrieben. `--page-size` ändert die Seitengröße (Vorgabe 100). Große Collections
+brauchen Zeit und Platz (Karteikarten: ~18 000 Objekte, ~20 MB).
+
+### Feldkonfiguration zwischen Collections angleichen
+
+Wenn Items aus einer Collection in eine andere abgeleitet werden, erscheint ein kopiertes Feld im Ziel nur
+richtig, wenn es dort dieselbe Struktur und dieselbe Konfiguration hat.
+
+```bash
+pnpm fields:sync                                    # Menü: Projekt → Quelle → Ziel → Feld → check oder sync
+pnpm fields:sync check xylothek-index-cards --from index_cards --to collection_items --field collectors
+pnpm fields:sync sync  xylothek-index-cards --from index_cards --to collection_items --field collectors
+```
+
+- `check` vergleicht die Struktur in Strapi und die Feldkonfiguration und listet die Unterschiede.
+- `sync` macht die Konfiguration im Ziel gleich der Quelle (die Position im Formular bleibt je Collection).
+  Vorher sichert es die Konfiguration wie `settings:backup`, zeigt die Änderung und fragt `[y/N]`; `--yes`
+  überspringt die Frage. Scheitert der Strukturvergleich in Strapi, schreibt es nichts.
+
+### Ergebnis und Fehler
+
+| Exit-Code | Bedeutung |
+|---|---|
+| `0` | alles gut (`fields:sync check`: gleiche Struktur und identische Konfiguration) |
+| `1` | ein Projekt ist fehlgeschlagen (die anderen laufen trotzdem) oder kein Projekt angegeben; `fields:sync`: Unterschiede gefunden bzw. nicht geschrieben |
+| `2` | `fields:sync`: Aufruf- oder Verbindungsfehler; `project:create`: nicht in einem Terminal gestartet |
+
+| Meldung / Problem | Was tun |
+|---|---|
+| Hilfetext und Liste der Projekte statt eines Ergebnisses | Projektnamen angeben oder `--all`; der Name ist der Ordnername im Config-Repo. |
+| `failed <projekt>: …` | Die Meldung nennt den Grund. Häufig: das Projekt hat keine Grundkonfiguration mit Verbindungsprofil, oder Strapi antwortet nicht (Abbruch nach 30 s). |
+| `schema not readable` bei `fields:sync check` | Das Token darf das Strapi-Datenmodell nicht lesen; ein Token mit dieser Berechtigung in `VIEWER_SETTING_TOKEN` eintragen. |
+| `Not in a terminal: add --yes to write without asking.` | `fields:sync sync` lief ohne Terminal; im Terminal starten oder `--yes` anhängen. |

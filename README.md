@@ -98,7 +98,7 @@ pnpm fields:sync                         # Feldkonfiguration zwischen Collection
 pnpm project:create                      # neues Projekt im Config-Repo anlegen (Menü)
 ```
 
-Details: [technische Dokumentation, Kapitel 2](docs/technical-documentation.md#2-tech-stack-und-lokale-entwicklung).
+Bedienung: [Bedienungsanleitung, Admin-Skripte](docs/how-to-use-this-tool.md#projekte-und-strapi-verwalten-admin-skripte); Aufbau: [technische Dokumentation, Kapitel 2](docs/technical-documentation.md#admin-skripte-build-tools).
 
 ## Datenformate
 
