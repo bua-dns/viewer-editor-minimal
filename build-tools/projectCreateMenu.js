@@ -2,7 +2,8 @@
 // (data file | connection) → summary → write → (Strapi check). All I/O is injected:
 // `ask(prompt)`, `write(line)`, `projectsDir`, `listSources()`, `readSource(name)`,
 // `create(plan)` (returns the folder) and `check(answers)` (returns report lines).
-import { BACK, QUIT, askText, choose, runSteps } from './menuPrompts.js'
+import { BACK, QUIT, askText, choose, confirmWith, runSteps } from './menuPrompts.js'
+import { defaultBase } from './projectMode.js'
 import {
   attributeError,
   cleanPath,
@@ -145,8 +146,17 @@ function nextStepLines(session, answers, dir) {
     lines.push(`If viewer-setting has no "${answers.collection}" yet: paste ${STRAPI_SETUP_DIR}/${answers.collection}.json into that field in the Strapi admin.`)
   }
   if (session.template === 'offline-data') lines.push('Your file is the sample data: "Beispieldaten laden" (load sample data) opens it.')
-  lines.push(`Start it: pnpm dev --mode ${answers.name}`, 'Commit the new folder in the config repo when you are happy with it.')
+  lines.push(
+    `Start it: pnpm dev --mode ${answers.name}   (with "--mode"; without it Vite takes the name as a folder and serves 404)`,
+    `Then open: http://localhost:5173${devBase(session, answers)}   (Vite prints the port if 5173 is taken)`,
+    'Commit the new folder in the config repo when you are happy with it.',
+  )
   return lines
+}
+
+// The dev server's path: project.json `base` (only a copy can carry one), else /<name>/ (projectMode.js).
+function devBase(session, answers) {
+  return session.source?.projectJson.base || defaultBase(answers.name, 'serve')
 }
 
 async function confirmAndCreate(io, session) {
@@ -168,11 +178,17 @@ async function confirmAndCreate(io, session) {
     const report = await io.check(answers)
     report.forEach((line) => io.write(line))
   }
+  io.write('')
+  session.startDev = await confirmWith(io.ask, `Start the dev server now (pnpm dev --mode ${answers.name})?`)
   return QUIT
 }
 
-/** Runs the menu until the project is created, `q`, or `b` on the first step. */
+/**
+ * Runs the menu until the project is created, `q`, or `b` on the first step. Returns the name of the
+ * created project if the dev server should start for it (the CLI starts it once the menu is closed), else ''.
+ */
 export async function runMenu(io) {
-  const session = { template: '', source: null, profile: {} }
+  const session = { template: '', source: null, profile: {}, startDev: false }
   await runSteps(io, STEPS, session)
+  return session.startDev ? session.name : ''
 }

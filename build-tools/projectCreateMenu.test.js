@@ -53,9 +53,9 @@ const fileOf = (plan, filePath) => JSON.parse(plan.files.find((file) => file.pat
 const APP_CONFIG = 'public/app-config/viewer-editor-app-config.v1.json'
 
 describe('project:create menu', () => {
-  test('offline-empty with all defaults: only the name is typed; no Strapi check', async () => {
-    const { io, prompts, lines, done } = session(['', 'demo', '', '', '', '', '', '', 'y'])
-    await done
+  test('offline-empty with all defaults: only the name is typed; no Strapi check; the dev server is offered', async () => {
+    const { io, prompts, lines, done } = session(['', 'demo', '', '', '', '', '', '', 'y', 'y'])
+    expect(await done).toBe('demo')
 
     expect(prompts).toEqual([
       'Choice [1] (b back, q quit): ',
@@ -67,19 +67,21 @@ describe('project:create menu', () => {
       'Choice [1] (b back, q quit): ',
       'Primary color [#1f7a8c] (b back, q quit): ',
       'Create this project? [y/N] (b back, q quit) ',
+      'Start the dev server now (pnpm dev --mode demo)? [y/N] ',
     ])
     const plan = io.create.mock.calls[0][0]
     expect(plan.files.map((file) => file.path)).toEqual(['project.json', APP_CONFIG])
     expect(fileOf(plan, APP_CONFIG)).toMatchObject({ connectionMode: 'offline', language: 'de', languageMode: 'multi', appTitle: { de: 'demo', en: 'demo' } })
     expect(lines).toContain('  1) offline-empty   offline, no data: start from scratch  (default)')
-    expect(lines).toContain('Start it: pnpm dev --mode demo')
+    expect(lines).toContain('Start it: pnpm dev --mode demo   (with "--mode"; without it Vite takes the name as a folder and serves 404)')
+    expect(lines).toContain('Then open: http://localhost:5173/demo/   (Vite prints the port if 5173 is taken)')
     expect(io.check).not.toHaveBeenCalled()
   })
 
   test('online-strapi asks for the connection and the collection, then checks Strapi', async () => {
     const answers = ['3', 'demo', 'Demo', '', '', 'en', '2', '#123456', 'https://cms.example.org/demo', '', '', 'objects', '/api/objects', 'y']
     const { io, lines, done } = session(answers)
-    await done
+    expect(await done).toBe('')
 
     const plan = io.create.mock.calls[0][0]
     expect(plan.files.map((file) => file.path)).toEqual(['project.json', APP_CONFIG, 'strapi-setup/objects.json'])

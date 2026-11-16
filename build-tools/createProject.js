@@ -1,6 +1,7 @@
 // CLI: pnpm project:create — a menu (terminal only) that creates a new project folder in the config
 // repo from a template or as a copy of an existing project. Never overwrites; writes nothing to Strapi.
 // Logic: projectCreate.js, menu: projectCreateMenu.js.
+import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { loadCliEnv } from './cliEnv.js'
 import { withTerminalMenu } from './menuTerminal.js'
@@ -30,11 +31,20 @@ export function createMenuIo({ ask, write, projectsDir, fetchImpl = fetch }) {
   }
 }
 
-function startMenu(projectsDir) {
-  return withTerminalMenu(({ ask, write }) => {
+// Runs `pnpm dev --mode <name>` in this terminal and resolves with its exit code.
+function startDevServer(name) {
+  const child = spawn('pnpm', ['dev', '--mode', name], { stdio: 'inherit', shell: process.platform === 'win32' })
+  return new Promise((resolve) => child.on('exit', (code) => resolve(code ?? 0)))
+}
+
+async function startMenu(projectsDir) {
+  let devProject = ''
+  await withTerminalMenu(async ({ ask, write }) => {
     write(`Projects dir: ${projectsDir}`)
-    return runMenu(createMenuIo({ ask, write, projectsDir }))
+    devProject = await runMenu(createMenuIo({ ask, write, projectsDir }))
   })
+  // Started only after the menu has released the terminal.
+  return devProject ? startDevServer(devProject) : 0
 }
 
 async function cli() {

@@ -161,6 +161,9 @@ neue Ordner wieder entfernt) und committet nicht im Config-Repo.
 - **Menü:** auf stderr; Enter = Vorschlag, `b` zurück, `q` beenden (auch an der Rückfrage), Ctrl+C bricht ab
   (130), Ctrl+D beendet still. Vor dem Schreiben eine Zusammenfassung der Dateien und `[y/N]`; `n` geht zur
   letzten Frage zurück. In das Terminal gezogene Pfade dürfen in Anführungszeichen stehen.
+- **Danach:** das Tool nennt `pnpm dev --mode <name>` und die URL `http://localhost:5173/<name>/` und bietet an,
+  den Dev-Server gleich zu starten (`[y/N]`, startet erst nach dem Schließen des Menüs). Ohne `--mode` nimmt
+  Vite den Namen als Root-Ordner und liefert 404.
 - Code: `build-tools/projectCreate.js` (Validierung, Plan, Schreiben, Strapi-Check),
   `build-tools/projectCreateMenu.js` (Schritte, alle I/O injiziert), `build-tools/createProject.js` (CLI),
   gemeinsam mit `fields:sync`: `build-tools/menuPrompts.js` (`choose`, `askText`, `confirmWith`,
