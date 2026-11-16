@@ -91,6 +91,7 @@ pnpm lint       # eslint .
 pnpm settings:backup <project> | --all   # Strapi viewer-setting lokal sichern (siehe unten)
 pnpm items:dump <project> | --all        # alle Items der Collection lokal ablegen (siehe unten)
 pnpm fields:sync                         # Feldkonfiguration zwischen Collections prüfen/angleichen (Menü, siehe unten)
+pnpm project:create                      # neues Projekt im Config-Repo anlegen (Menü, siehe unten)
 ```
 
 Die Skriptnamen sind identisch für `npm run ...`; ein `npm install` erzeugt allerdings ein
@@ -129,6 +130,42 @@ Build wie bisher: `base` `/viewer-editor/`, Ausgabe `dist/`. Jeder andere Modus 
 - Code: `build-tools/projectMode.js` (Auflösen, Overlay, `index.html`-Anpassung, Vite-Plugin), eingebunden
   in `vite.config.js`. Tests: `build-tools/projectMode.test.js`.
 - Deployment bleibt manuell (Inhalt von `dist-projects/<project>/` hochladen).
+
+### Neues Projekt anlegen (`pnpm project:create`)
+
+```bash
+pnpm project:create     # Menü, nur im Terminal (sonst: Hilfe, Exit 2)
+```
+
+Legt `<projects dir>/<name>/` im Config-Repo an, sodass `pnpm dev --mode <name>` sofort läuft. Schreibt nur
+lokal, nie nach Strapi, überschreibt nie (vorhandener Ordner: Fehler; scheitert ein Schreibvorgang, wird der
+neue Ordner wieder entfernt) und committet nicht im Config-Repo.
+
+| Start | Dateien | Gefragt (Enter = Vorschlag) |
+| --- | --- | --- |
+| `offline-empty` (Default) | `project.json` (`title`), Grundkonfiguration mit `connectionMode: offline` | Name, Seitentitel, App-Titel DE/EN, Sprache, Sprachmodus, Primärfarbe |
+| `offline-data` | wie oben + die genannte CSV/JSON-Datei als `public/sample-data.csv|json` (ersetzt die generischen Beispieldaten, `Beispieldaten laden` öffnet sie) | wie oben + Pfad der Datei (muss existieren; JSON muss gültig sein) |
+| `online-strapi` | `connectionMode: online`, festes `connectionProfile`, `primaryCollection` (außer bei `settings`) + `strapi-setup/<attribut>.json` (`{ version, itemsPath, fields: {} }`) | wie oben + `baseUrl`, Label, `configPath` (`/api/viewer-setting`), Collection-Attribut (`settings` = einfaches Layout), `itemsPath` |
+| Kopie | alle Dateien des Quellprojekts außer `.env.local`, `settings-backups/`, `item-dumps/`, `_INTERN/`, `strapi-setup/`; `project.json`-`title`, `appTitle` und ggf. `connectionProfile` neu | Quelle (Projekte mit Grundkonfiguration), Name, Titel; Profil nur, wenn die Quelle eins hat. Sprache, Farbe, Collections bleiben |
+
+- **Collection kommt aus Strapi:** `itemsPath` steht im `viewer-setting`, nicht in der Grundkonfiguration.
+  Für eine neue Instanz schreibt das Tool deshalb `strapi-setup/<attribut>.json`; den Inhalt im Strapi-Admin
+  in das gleichnamige JSON-Feld des `viewer-setting` kopieren (wie beim Wiederherstellen eines Backups).
+  Der Ordner liegt außerhalb von `public/` und gelangt nicht in den Build.
+- **Strapi-Check (nur lesend)** am Ende bei Online-Projekten und kopierten Projekten mit Profil, ohne Token:
+  antwortet `configPath`? hat der `viewer-setting` das Attribut? antwortet `<itemsPath>?pagination[pageSize]=1`?
+  (401/403 gilt als ok: die App liest nach dem Login). Ergebnis als `ok`/`!!`-Zeilen; ein Fehlschlag
+  macht das angelegte Projekt nicht rückgängig.
+- **Validierung:** Projektname wie bei den Projekt-Modi; Profilfelder mit `validateConnectionProfile` der App
+  (`src/domain/connectionProfile.js`); Sprache als Code (`de`), Farbe als Hex-Wert.
+- **Menü:** auf stderr; Enter = Vorschlag, `b` zurück, `q` beenden (auch an der Rückfrage), Ctrl+C bricht ab
+  (130), Ctrl+D beendet still. Vor dem Schreiben eine Zusammenfassung der Dateien und `[y/N]`; `n` geht zur
+  letzten Frage zurück. In das Terminal gezogene Pfade dürfen in Anführungszeichen stehen.
+- Code: `build-tools/projectCreate.js` (Validierung, Plan, Schreiben, Strapi-Check),
+  `build-tools/projectCreateMenu.js` (Schritte, alle I/O injiziert), `build-tools/createProject.js` (CLI),
+  gemeinsam mit `fields:sync`: `build-tools/menuPrompts.js` (`choose`, `askText`, `confirmWith`,
+  `runSteps`) und `build-tools/menuTerminal.js` (readline auf stderr, Ctrl+C/Ctrl+D). Tests:
+  `projectCreate.test.js` (Temp-Ordner, Fake-Strapi), `projectCreateMenu.test.js` (geskriptete Sitzungen).
 
 ### Backup der Viewer-Settings (`pnpm settings:backup`)
 
@@ -244,6 +281,7 @@ erscheint im Ziel nur richtig, wenn es dort dieselbe Struktur und dieselbe Feldk
 - `index.html` - Einstiegspunkt mit Mount-Node `#app`
 - `vite.config.js` - Vite-Konfiguration (Vue-Plugin, `base`, Projekt-Modi)
 - `build-tools/projectMode.js` - Projekt-Modi: Projektordner auflösen, `public/`-Overlay, `index.html`-Titel/Favicon
+- `build-tools/projectCreate*.js`, `createProject.js` - neues Projekt anlegen (`pnpm project:create`)
 - `package.json` / `pnpm-lock.yaml` - Abhängigkeiten und Skripte
 - `docs/` - `technical-documentation.md` (dieses Dokument), `conventions.md`, `changelog.md`
 - `public/app-config/` - Grundkonfiguration `viewer-editor-app-config.v1.json` und Wording

@@ -90,6 +90,7 @@ Lokal ausgeführt, gegen die Strapi-Instanz eines Projekts aus `../viewer-editor
 pnpm settings:backup <project> | --all   # viewer-setting sichern
 pnpm items:dump <project> | --all        # alle Items einer Collection ablegen
 pnpm fields:sync                         # Feldkonfiguration zwischen Collections prüfen/angleichen (Menü)
+pnpm project:create                      # neues Projekt im Config-Repo anlegen (Menü)
 ```
 
 Details: [technische Dokumentation, Kapitel 2](docs/technical-documentation.md#2-tech-stack-und-lokale-entwicklung).

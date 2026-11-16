@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11 - New projects from a menu
+
+- `pnpm project:create` creates a project folder in the config repo from a template (offline from
+  scratch, offline with your CSV/JSON as sample data, online with one Strapi collection) or as a copy of
+  an existing project. It never overwrites, writes nothing to Strapi, and checks an online project's
+  Strapi read-only at the end. For a new Strapi instance it writes `strapi-setup/<collection>.json` to
+  paste into the Strapi admin.
+- Internal: `fields:sync` and `project:create` share their menu prompts and terminal handling.
+
 ## 2026-11 - Readable headers for linked items
 
 - A linked item whose collection names no label field is titled by its `label` field, and only without
