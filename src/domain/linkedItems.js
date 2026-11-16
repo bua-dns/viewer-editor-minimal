@@ -32,11 +32,19 @@ export function prepareLinkedItem(item, fieldConfigs = {}) {
   return item
 }
 
-/** Header of a collapsible: the label field's value, else the item's id. */
+const DEFAULT_LABEL_FIELD = 'label'
+
+function readText(item, field) {
+  const value = field ? item?.[field] : ''
+  return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
+}
+
+/**
+ * Header of a collapsible: the configured label field's value, else the item's `label`, else its id
+ * (a collection whose configuration names no label field still gets readable headers).
+ */
 export function describeLinkedItem(item, labelField) {
-  const value = labelField ? item?.[labelField] : ''
-  const text = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
-  return text || String(item?.[ONLINE_META_KEY]?.id || '')
+  return readText(item, labelField) || readText(item, DEFAULT_LABEL_FIELD) || String(item?.[ONLINE_META_KEY]?.id || '')
 }
 
 /** A language map (`{ de, en }`) in `language`, else the first entry; '' for anything else. */
