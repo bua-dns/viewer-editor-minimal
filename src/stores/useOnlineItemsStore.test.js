@@ -1,27 +1,24 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { useConnectionProfileStore } from './useConnectionProfileStore'
-import { useAuthStore } from './useAuthStore'
 import { useOnlineItemsStore } from './useOnlineItemsStore'
-import { createLocalStorageMock } from '../../test/helpers/storageMock.js'
 import { createRequestSequence } from '../domain/requestSequence'
+
+// The connection every load gets from its caller (the store reads no other store).
+const connection = {
+  profile: { version: 1, baseUrl: 'https://cms.example.org/project', configPath: '/api/viewer-setting' },
+  token: 'token-1',
+}
 
 describe('useOnlineItemsStore', () => {
   beforeEach(() => {
-    globalThis.localStorage = createLocalStorageMock()
-    const connectionStore = useConnectionProfileStore()
-    const authStore = useAuthStore()
-    const itemsStore = useOnlineItemsStore()
+    useOnlineItemsStore().clearOnlineItems()
+  })
 
-    connectionStore.clearConnectionProfile()
-    authStore.logout()
-    itemsStore.clearOnlineItems()
+  test('a load without a profile fails without fetching', async () => {
+    globalThis.fetch = vi.fn()
+    const result = await useOnlineItemsStore().fetchOnlineItems({ settings: { itemsPath: '/api/items' }, profile: null })
 
-    connectionStore.connectionProfile.value = {
-      version: 1,
-      baseUrl: 'https://cms.example.org/project',
-      configPath: '/api/viewer-setting',
-    }
-    authStore.token.value = 'token-1'
+    expect(result).toEqual({ ok: false, error: 'No saved connection profile found.' })
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
   test('loads and sanitizes online items using settings.itemsPath', async () => {
@@ -46,7 +43,7 @@ describe('useOnlineItemsStore', () => {
     })
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({
+    const result = await store.fetchOnlineItems({ ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         fields: {
@@ -95,7 +92,7 @@ describe('useOnlineItemsStore', () => {
     })
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({
+    const result = await store.fetchOnlineItems({ ...connection,
       settings: {
         itemsPath: '/api/index-cards?foo=bar',
         fields: {
@@ -136,7 +133,7 @@ describe('useOnlineItemsStore', () => {
     })
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({
+    const result = await store.fetchOnlineItems({ ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         fields: {
@@ -169,7 +166,7 @@ describe('useOnlineItemsStore', () => {
     })
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({
+    const result = await store.fetchOnlineItems({ ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         hierarchyFields: ['level_1', 'level_2'],
@@ -196,7 +193,7 @@ describe('useOnlineItemsStore', () => {
     globalThis.fetch = vi.fn()
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({
+    const result = await store.fetchOnlineItems({ ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         hierarchyFields: ['level_1', 'level_2'],
@@ -235,7 +232,7 @@ describe('useOnlineItemsStore', () => {
     })
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({
+    const result = await store.fetchOnlineItems({ ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         hierarchy_fields: ['level_1', 'level_2'],
@@ -271,7 +268,7 @@ describe('useOnlineItemsStore', () => {
     test('filters on the server for null or empty level-1 values', async () => {
       globalThis.fetch = vi.fn().mockResolvedValue(itemsResponse(rows))
 
-      const result = await useOnlineItemsStore().fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: '' })
+      const result = await useOnlineItemsStore().fetchOnlineItemsForHierarchyLevel1({ ...connection, settings, level1Value: '' })
 
       expect(result.ok).toBe(true)
       expect(result.items.map((item) => item.label)).toEqual(['one', 'two'])
@@ -286,7 +283,7 @@ describe('useOnlineItemsStore', () => {
         .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: { message: 'Invalid filter' } }) })
         .mockResolvedValueOnce(itemsResponse([...rows, { documentId: 'c', level_1: 'A', label: 'three' }]))
 
-      const result = await useOnlineItemsStore().fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: '' })
+      const result = await useOnlineItemsStore().fetchOnlineItemsForHierarchyLevel1({ ...connection, settings, level1Value: '' })
 
       expect(result.ok).toBe(true)
       expect(result.items.map((item) => item.label)).toEqual(['one', 'two'])
@@ -318,7 +315,7 @@ describe('useOnlineItemsStore', () => {
 
       const store = useOnlineItemsStore()
       store.selectedHierarchyLevel1Value.value = 'A'
-      const result = await store.searchOnlineItems({ settings, query: '  Oak ' })
+      const result = await store.searchOnlineItems({ ...connection, settings, query: '  Oak ' })
 
       expect(result.ok).toBe(true)
       expect(result.items.map((item) => item.label)).toEqual(['Oak tree', 'Old oak'])
@@ -338,7 +335,7 @@ describe('useOnlineItemsStore', () => {
       const store = useOnlineItemsStore()
 
       const loadExcludedFieldKeys = async () => ['drawer', 'unrelated']
-      const result = await store.searchOnlineItems({ settings, query: 'oak', loadExcludedFieldKeys })
+      const result = await store.searchOnlineItems({ ...connection, settings, query: 'oak', loadExcludedFieldKeys })
 
       expect(result.ok).toBe(true)
       expect(result.droppedFieldKeys).toEqual(['drawer'])
@@ -353,7 +350,7 @@ describe('useOnlineItemsStore', () => {
 
       const loadExcludedFieldKeys = vi.fn(async () => [])
 
-      const result = await store.searchOnlineItems({ settings, query: 'ab', loadExcludedFieldKeys })
+      const result = await store.searchOnlineItems({ ...connection, settings, query: 'ab', loadExcludedFieldKeys })
 
       expect(result.ok).toBe(false)
       expect(globalThis.fetch).not.toHaveBeenCalled()
@@ -369,7 +366,7 @@ describe('useOnlineItemsStore', () => {
       const store = useOnlineItemsStore()
       store.items.value = [{ label: 'old' }]
 
-      const result = await store.searchOnlineItems({ settings, query: 'oak' })
+      const result = await store.searchOnlineItems({ ...connection, settings, query: 'oak' })
 
       expect(result).toEqual({ ok: false, error: 'Server down' })
       expect(store.items.value).toEqual([])
@@ -399,8 +396,8 @@ describe('useOnlineItemsStore', () => {
       const pending = deferredFetch()
       const store = useOnlineItemsStore()
       const loads = createRequestSequence()
-      const loadA = store.fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: 'A', isCurrent: loads.start() })
-      const loadB = store.fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: 'B', isCurrent: loads.start() })
+      const loadA = store.fetchOnlineItemsForHierarchyLevel1({ ...connection, settings, level1Value: 'A', isCurrent: loads.start() })
+      const loadB = store.fetchOnlineItemsForHierarchyLevel1({ ...connection, settings, level1Value: 'B', isCurrent: loads.start() })
       return { pending, store, loadA, loadB }
     }
 
@@ -435,8 +432,8 @@ describe('useOnlineItemsStore', () => {
       const store = useOnlineItemsStore()
       const loads = createRequestSequence()
 
-      const loadOld = store.fetchOnlineItems({ settings, isCurrent: loads.start() })
-      const loadNew = store.fetchOnlineItems({
+      const loadOld = store.fetchOnlineItems({ ...connection, settings, isCurrent: loads.start() })
+      const loadNew = store.fetchOnlineItems({ ...connection,
         settings: { ...settings, firstLevelStaticList: ['New'] },
         isCurrent: loads.start(),
       })
@@ -453,7 +450,7 @@ describe('useOnlineItemsStore', () => {
       const store = useOnlineItemsStore()
       const loads = createRequestSequence()
 
-      const search = store.searchOnlineItems({ settings, query: 'oak', isCurrent: loads.start() })
+      const search = store.searchOnlineItems({ ...connection, settings, query: 'oak', isCurrent: loads.start() })
       loads.invalidate()
 
       expect(await search).toEqual({ ok: false, stale: true })

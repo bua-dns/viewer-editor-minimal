@@ -428,14 +428,14 @@ async function replaceOnlineItems(loadItems, discardReason) {
 // Loads the items of one level-1 group from the server. Returns false when nothing was loaded.
 async function loadOnlineHierarchyLevel1(normalizedLevel1Value) {
   const loadGroup = (settings, isCurrent) =>
-    fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: normalizedLevel1Value, isCurrent })
+    fetchOnlineItemsForHierarchyLevel1({ settings, ...onlineConnection(), level1Value: normalizedLevel1Value, isCurrent })
   const result = await replaceOnlineItems(loadGroup, 'bucket-switch')
   return result.ok
 }
 
 async function runOnlineSearch(query) {
   const searchHits = (settings, isCurrent) =>
-    searchOnlineItems({ settings, query, loadExcludedFieldKeys: loadStructuredFieldKeys, isCurrent })
+    searchOnlineItems({ settings, ...onlineConnection(), query, loadExcludedFieldKeys: loadStructuredFieldKeys, isCurrent })
   const result = await replaceOnlineItems(searchHits, 'search')
   // Loading the hits clears the query; keep it as the local filter over them.
   if (result.ok) searchQuery.value = query
@@ -835,7 +835,7 @@ async function loadOnlineDataSource({ configOnly, isCurrent }) {
   secondaryItems.initialize()
   if (configOnly) return
 
-  const itemsResult = await fetchOnlineItems({ settings: result.settings, isCurrent })
+  const itemsResult = await fetchOnlineItems({ settings: result.settings, ...onlineConnection(), isCurrent })
   if (!isCurrent()) return discardStaleOnlineLoad()
   if (!itemsResult.ok) return
 
