@@ -253,7 +253,8 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useModalKeyboard.js` - gemeinsames Escape-Handling für Modals
 - `useModalFocus.js` - Fokus in Modals: erstes Element fokussieren, Tab im Dialog halten, Fokus zurückgeben
 - `useReplacementsApply.js` - Orchestrierung eines Ersetzungslaufs (lokal bzw. über die ganze Collection)
-- `usePendingOnlineChangesGuard.js` - Online-Sitzung, ungespeicherte Online-Änderungen und die Rückfrage vor dem Verwerfen
+- `usePendingOnlineChangesGuard.js` - Online-Sitzung, ungespeicherte Online-Änderungen, die Rückfrage vor dem
+  Verwerfen und `canWriteOnline` (online, angemeldet, Profil vorhanden: Voraussetzung jedes Schreibens nach Strapi)
 - `useCollectionSearch.js` - Suchbereich in der Hierarchie (Kategorie oder gesamter Bestand), Zustand der
   Trefferansicht, navigierbare Items (siehe [6.5](#65-bestandsweite-suche-in-der-hierarchie))
 - `useRemoteFieldModel.js` - lädt das Felder-Datenmodell der Online-Collection, sobald der Tab

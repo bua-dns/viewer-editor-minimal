@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const state = {
@@ -39,7 +39,12 @@ vi.mock('../stores/useReplacementsStore', () => ({
   }),
 }))
 vi.mock('./usePendingOnlineChangesGuard', () => ({
-  usePendingOnlineChangesGuard: () => ({ hasPendingOnlineChanges: state.hasPendingOnlineChanges }),
+  usePendingOnlineChangesGuard: () => ({
+    hasPendingOnlineChanges: state.hasPendingOnlineChanges,
+    canWriteOnline: computed(
+      () => state.appMode.value === 'online' && state.isAuthenticated.value && Boolean(state.connectionProfile.value),
+    ),
+  }),
 }))
 
 const { useOnlineSave } = await import('./useOnlineSave')

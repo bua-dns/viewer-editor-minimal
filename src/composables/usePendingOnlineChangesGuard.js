@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { useAuthStore } from '../stores/useAuthStore'
+import { useConnectionProfileStore } from '../stores/useConnectionProfileStore'
 import { useOnlineModeStore } from '../stores/useOnlineModeStore'
 import { useOnlineUpdatesStore } from '../stores/useOnlineUpdatesStore'
 import { useReplacementsStore } from '../stores/useReplacementsStore'
@@ -36,13 +37,19 @@ function askToDiscard(reason) {
  */
 export function usePendingOnlineChangesGuard() {
   const { appMode } = useOnlineModeStore()
-  const { hasOnlineSession } = useAuthStore()
+  const { hasOnlineSession, isAuthenticated } = useAuthStore()
+  const { connectionProfile } = useConnectionProfileStore()
   const { hasPendingUpdates } = useOnlineUpdatesStore()
   const { hasReplacementsChanges } = useReplacementsStore()
 
   const isOnlineSession = computed(() => appMode.value === 'online' && hasOnlineSession.value)
   const hasPendingOnlineChanges = computed(
     () => isOnlineSession.value && (hasPendingUpdates.value || hasReplacementsChanges.value),
+  )
+
+  // Writing to Strapi (items, settings, rules) needs online mode, a valid login and a profile.
+  const canWriteOnline = computed(
+    () => appMode.value === 'online' && isAuthenticated.value && Boolean(connectionProfile.value),
   )
 
   function wouldDiscard(reason) {
@@ -58,6 +65,7 @@ export function usePendingOnlineChangesGuard() {
   return {
     isOnlineSession,
     hasPendingOnlineChanges,
+    canWriteOnline,
     confirmDiscardPendingOnlineChanges,
     discardRequest,
     answerDiscardRequest,

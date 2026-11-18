@@ -6,12 +6,19 @@ import { flushPromises, mount } from '@vue/test-utils'
 const state = {
   appMode: ref('online'),
   hasOnlineSession: ref(true),
+  isAuthenticated: ref(true),
+  connectionProfile: ref({ baseUrl: 'https://cms.example.org' }),
   hasPendingUpdates: ref(false),
   hasReplacementsChanges: ref(false),
 }
 
 vi.mock('../stores/useOnlineModeStore', () => ({ useOnlineModeStore: () => ({ appMode: state.appMode }) }))
-vi.mock('../stores/useAuthStore', () => ({ useAuthStore: () => ({ hasOnlineSession: state.hasOnlineSession }) }))
+vi.mock('../stores/useAuthStore', () => ({
+  useAuthStore: () => ({ hasOnlineSession: state.hasOnlineSession, isAuthenticated: state.isAuthenticated }),
+}))
+vi.mock('../stores/useConnectionProfileStore', () => ({
+  useConnectionProfileStore: () => ({ connectionProfile: state.connectionProfile }),
+}))
 vi.mock('../stores/useOnlineUpdatesStore', () => ({
   useOnlineUpdatesStore: () => ({ hasPendingUpdates: state.hasPendingUpdates }),
 }))
@@ -37,6 +44,8 @@ beforeEach(() => {
   state.hasOnlineSession.value = true
   state.hasPendingUpdates.value = false
   state.hasReplacementsChanges.value = false
+  state.isAuthenticated.value = true
+  state.connectionProfile.value = { baseUrl: 'https://cms.example.org' }
   modal = mount(ConfirmDiscardModal, { attachTo: document.body })
 })
 
@@ -46,6 +55,19 @@ afterEach(() => {
 })
 
 describe('usePendingOnlineChangesGuard', () => {
+  test('canWriteOnline needs online mode, a login and a profile', () => {
+    const { canWriteOnline } = usePendingOnlineChangesGuard()
+    expect(canWriteOnline.value).toBe(true)
+    state.isAuthenticated.value = false
+    expect(canWriteOnline.value).toBe(false)
+    state.isAuthenticated.value = true
+    state.connectionProfile.value = null
+    expect(canWriteOnline.value).toBe(false)
+    state.connectionProfile.value = { baseUrl: 'x' }
+    state.appMode.value = 'offline'
+    expect(canWriteOnline.value).toBe(false)
+  })
+
   test('resolves true without asking when nothing is pending', async () => {
     const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
     await expect(confirmDiscardPendingOnlineChanges('logout')).resolves.toBe(true)

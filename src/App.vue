@@ -91,7 +91,12 @@ const { appMode, onlineConfigOnly, loadAppModeFromStorage, loadOnlineConfigOnlyF
 const { token, isAuthenticated, hasOnlineSession, sessionUserId, restoreSession } = useAuthStore()
 // What every online store request gets: the saved profile and the JWT (the stores read no other store).
 const onlineConnection = () => ({ profile: connectionProfile.value, token: token.value || '' })
-const { isOnlineSession, hasPendingOnlineChanges, confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
+const {
+  isOnlineSession,
+  hasPendingOnlineChanges,
+  canWriteOnline: canWriteOnlineSettings,
+  confirmDiscardPendingOnlineChanges,
+} = usePendingOnlineChangesGuard()
 const onlineSettingsStore = useOnlineSettingsStore()
 const { settings: onlineSettings, isCollectionLayout, persistOnlineSettings } = onlineSettingsStore
 const onlineItemsStore = useOnlineItemsStore()
@@ -428,10 +433,6 @@ function buildMergedOnlineSettings() {
     viewerOverrides: dataSourceViewerSettings.value,
   })
 }
-
-const canWriteOnlineSettings = computed(
-  () => appMode.value === 'online' && isAuthenticated.value && Boolean(connectionProfile.value),
-)
 
 async function onApplyUserConfig() {
   applyUserConfigToRawItems(rawItems.value)
