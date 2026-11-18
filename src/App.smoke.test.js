@@ -232,6 +232,45 @@ describe('App.vue offline', () => {
     expect(dirty.defaultPrevented).toBe(true)
   })
 
+  test('the sidebar navigates, widens, opens the scan and closes on Escape (scenario 14)', async () => {
+    await mountApp()
+    const scanFile = {
+      ...flatFile,
+      data: flatFile.data.map((item, index) => ({ ...item, scan: `https://img.example.org/${index}.jpg` })),
+    }
+    await importFile(scanFile, 'woods.json')
+
+    await cardByCaption('Eiche').trigger('click')
+    await flushPromises()
+    const counter = () => wrapper.find('aside .scan-nav-index').text().replace(/\s+/g, ' ')
+    expect(counter()).toBe('Scan 1 / 3')
+    await wrapper.find('aside button[aria-label="Naechstes Item"]').trigger('click')
+    await flushPromises()
+    expect(counter()).toBe('Scan 2 / 3')
+    await wrapper.find('aside button[aria-label="Vorheriges Item"]').trigger('click')
+    await flushPromises()
+    expect(counter()).toBe('Scan 1 / 3')
+
+    // Full width hides the list body; the sidebar stays.
+    await wrapper.find('aside button[aria-label="Editierbereich auf volle Breite erweitern"]').trigger('click')
+    await flushPromises()
+    expect(cards()).toHaveLength(0)
+    expect(wrapper.find('#sidebar-suspend-editing').exists()).toBe(true)
+
+    await wrapper.find('aside img[alt="Scan Vorschau"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('img[alt="Scan gross"]').attributes('src')).toBe('https://img.example.org/0.jpg')
+    await buttonByText('Schliessen', 'Close').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('img[alt="Scan gross"]').exists()).toBe(false)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(wrapper.find('#sidebar-suspend-editing').exists()).toBe(false)
+    // Closing the sidebar leaves the full-width mode, so the list is back.
+    expect(cardCaptions()).toEqual(['Eiche', 'Kiefer', 'Linde'])
+  })
+
   test('the Info tab renders its text when opened', async () => {
     await mountApp()
     await wrapper.find('#tab-info').trigger('click')

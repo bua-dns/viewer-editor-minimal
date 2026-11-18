@@ -1768,6 +1768,7 @@ Formularzustand, nicht über Layout-Klassen:
 | Letztes Item aussetzen | bleibt ausgesetzt |
 | Ausgesetztes Item wählen | wird wieder aufgenommen |
 | `beforeunload` | fragt nur bei ungespeicherten Änderungen |
+| Sidebar | Vor/Zurück ändert den Zähler, volle Breite blendet die Liste aus, Klick auf den Scan öffnet die Lightbox, `Escape` schließt die Sidebar |
 | Info-Tab | lädt nachträglich und rendert den Text |
 | Online-Start | Settings vor Items, Items erscheinen |
 | Online speichern | genau ein `PUT` mit nur dem geänderten Feld |

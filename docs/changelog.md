@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11 - App.vue split into tested parts
+
+- Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`).
+
 ## 2026-11 - The open category stays open
 
 - Downloading with `Dateiname mit Timestamp` no longer closes the open category and its groups.
