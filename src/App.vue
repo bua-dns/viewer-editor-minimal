@@ -32,13 +32,12 @@ import { useAuthStore } from './stores/useAuthStore'
 import { useOnlineSettingsStore } from './stores/useOnlineSettingsStore'
 import { useOnlineItemsStore } from './stores/useOnlineItemsStore'
 import { useOnlineUpdatesStore } from './stores/useOnlineUpdatesStore'
-import { resolveItemsPathFromSettings } from './services/strapiApi'
 import { usePendingOnlineChangesGuard } from './composables/usePendingOnlineChangesGuard'
-import { createRequestSequence } from './domain/requestSequence'
 import { useCollectionSearch } from './composables/useCollectionSearch'
 import { useRemoteFieldModel } from './composables/useRemoteFieldModel'
 import { useItemDerivation } from './composables/useItemDerivation'
 import { useOnlineSave } from './composables/useOnlineSave'
+import { useOnlineSession } from './composables/useOnlineSession'
 import { useStickyHeaderMetrics } from './composables/useStickyHeaderMetrics'
 import { useHierarchyNavigation } from './composables/useHierarchyNavigation'
 
@@ -93,27 +92,14 @@ const { token, isAuthenticated, hasOnlineSession, sessionUserId, restoreSession 
 // What every online store request gets: the saved profile and the JWT (the stores read no other store).
 const onlineConnection = () => ({ profile: connectionProfile.value, token: token.value || '' })
 const { isOnlineSession, hasPendingOnlineChanges, confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
-// Loads that replace the online items (data source, level-1 group): only the latest may write.
-const onlineItemsLoads = createRequestSequence()
+const onlineSettingsStore = useOnlineSettingsStore()
+const { settings: onlineSettings, isCollectionLayout, persistOnlineSettings } = onlineSettingsStore
+const onlineItemsStore = useOnlineItemsStore()
 const {
-  settings: onlineSettings,
-  isCollectionLayout,
-  fetchOnlineSettings,
-  persistOnlineSettings,
-  clearOnlineSettings,
-  markOnlineSettingsInvalid,
-} = useOnlineSettingsStore()
-const {
-  fetchOnlineItems,
-  fetchOnlineItemsForHierarchyLevel1,
-  searchOnlineItems,
-  clearOnlineItems,
   activeItemsPath,
   hierarchyLevel1Options: onlineHierarchyLevel1Options,
   selectedHierarchyLevel1Value,
-  itemsStatus: onlineItemsStatus,
-} = useOnlineItemsStore()
-const isOnlineItemsLoading = computed(() => isOnlineSession.value && onlineItemsStatus.value === 'loading')
+} = onlineItemsStore
 const {
   pendingUpdateCount,
   saveStatus: onlineSaveStatus,
@@ -232,7 +218,8 @@ const hierarchy = useHierarchyNavigation({
   rawItems,
   onlineLevel1Options: onlineHierarchyLevel1Options,
   onlineSelectedLevel1Value: selectedHierarchyLevel1Value,
-  loadBucket: (level1Value) => loadOnlineHierarchyLevel1(level1Value),
+  // The online session is created last (its watcher comes last, plan R2).
+  loadBucket: (level1Value) => onlineSession.loadHierarchyBucket(level1Value),
   // Declared further down (useSelectionNavigation); called only on user actions.
   clearSelection: () => clearSelection(),
   clearSearchResults: () => collectionSearch.clearSearchResults(),
@@ -259,8 +246,8 @@ const collectionSearch = useCollectionSearch({
   searchQuery,
   filteredViewItems,
   rawItems,
-  runOnlineSearch,
-  returnToCategories,
+  runOnlineSearch: (query) => onlineSession.runOnlineSearch(query),
+  returnToCategories: () => onlineSession.returnToCategories(),
   // Declared further down (it needs the navigable items); called only on user actions.
   clearSelection: () => clearSelection(),
 })
@@ -394,62 +381,6 @@ function onCreateItem() {
   })
   searchQuery.value = ''
   selectItem(nextUid)
-}
-
-// Replaces the loaded online items with what `loadItems(settings)` returns (a level-1 group, the
-// hits of a search, or nothing). Resolves to that result; `ok` is false when nothing was loaded.
-// `discardReason` (`bucket-switch` or `search`) is what the user is asked about when changes are pending.
-async function replaceOnlineItems(loadItems, discardReason) {
-  if (!connectionProfile.value) return { ok: false }
-  if (!onlineSettings.value || typeof onlineSettings.value !== 'object') return { ok: false }
-  // Replacing the items drops the pending item changes.
-  if (!(await confirmDiscardPendingOnlineChanges(discardReason))) return { ok: false }
-  clearSelection()
-
-  const isCurrent = onlineItemsLoads.start()
-  const result = await loadItems(onlineSettings.value, isCurrent)
-  // A group clicked later, a newer search or a reload of the data source has taken over meanwhile.
-  if (!isCurrent()) return { ok: false }
-  if (!result.ok) return result
-
-  initializeFromJsonArray(result.items, `online:${result.itemsPath}`)
-  clearOnlineUpdates()
-
-  const applyResult = applyImportedConfigPayload(onlineSettings.value)
-  if (!applyResult.ok) {
-    markOnlineSettingsInvalid(applyResult.error)
-    return { ok: false }
-  }
-
-  applyUserConfigToRawItems(rawItems.value)
-  return result
-}
-
-// Loads the items of one level-1 group from the server. Returns false when nothing was loaded.
-async function loadOnlineHierarchyLevel1(normalizedLevel1Value) {
-  const loadGroup = (settings, isCurrent) =>
-    fetchOnlineItemsForHierarchyLevel1({ settings, ...onlineConnection(), level1Value: normalizedLevel1Value, isCurrent })
-  const result = await replaceOnlineItems(loadGroup, 'bucket-switch')
-  return result.ok
-}
-
-async function runOnlineSearch(query) {
-  const searchHits = (settings, isCurrent) =>
-    searchOnlineItems({ settings, ...onlineConnection(), query, loadExcludedFieldKeys: loadStructuredFieldKeys, isCurrent })
-  const result = await replaceOnlineItems(searchHits, 'search')
-  // Loading the hits clears the query; keep it as the local filter over them.
-  if (result.ok) searchQuery.value = query
-  return result
-}
-
-// Leaves the online search hits: reloads the selected level-1 group, or empties the list.
-async function returnToCategories() {
-  if (hasSelectedHierarchyLevel1.value) {
-    const isLoaded = await loadOnlineHierarchyLevel1(selectedHierarchyLevel1.value)
-    if (isLoaded) hierarchy.expandInitial()
-    return { ok: isLoaded }
-  }
-  return replaceOnlineItems(async () => ({ ok: true, items: [], itemsPath: activeItemsPath.value }), 'bucket-switch')
 }
 
 const { saveOnlineChanges: onSaveOnlineChanges, saveOnlineItemChanges } = useOnlineSave({
@@ -782,89 +713,38 @@ watch(
   },
 )
 
-function closeOnlineDataSource() {
-  derivation.clearRules()
-  secondaryItems.clear()
-  clearOnlineWording()
-  clearDataSourceViewerSettings()
-  clearOnlineSettings()
-  clearOnlineItems()
-  clearOnlineUpdates()
-  hierarchy.resetSelection()
-}
-
-// A stale load may already have written the online stores; once the session is closed, clear them again.
-function discardStaleOnlineLoad() {
-  if (!isOnlineSession.value) closeOnlineDataSource()
-}
-
-// Loads settings, then (unless config-only) the items. `isCurrent` turns false when the mode,
-// session, user or profile changes meanwhile; the stale run then stops before writing.
-async function loadOnlineDataSource({ configOnly, isCurrent }) {
-  const result = await fetchOnlineSettings({
-    ...onlineConnection(),
-    primaryCollection: primaryCollection.value,
-    secondaryCollections: secondaryCollections.value,
-    isCurrent,
-  })
-  if (!isCurrent()) return discardStaleOnlineLoad()
-  if (!result.ok) {
-    clearOnlineWording()
-    clearDataSourceViewerSettings()
-    return
-  }
-
-  setOnlineWording(result.wording)
-  const itemsPathFromSettings = resolveItemsPathFromSettings(result.settings)
-  initializeFromJsonArray([], itemsPathFromSettings ? `online:${itemsPathFromSettings}` : 'online:settings')
-  clearOnlineItems()
-  clearOnlineUpdates()
-  initializeReplacements(result.replacements)
-  derivation.loadRules(result.mappings)
-  hierarchy.resetSelection()
-
-  const applyResult = applyImportedConfigPayload(result.settings)
-  if (!applyResult.ok) {
-    clearDataSourceViewerSettings()
-    markOnlineSettingsInvalid(applyResult.error)
-    return
-  }
-
-  setDataSourceViewerSettings(result.settings)
-  applyUserConfigToRawItems(rawItems.value)
-  secondaryItems.initialize()
-  if (configOnly) return
-
-  const itemsResult = await fetchOnlineItems({ settings: result.settings, ...onlineConnection(), isCurrent })
-  if (!isCurrent()) return discardStaleOnlineLoad()
-  if (!itemsResult.ok) return
-
-  initializeFromJsonArray(itemsResult.items, `online:${itemsResult.itemsPath}`)
-  applyUserConfigToRawItems(rawItems.value)
-  clearOnlineUpdates()
-  hierarchy.resetSelection()
-}
-
-// An expired session keeps `hasOnlineSession`, so logging in again as the same user keeps the
-// loaded data and the unsaved changes; another user (`sessionUserId`) loads the data afresh.
-watch(
-  [
-    () => appMode.value,
-    () => hasOnlineSession.value,
-    () => sessionUserId.value,
-    () => onlineConfigOnly.value,
-    () => connectionProfile.value?.baseUrl || '',
-    () => connectionProfile.value?.configPath || '',
-  ],
-  ([nextMode, nextHasSession, , nextOnlineConfigOnly]) => {
-    const isCurrent = onlineItemsLoads.start()
-    if (nextMode !== 'online' || !nextHasSession) {
-      closeOnlineDataSource()
-      return
-    }
-    loadOnlineDataSource({ configOnly: nextOnlineConfigOnly, isCurrent })
+// Opens and closes the online data source; its session watcher must stay the last but one (plan R2).
+const onlineSession = useOnlineSession({
+  session: {
+    appMode,
+    hasOnlineSession,
+    sessionUserId,
+    onlineConfigOnly,
+    connectionProfile,
+    token,
+    isOnlineSession,
+    primaryCollection,
+    secondaryCollections,
   },
-)
+  settingsStore: onlineSettingsStore,
+  itemsStore: onlineItemsStore,
+  discardPendingChanges: () => clearOnlineUpdates(),
+  appConfig: { setOnlineWording, clearOnlineWording, setDataSourceViewerSettings, clearDataSourceViewerSettings },
+  userConfig: { applyImportedConfigPayload, applyUserConfigToRawItems },
+  viewerData: { rawItems, searchQuery, initializeFromJsonArray },
+  initializeReplacements,
+  confirmDiscard: confirmDiscardPendingOnlineChanges,
+  clearSelection,
+  hierarchy,
+  loadStructuredFieldKeys,
+  onSettingsLoaded: (result) => derivation.loadRules(result.mappings),
+  onConfigApplied: () => secondaryItems.initialize(),
+  onDataSourceClosed: () => {
+    derivation.clearRules()
+    secondaryItems.clear()
+  },
+})
+const { isOnlineItemsLoading } = onlineSession
 
 watch(
   () => appliedMarkAsEditedBasis.value,

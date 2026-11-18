@@ -271,6 +271,9 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
   löschen; Konfiguration der Collection anwenden bzw. neu laden (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
 - `useHierarchyNavigation.js` - Hierarchie-Ansicht in beiden Modi: Felder, Level-1-Boxen, gewählte Box,
   aufgeklappte Level-2-Gruppen (siehe [12.5](#125-hierarchie-und-level-1-buckets))
+- `useOnlineSession.js` - Online-Datenquelle öffnen und schließen (Session-Watcher, Settings, dann Items),
+  geladene Items durch eine Level-1-Gruppe, Suchtreffer oder nichts ersetzen; alle Abhängigkeiten injiziert
+  (siehe [12.3](#123-initialisierungsfluss))
 - `useStickyHeaderMetrics.js` - Sticky-Header-Stack: Höhen von Topbar, Tab-Reihe und Edit-Kopfzeile als
   CSS-Variablen, Einklappen der Topbar beim Scrollen (siehe [Kapitel 14](#14-ui-architektur-appvue))
 
@@ -608,7 +611,7 @@ Ort jedes Treffers (`Level-1 / Level-2`, leere Werte als "Ohne Zuordnung") und d
 - **Online** startet die Suche erst mit Enter oder dem Knopf `Suchen` (jede Suche ist ein paginierter
   Server-Durchlauf). `searchOnlineItems` sucht serverseitig (siehe [12.4](#124-query-aufbau)); die Treffer
   ersetzen die geladenen Items über denselben Weg wie ein Kategoriewechsel (`replaceOnlineItems` in
-  `App.vue`): Rückfrage bei ungespeicherten Änderungen, Request-Sequenz, Config-Apply. Die Suchanfrage
+  `useOnlineSession`): Rückfrage bei ungespeicherten Änderungen, Request-Sequenz, Config-Apply. Die Suchanfrage
   bleibt danach als lokaler Filter über den Treffern stehen. Treffer lassen sich bearbeiten und speichern
   wie Items einer Kategorie. Zurück (Knopf, leere Anfrage + Enter, Abschalten des Schalters) lädt die
   gewählte Kategorie neu bzw. leert die Liste ohne Auswahl; ein Klick auf eine Level-1-Box verlässt die
@@ -1095,7 +1098,8 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
 
 ### 12.3 Initialisierungsfluss
 
-Ein Watcher in `App.vue` reagiert auf App-Modus, Online-Sitzung (`hasOnlineSession`), Sitzungsnutzer
+Der Watcher in `src/composables/useOnlineSession.js` ist die einzige Stelle, die die Online-Datenquelle
+öffnet oder schließt. Er reagiert auf App-Modus, Online-Sitzung (`hasOnlineSession`), Sitzungsnutzer
 (`sessionUserId`), `Configuration only` sowie `baseUrl`/`configPath` des Profils. Ist der Modus nicht
 `online` oder keine Sitzung offen, werden Online-Wording, Settings, Items und Updates geleert
 (`closeOnlineDataSource`). Andernfalls läuft `loadOnlineDataSource` strikt sequenziell.
@@ -1104,7 +1108,7 @@ Ein Watcher in `App.vue` reagiert auf App-Modus, Online-Sitzung (`hasOnlineSessi
 ([12.5](#125-hierarchie-und-level-1-buckets)) teilen eine Request-Sequenz
 (`src/domain/requestSequence.js`). Nach jedem `await` prüft ein Lauf `isCurrent()`; ist inzwischen
 ein neuerer gestartet (Logout, Moduswechsel, Gruppenklick, …), bricht er ab, ohne zu schreiben. Dieselbe
-Prüfung reicht `App.vue` an die Store-Aktionen weiter (`fetchOnlineSettings({ isCurrent })`,
+Prüfung reicht `useOnlineSession` an die Store-Aktionen weiter (`fetchOnlineSettings({ isCurrent })`,
 `fetchOnlineItems`, `fetchOnlineItemsForHierarchyLevel1`, `searchOnlineItems`): sie schreiben Daten,
 Status und Fehler nur, solange ihr Lauf aktuell ist, und geben sonst `{ ok: false, stale: true }` zurück.
 Ein langsamer älterer Gruppenklick überschreibt so weder die Items noch die markierte Level-1-Box, ein
@@ -1712,8 +1716,9 @@ Interne Aufteilung:
   `dataInspectionMode` und der Online-Save-Status aus den Stores. `isExtendedEditMode`, Lightbox und
   `Escape` bleiben in `App.vue`, weil Grid-Klasse und Liste davon abhängen.
 - Reihenfolge der Composables: `useHierarchyNavigation` vor `useCollectionSearch`, das ihren Zustand liest;
-  Rückrufe in später erzeugte Composables (`clearSelection`, `clearSearchResults`) sind spät gebundene
-  Pfeilfunktionen.
+  `useOnlineSession` zuletzt, damit sein Session-Watcher wie bisher nach den Auswahl-Watchern läuft.
+  Rückrufe in später erzeugte Composables (`clearSelection`, `clearSearchResults`, `loadBucket`,
+  `runOnlineSearch`, `returnToCategories`) sind spät gebundene Pfeilfunktionen.
 - `useSelectionNavigation.js` kapselt `selectedFilteredIndex`, `canGoPrevious`, `canGoNext` sowie
   Vor/Zurück und Auswahl aufheben - jeweils gegen die **aktuelle** gefilterte Reihenfolge.
 - `useDataImportExport.js` kapselt Dateityp-Checks, Importpfade, Beispieldaten, Start-from-Scratch,
