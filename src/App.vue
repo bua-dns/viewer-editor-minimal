@@ -95,7 +95,8 @@ const {
   isOnlineSession,
   hasPendingOnlineChanges,
   canWriteOnline: canWriteOnlineSettings,
-  confirmDiscardPendingOnlineChanges,
+  requestDiscard,
+  discardPendingChanges,
 } = usePendingOnlineChangesGuard()
 const onlineSettingsStore = useOnlineSettingsStore()
 const { settings: onlineSettings, isCollectionLayout, persistOnlineSettings } = onlineSettingsStore
@@ -109,7 +110,6 @@ const {
   pendingUpdateCount,
   saveStatus: onlineSaveStatus,
   lastSaveError: onlineSaveError,
-  clearOnlineUpdates,
   clearSaveFeedback,
   trackOnlineDraftCreate,
   trackOnlineFieldChange,
@@ -567,7 +567,7 @@ const {
 function onReset() {
   const hasReset = onDataReset()
   if (hasReset) {
-    clearOnlineUpdates()
+    discardPendingChanges({ reason: 'reset' })
   }
 }
 
@@ -690,12 +690,12 @@ const onlineSession = useOnlineSession({
   },
   settingsStore: onlineSettingsStore,
   itemsStore: onlineItemsStore,
-  discardPendingChanges: () => clearOnlineUpdates(),
+  discardPendingChanges,
   appConfig: { setOnlineWording, clearOnlineWording, setDataSourceViewerSettings, clearDataSourceViewerSettings },
   userConfig: { applyImportedConfigPayload, applyUserConfigToRawItems },
   viewerData: { rawItems, searchQuery, initializeFromJsonArray },
   initializeReplacements,
-  confirmDiscard: confirmDiscardPendingOnlineChanges,
+  confirmDiscard: requestDiscard,
   clearSelection,
   hierarchy,
   loadStructuredFieldKeys,

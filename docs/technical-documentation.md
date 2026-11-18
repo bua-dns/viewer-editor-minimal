@@ -1094,11 +1094,14 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
 - **Rückfrage vor dem Verwerfen:** Logout, Wechsel auf `Offline`, der Toggle `Configuration only` und
   ein Verbindungsprofil mit anderer `baseUrl`/anderem `configPath` (Speichern, Import, Löschen) laden
   die Online-Daten neu. Stehen ungespeicherte Item-Änderungen oder geänderte Ersetzungsregeln an, fragt
-  `usePendingOnlineChangesGuard` vorher: `confirmDiscardPendingOnlineChanges(reason)` liefert ein
+  `usePendingOnlineChangesGuard` vorher: `requestDiscard(reason)` liefert ein
   `Promise<boolean>` und öffnet dafür `ConfirmDiscardModal.vue` (in `App.vue` einmal eingebunden; Escape
   und Klick neben den Dialog brechen ab). `reason` ist `mode-switch`, `config-only`, `logout`,
   `profile-change`, `bucket-switch` oder `search`; die letzten beiden behalten die Ersetzungsregeln und
   fragen deshalb nur bei ungespeicherten Item-Änderungen. Eine neue Frage bricht eine offene ab.
+  Verworfen werden die Änderungen danach nur über `discardPendingChanges({ reason })` desselben Composables
+  (`bucket-switch`, `search`, `teardown`, `reinit`, `reset`); niemand sonst ruft `clearOnlineUpdates` auf.
+  `Reset` fragt mit seiner eigenen Rückfrage (siehe [Kapitel 10](#10-export-und-reset)).
 
 ### 12.3 Initialisierungsfluss
 

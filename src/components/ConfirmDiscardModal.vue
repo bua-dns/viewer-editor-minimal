@@ -5,7 +5,7 @@ import { useModalFocus } from '../composables/useModalFocus'
 import { usePendingOnlineChangesGuard } from '../composables/usePendingOnlineChangesGuard'
 
 // Asks before unsaved online changes are discarded; mounted once in App.vue. The question comes
-// from usePendingOnlineChangesGuard().confirmDiscardPendingOnlineChanges(reason).
+// from usePendingOnlineChangesGuard().requestDiscard(reason).
 const dialogTitleId = 'confirm-discard-dialog-title'
 const dialogDescriptionId = 'confirm-discard-dialog-description'
 

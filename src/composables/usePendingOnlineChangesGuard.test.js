@@ -10,6 +10,7 @@ const state = {
   connectionProfile: ref({ baseUrl: 'https://cms.example.org' }),
   hasPendingUpdates: ref(false),
   hasReplacementsChanges: ref(false),
+  clearOnlineUpdates: vi.fn(),
 }
 
 vi.mock('../stores/useOnlineModeStore', () => ({ useOnlineModeStore: () => ({ appMode: state.appMode }) }))
@@ -20,7 +21,7 @@ vi.mock('../stores/useConnectionProfileStore', () => ({
   useConnectionProfileStore: () => ({ connectionProfile: state.connectionProfile }),
 }))
 vi.mock('../stores/useOnlineUpdatesStore', () => ({
-  useOnlineUpdatesStore: () => ({ hasPendingUpdates: state.hasPendingUpdates }),
+  useOnlineUpdatesStore: () => ({ hasPendingUpdates: state.hasPendingUpdates, clearOnlineUpdates: state.clearOnlineUpdates }),
 }))
 vi.mock('../stores/useReplacementsStore', () => ({
   useReplacementsStore: () => ({ hasReplacementsChanges: state.hasReplacementsChanges }),
@@ -69,8 +70,8 @@ describe('usePendingOnlineChangesGuard', () => {
   })
 
   test('resolves true without asking when nothing is pending', async () => {
-    const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
-    await expect(confirmDiscardPendingOnlineChanges('logout')).resolves.toBe(true)
+    const { requestDiscard } = usePendingOnlineChangesGuard()
+    await expect(requestDiscard('logout')).resolves.toBe(true)
     await flushPromises()
     expect(dialog().exists()).toBe(false)
   })
@@ -78,14 +79,14 @@ describe('usePendingOnlineChangesGuard', () => {
   test('does not ask outside an online session', async () => {
     state.hasPendingUpdates.value = true
     state.appMode.value = 'offline'
-    const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
-    await expect(confirmDiscardPendingOnlineChanges('mode-switch')).resolves.toBe(true)
+    const { requestDiscard } = usePendingOnlineChangesGuard()
+    await expect(requestDiscard('mode-switch')).resolves.toBe(true)
   })
 
   test('with pending item changes it opens the modal; Cancel resolves false', async () => {
     state.hasPendingUpdates.value = true
-    const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
-    const answer = confirmDiscardPendingOnlineChanges('logout')
+    const { requestDiscard } = usePendingOnlineChangesGuard()
+    const answer = requestDiscard('logout')
     await flushPromises()
 
     expect(dialog().exists()).toBe(true)
@@ -96,8 +97,8 @@ describe('usePendingOnlineChangesGuard', () => {
 
   test('confirming resolves true', async () => {
     state.hasPendingUpdates.value = true
-    const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
-    const answer = confirmDiscardPendingOnlineChanges('profile-change')
+    const { requestDiscard } = usePendingOnlineChangesGuard()
+    const answer = requestDiscard('profile-change')
     await flushPromises()
 
     await dialogButton('Discard changes').trigger('click')
@@ -106,8 +107,8 @@ describe('usePendingOnlineChangesGuard', () => {
 
   test('Escape cancels', async () => {
     state.hasReplacementsChanges.value = true
-    const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
-    const answer = confirmDiscardPendingOnlineChanges('config-only')
+    const { requestDiscard } = usePendingOnlineChangesGuard()
+    const answer = requestDiscard('config-only')
     await flushPromises()
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
@@ -116,23 +117,33 @@ describe('usePendingOnlineChangesGuard', () => {
 
   test('a bucket switch or search ignores changed replacement rules, since it keeps them', async () => {
     state.hasReplacementsChanges.value = true
-    const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
-    await expect(confirmDiscardPendingOnlineChanges('bucket-switch')).resolves.toBe(true)
-    await expect(confirmDiscardPendingOnlineChanges('search')).resolves.toBe(true)
+    const { requestDiscard } = usePendingOnlineChangesGuard()
+    await expect(requestDiscard('bucket-switch')).resolves.toBe(true)
+    await expect(requestDiscard('search')).resolves.toBe(true)
 
     state.hasPendingUpdates.value = true
-    const answer = confirmDiscardPendingOnlineChanges('bucket-switch')
+    const answer = requestDiscard('bucket-switch')
     await flushPromises()
     expect(dialog().exists()).toBe(true)
     await dialogButton('Abbrechen').trigger('click')
     await expect(answer).resolves.toBe(false)
   })
 
+  test('discardPendingChanges clears the pending updates for a known reason only', () => {
+    const { discardPendingChanges } = usePendingOnlineChangesGuard()
+    state.clearOnlineUpdates.mockClear()
+    for (const reason of ['bucket-switch', 'search', 'teardown', 'reinit', 'reset']) {
+      discardPendingChanges({ reason })
+    }
+    expect(state.clearOnlineUpdates).toHaveBeenCalledTimes(5)
+    expect(() => discardPendingChanges({ reason: 'whatever' })).toThrow('whatever')
+  })
+
   test('a second question cancels the unanswered first one', async () => {
     state.hasPendingUpdates.value = true
-    const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
-    const first = confirmDiscardPendingOnlineChanges('logout')
-    const second = confirmDiscardPendingOnlineChanges('mode-switch')
+    const { requestDiscard } = usePendingOnlineChangesGuard()
+    const first = requestDiscard('logout')
+    const second = requestDiscard('mode-switch')
 
     await expect(first).resolves.toBe(false)
     await flushPromises()

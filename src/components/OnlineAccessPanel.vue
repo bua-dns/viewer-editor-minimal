@@ -30,10 +30,10 @@ const { hasConnectionProfile } = useConnectionProfileStore()
 const { authStatus, isAuthenticated, hasOnlineSession, lastAuthError, login, logout } = useAuthStore()
 const { settingsStatus, lastSettingsError } = useOnlineSettingsStore()
 const { itemsStatus, lastItemsError } = useOnlineItemsStore()
-const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
+const { requestDiscard } = usePendingOnlineChangesGuard()
 
 async function onModeChange(nextMode) {
-  if (nextMode !== appMode.value && !(await confirmDiscardPendingOnlineChanges('mode-switch'))) return
+  if (nextMode !== appMode.value && !(await requestDiscard('mode-switch'))) return
   setAppMode(nextMode)
   if (nextMode === 'online' && !hasConnectionProfile.value) {
     emit('open-connection-tab')
@@ -44,7 +44,7 @@ async function onOnlineConfigOnlyChange(event) {
   // Toggling reloads the online data; on "cancel" the checkbox goes back to the current state.
   const checkbox = event.target
   const nextConfigOnly = checkbox.checked
-  if (!(await confirmDiscardPendingOnlineChanges('config-only'))) {
+  if (!(await requestDiscard('config-only'))) {
     checkbox.checked = onlineConfigOnly.value
     return
   }
@@ -66,7 +66,7 @@ async function onLogin() {
 }
 
 async function onLogout() {
-  if (!(await confirmDiscardPendingOnlineChanges('logout'))) return
+  if (!(await requestDiscard('logout'))) return
   logout()
 }
 

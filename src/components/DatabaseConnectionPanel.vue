@@ -64,7 +64,7 @@ const {
   checkDataModelImplementation,
 } = useConnectionProfileStore()
 
-const { confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
+const { requestDiscard } = usePendingOnlineChangesGuard()
 
 hydrateFormFromStore()
 
@@ -77,7 +77,7 @@ function isSameEndpoint(left, right) {
 // Another base URL or config path reloads the online data and drops unsaved online changes.
 async function confirmProfileChange(nextProfile = null) {
   if (nextProfile && isSameEndpoint(nextProfile, connectionProfile.value)) return true
-  return confirmDiscardPendingOnlineChanges('profile-change')
+  return requestDiscard('profile-change')
 }
 
 function hydrateFormFromStore() {
