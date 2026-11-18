@@ -6,7 +6,7 @@ import { useDataImportExport } from './composables/useDataImportExport'
 import { useReplacementsApply } from './composables/useReplacementsApply'
 import { collectReplaceableFieldKeys } from './domain/replacementRules'
 import { useSelectionNavigation } from './composables/useSelectionNavigation'
-import { VIEWER_SETTING_KEYS, useAppConfigStore } from './stores/useAppConfigStore'
+import { useAppConfigStore } from './stores/useAppConfigStore'
 import { useUserConfigStore } from './stores/useUserConfigStore'
 import { useDataTransferStore } from './stores/useDataTransferStore'
 import { useReplacementsStore } from './stores/useReplacementsStore'
@@ -25,7 +25,6 @@ import OnlineAccessPanel from './components/OnlineAccessPanel.vue'
 import DeriveItemDialog from './components/DeriveItemDialog.vue'
 import ItemSidebar from './components/ItemSidebar.vue'
 import { useSecondaryItems } from './composables/useSecondaryItems'
-import { mergeOnlineSettings } from './services/viewerSettingsLayout'
 import { useConnectionProfileStore } from './stores/useConnectionProfileStore'
 import { useOnlineModeStore } from './stores/useOnlineModeStore'
 import { useAuthStore } from './stores/useAuthStore'
@@ -38,6 +37,7 @@ import { useRemoteFieldModel } from './composables/useRemoteFieldModel'
 import { useItemDerivation } from './composables/useItemDerivation'
 import { useOnlineSave } from './composables/useOnlineSave'
 import { useOnlineSession } from './composables/useOnlineSession'
+import { useConfigApply } from './composables/useConfigApply'
 import { useStickyHeaderMetrics } from './composables/useStickyHeaderMetrics'
 import { useHierarchyNavigation } from './composables/useHierarchyNavigation'
 
@@ -274,21 +274,6 @@ const searchPanelLabels = computed(() => ({
 
 const showSampleDataButton = computed(() => !hasData.value)
 const showStartFromScratchButton = computed(() => dataMode.value === 'json' && !hasData.value)
-// Offline the field config can be drafted before any data is loaded; it is kept when the first
-// data without its own config is opened. Online it needs loaded settings to write back to.
-const canConfigureWithoutData = computed(() => {
-  if (appMode.value === 'offline') return true
-  return isAuthenticated.value && Boolean(onlineSettings.value)
-})
-const configurationNoDataHint = computed(() =>
-  appMode.value === 'offline' && !hasData.value
-    ? t(
-        'configNoDataHint',
-        'No data loaded. The configuration is saved with the data: load a JSON or CSV file, or start from scratch, and download the JSON afterwards. A configuration drafted here is kept when the data has none of its own.',
-      )
-    : '',
-)
-
 // The fields of the Strapi data model: offered for adding; the search skips the structured ones.
 const { fieldModel: remoteFieldModel, reload: reloadRemoteFieldModel, loadStructuredFieldKeys } = useRemoteFieldModel({
   appMode, isAuthenticated, connectionProfile, token, onlineSettings,
@@ -427,56 +412,32 @@ function onSuspendEditingToggle({ uid, checked }) {
   }
 }
 
-function buildMergedOnlineSettings() {
-  return mergeOnlineSettings(onlineSettings.value, createUserConfigPayload(), {
-    viewerSettingKeys: VIEWER_SETTING_KEYS,
-    viewerOverrides: dataSourceViewerSettings.value,
-  })
-}
-
-async function onApplyUserConfig() {
-  applyUserConfigToRawItems(rawItems.value)
-  if (dataMode.value === 'csv') {
-    setDataMode('json')
-  }
-  isDirty.value = rawItems.value.length > 0
-
-  if (!canWriteOnlineSettings.value) {
-    return
-  }
-
-  await persistOnlineSettings(buildMergedOnlineSettings(), onlineConnection())
-}
-
-// Viewer settings live with the data source, so they can only be edited while one is open. In the
-// collection layout the data source is shared by several deployments: the basic config decides.
-const viewerSettingsFromBasicConfig = computed(() => appMode.value === 'online' && isCollectionLayout.value)
-const canEditViewerSettings = computed(() => {
-  if (viewerSettingsFromBasicConfig.value) return false
-  if (appMode.value === 'online') {
-    return canWriteOnlineSettings.value && Boolean(onlineSettings.value)
-  }
-  return hasData.value
+// `Konfiguration anwenden` and the viewer settings, written back to the data source.
+const {
+  canConfigureWithoutData,
+  configurationNoDataHint,
+  viewerSettingsFromBasicConfig,
+  canEditViewerSettings,
+  applyUserConfig: onApplyUserConfig,
+  applyViewerSettings: onApplyViewerSettings,
+} = useConfigApply({
+  appMode,
+  isAuthenticated,
+  onlineSettings,
+  isCollectionLayout,
+  hasData,
+  rawItems,
+  isDirty,
+  dataMode,
+  setDataMode,
+  canWriteOnlineSettings,
+  applyUserConfigToRawItems,
+  createUserConfigPayload,
+  dataSourceViewerSettings,
+  setDataSourceViewerSettings,
+  persistSettings: (nextSettings) => persistOnlineSettings(nextSettings, onlineConnection()),
+  t,
 })
-
-// `nextSettings` = null removes every override, so the basic config applies again.
-async function onApplyViewerSettings(nextSettings) {
-  if (!canEditViewerSettings.value) {
-    return { ok: false, reason: 'no-data-source' }
-  }
-
-  setDataSourceViewerSettings(nextSettings || {})
-
-  if (appMode.value === 'online') {
-    return persistOnlineSettings(buildMergedOnlineSettings(), onlineConnection())
-  }
-
-  if (dataMode.value === 'csv') {
-    setDataMode('json')
-  }
-  isDirty.value = true
-  return { ok: true }
-}
 
 function onAcceptCandidate({ targetField, candidateValue, targetConfiguredType }) {
   const normalizedTargetField = String(targetField || '').trim()

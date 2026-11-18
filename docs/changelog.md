@@ -17,6 +17,7 @@
 - Internal: the online stores take the connection (`profile`, `token`) from their callers instead of
   reading the profile and auth stores.
 - Internal: opening, closing and reloading the online data source lives in `useOnlineSession` (with tests).
+- Internal: `Konfiguration anwenden` and the viewer settings write-back live in `useConfigApply` (with tests).
 - Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
 - Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).
 - Internal: the props both list panels share are passed as one object (`listPanelSharedProps`).

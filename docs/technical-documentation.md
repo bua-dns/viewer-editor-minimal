@@ -272,6 +272,9 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
   löschen; Konfiguration der Collection anwenden bzw. neu laden (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
 - `useHierarchyNavigation.js` - Hierarchie-Ansicht in beiden Modi: Felder, Level-1-Boxen, gewählte Box,
   aufgeklappte Level-2-Gruppen (siehe [12.5](#125-hierarchie-und-level-1-buckets))
+- `useConfigApply.js` - `Konfiguration anwenden` und die Viewer-Einstellungen in die Datenquelle
+  zurückschreiben (offline in die Daten, online per `PUT` der Settings) und wann die Tabs `Konfiguration` und
+  `Einstellungen` das dürfen (siehe [12.7](#127-settings-write-back-konfiguration-anwenden-im-online-modus))
 - `useOnlineSession.js` - Online-Datenquelle öffnen und schließen (Session-Watcher, Settings, dann Items),
   geladene Items durch eine Level-1-Gruppe, Suchtreffer oder nichts ersetzen; alle Abhängigkeiten injiziert
   (siehe [12.3](#123-initialisierungsfluss))
@@ -1280,12 +1283,12 @@ entfernt; neue Gruppen bleiben zu, und nach `Alle Unterkategorien einklappen` ö
 Wird `Konfiguration anwenden` bei App-Modus `online`, authentifiziertem Nutzer und vorhandenem
 Verbindungsprofil ausgelöst, folgt auf die lokale Anwendung ein **Schreibzugriff auf Strapi**:
 
-1. `buildMergedOnlineSettings()` in `App.vue` baut `{ ...bisherigeOnlineSettings, ...createUserConfigPayload() }`,
+1. `buildMergedOnlineSettings()` in `src/composables/useConfigApply.js` baut `{ ...bisherigeOnlineSettings, ...createUserConfigPayload() }`,
    entfernt daraus die vier Viewer-Einstellungen und fügt die aktuellen Überschreibungen der Datenquelle
    (`dataSourceViewerSettings`) wieder ein. Nicht vom Viewer bearbeitete Schlüssel (`itemsPath`,
    `scanField`, …) bleiben erhalten; Feldkonfiguration und Viewer-Einstellungen werden ersetzt. Derselbe
    Schreibweg dient dem Bereich `Viewer-Einstellungen` im Tab `Einstellungen`.
-2. `useOnlineSettingsStore.persistOnlineSettings(mergedSettings)` ruft
+2. `useOnlineSettingsStore.persistOnlineSettings(mergedSettings, { profile, token })` ruft
    `updateViewerSettingsInStrapi(...)` auf: `PUT <configPath>` mit `{ data: { settings } }`.
 3. Die Antwort muss erneut ein Objekt unter `data.settings` liefern, sonst Fehler. Bei Erfolg werden
    `settings` (und ggf. `wording`) aus der Antwort übernommen und `settingsStatus` auf `ready` gesetzt.
