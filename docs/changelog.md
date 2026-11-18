@@ -10,8 +10,9 @@
   open ones, even if the number of items stays the same.
 - Tabs: moving through the tabs with the arrow keys, Home or End now also moves the keyboard focus to the
   newly selected tab.
-- Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`) and a
-  click on an online hierarchy box.
+- Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`), a
+  click on an online hierarchy box, `Configuration only`, switching offline, configuring and creating an
+  item without data, and the viewer settings in both modes.
 - Internal: the hierarchy view (both modes) lives in `useHierarchyNavigation` (with tests).
 - Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
 - Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).

@@ -1810,9 +1810,14 @@ Formularzustand, nicht über Layout-Klassen:
 | Ausgesetztes Item wählen | wird wieder aufgenommen |
 | `beforeunload` | fragt nur bei ungespeicherten Änderungen |
 | Sidebar | Vor/Zurück ändert den Zähler, volle Breite blendet die Liste aus, Klick auf den Scan öffnet die Lightbox, `Escape` schließt die Sidebar |
+| Ohne Daten konfigurieren | zwei Felder anlegen, anwenden, `Neues Item`, Download enthält Item und `config.fields` |
+| Viewer-Einstellungen offline | machen die Daten „geändert“ und stehen im Download unter `config` |
 | Info-Tab | lädt nachträglich und rendert den Text |
 | Online-Start | Settings vor Items, Items erscheinen |
 | Online-Hierarchie | Mit Hierarchie laden nur die Boxen; ein Klick lädt die Items der Box mit `filters[<Feld>][$eq]` und öffnet die erste Level-2-Gruppe |
+| `Configuration only` | lädt Settings, keine Items; Abschalten lädt die Items |
+| Wechsel auf Offline | fragt im Dialog; danach ist das Backend-Wording weg, erneutes Online lädt den Serverstand ohne offene Änderungen |
+| Viewer-Einstellungen online | genau ein `PUT` auf den Settings-Datensatz, `itemsPath` bleibt erhalten |
 | Online speichern | genau ein `PUT` mit nur dem geänderten Feld |
 | Abmelden mit Änderungen | fragt im Dialog; Abbrechen behält Änderung und Sitzung, `beforeunload` warnt weiter |
 

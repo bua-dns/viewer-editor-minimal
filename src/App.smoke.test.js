@@ -91,6 +91,28 @@ async function suspendCard(caption) {
   await flushPromises()
 }
 
+function downloadButton() {
+  return wrapper.findAll('button').find((button) => button.text().includes('herunterladen'))
+}
+
+// Clicks the download button and returns the parsed JSON that would be saved.
+async function downloadJson() {
+  let blob = null
+  URL.createObjectURL = vi.fn((nextBlob) => {
+    blob = nextBlob
+    return 'blob:download'
+  })
+  URL.revokeObjectURL = vi.fn()
+  const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  try {
+    await downloadButton().trigger('click')
+    await flushPromises()
+  } finally {
+    clickSpy.mockRestore()
+  }
+  return JSON.parse(await blob.text())
+}
+
 function alerts() {
   return wrapper.findAll('[role="alert"]').map((node) => node.text())
 }
@@ -271,6 +293,46 @@ describe('App.vue offline', () => {
     expect(cardCaptions()).toEqual(['Eiche', 'Kiefer', 'Linde'])
   })
 
+  test('without data: configure two fields, apply, create an item and download it (scenario 11)', async () => {
+    await mountApp()
+    await wrapper.find('#tab-configuration').trigger('click')
+    await flushPromises()
+    for (const name of ['title', 'note']) {
+      await wrapper.find('input[placeholder="Feldname (z. B. bemerkung)"]').setValue(name)
+      await buttonByText('Hinzufuegen').trigger('click')
+      await flushPromises()
+    }
+    await buttonByText('Konfiguration anwenden').trigger('click')
+    await flushPromises()
+
+    await wrapper.find('#tab-edit').trigger('click')
+    await flushPromises()
+    await buttonByText('New item', 'Neues Item').trigger('click')
+    await flushPromises()
+    await wrapper.find('#field-title').setValue('Ahorn')
+    await flushPromises()
+
+    const payload = await downloadJson()
+    expect(payload.data).toEqual([expect.objectContaining({ title: 'Ahorn' })])
+    expect(Object.keys(payload.config.fields)).toEqual(['title', 'note'])
+  })
+
+  test('offline viewer settings mark the data dirty and go into the download (scenario 12)', async () => {
+    await mountApp()
+    await importFile(flatFile, 'woods.json')
+    expect(downloadButton().attributes('disabled')).toBeDefined()
+
+    await wrapper.find('#tab-database-connection').trigger('click')
+    await flushPromises()
+    await wrapper.find('.viewer-settings-form input[type="text"]').setValue('#123456')
+    await buttonByText('Apply to data source').trigger('click')
+    await flushPromises()
+
+    expect(downloadButton().attributes('disabled')).toBeUndefined()
+    const payload = await downloadJson()
+    expect(payload.config.primaryColor).toBe('#123456')
+  })
+
   test('the Info tab renders its text when opened', async () => {
     await mountApp()
     await wrapper.find('#tab-info').trigger('click')
@@ -305,12 +367,13 @@ function jsonResponse(body, status = 200) {
 let requestUrls = []
 
 /** A Strapi stub routed by "METHOD /path" (query ignored); records every request. */
-function stubStrapi({ settings = onlineSettings, items = serverItems } = {}) {
+function stubStrapi({ settings = onlineSettings, items = serverItems, wording = undefined } = {}) {
   const requests = []
   requestUrls = []
   const routes = {
     'GET /api/users/me': () => jsonResponse({ id: 7, username: 'editor' }),
-    'GET /api/viewer-setting': () => jsonResponse({ data: { settings } }),
+    'GET /api/viewer-setting': () => jsonResponse({ data: { settings, wording } }),
+    'PUT /api/viewer-setting': (body) => jsonResponse({ data: { settings: body.data.settings, wording } }),
     'GET /api/items': () =>
       jsonResponse({ data: items, meta: { pagination: { page: 1, pageCount: 1, total: items.length } } }),
     'GET /api/items/doc-pine': () => jsonResponse({ data: serverItems[1] }),
@@ -323,7 +386,7 @@ function stubStrapi({ settings = onlineSettings, items = serverItems } = {}) {
     requests.push({ method, pathname, body: init.body ? JSON.parse(init.body) : null })
     const route = routes[`${method} ${pathname}`]
     if (!route) return jsonResponse({ error: { message: `no stub for ${method} ${pathname}` } }, 404)
-    return route()
+    return route(requests.at(-1).body)
   })
   return requests
 }
@@ -405,6 +468,71 @@ describe('App.vue online', () => {
     const unload = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(unload)
     expect(unload.defaultPrevented).toBe(true)
+  })
+})
+
+describe('App.vue online data source', () => {
+  test('Configuration only loads the settings but no items; switching it off loads them (scenario 4)', async () => {
+    const requests = stubStrapi()
+    startOnlineSession()
+    localStorage.setItem('viewerEditor.onlineConfigOnly.v1', 'true')
+    await mountApp()
+    await vi.waitFor(async () => {
+      await flushPromises()
+      expect(requests.some((request) => request.pathname === '/api/viewer-setting')).toBe(true)
+    })
+    expect(requests.some((request) => request.pathname === '/api/items')).toBe(false)
+    expect(cardCaptionsOrRows()).toEqual([])
+
+    const toggle = wrapper.find('.online-config-only-toggle input')
+    toggle.element.checked = false
+    await toggle.trigger('change')
+    await waitForCaptions(['Eiche', 'Kiefer'])
+  })
+
+  test('switching offline asks, then clears the online wording and pending changes (scenario 6)', async () => {
+    stubStrapi({ wording: { appTitle: { de: 'Online-Titel', en: 'Online title' } } })
+    startOnlineSession()
+    await mountApp()
+    await waitForCaptions(['Eiche', 'Kiefer'])
+    expect(wrapper.find('h1').text()).toBe('Online-Titel')
+    await selectByCaption('Kiefer')
+    await wrapper.find('#field-title').setValue('Waldkiefer')
+
+    await buttonByText('Offline').trigger('click')
+    await flushPromises()
+    await discardDialogButton('Discard changes').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('h1').text()).toBe('Viewer Editor')
+    // The list keeps showing the last loaded items (still dirty locally); the online stores are cleared,
+    // so going online again loads the server state with nothing pending.
+    await buttonByText('Online').trigger('click')
+    await waitForCaptions(['Eiche', 'Kiefer'])
+    expect(wrapper.find('h1').text()).toBe('Online-Titel')
+    expect(buttonByText('Änderungen speichern', 'Save changes').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+  })
+
+  test('online viewer settings are written with one PUT that keeps itemsPath (scenario 12)', async () => {
+    const requests = stubStrapi()
+    startOnlineSession()
+    await mountApp()
+    await waitForCaptions(['Eiche', 'Kiefer'])
+
+    await wrapper.find('#tab-database-connection').trigger('click')
+    await flushPromises()
+    await wrapper.find('.viewer-settings-form input[type="text"]').setValue('#123456')
+    await buttonByText('Apply to data source').trigger('click')
+    await vi.waitFor(async () => {
+      await flushPromises()
+      expect(requests.some((request) => request.method === 'PUT')).toBe(true)
+    })
+
+    const puts = requests.filter((request) => request.method === 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].pathname).toBe('/api/viewer-setting')
+    expect(puts[0].body.data.settings).toMatchObject({ itemsPath: '/api/items', primaryColor: '#123456' })
   })
 })
 
