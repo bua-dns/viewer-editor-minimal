@@ -301,6 +301,10 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 
 ### Stores (`src/stores/`)
 
+Die Aktionen der Online-Stores (`useOnline*Store.js`) lesen keinen anderen Store: Verbindung (`profile`,
+`token`) und was sonst aus anderen Stores kommt (z. B. die Collection-IDs der Grundkonfiguration) übergibt
+der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufrufen.
+
 - `useAppConfigStore.js` - Grundkonfiguration (Laden, Normalisieren, Download), Viewer-Einstellungen der
   Datenquelle als Überlagerung, Sprache und Wording-Auflösung inkl. Backend-Merge
 - `useUserConfigStore.js` - Feldkonfiguration und Aktionen (Add/Remove, Hinzufügen aus Datenschlüsseln,

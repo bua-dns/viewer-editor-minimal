@@ -13,9 +13,7 @@ import {
   readViewerSettingsLayout,
 } from '../services/viewerSettingsLayout'
 import { normalizeCollectionPath } from '../domain/collectionPath'
-import { VIEWER_SETTING_KEYS, useAppConfigStore } from './useAppConfigStore'
-import { useAuthStore } from './useAuthStore'
-import { useConnectionProfileStore } from './useConnectionProfileStore'
+import { VIEWER_SETTING_KEYS } from './useAppConfigStore'
 
 // `settings` is always v1-shaped (one collection): in layout v2 it is the primary collection's
 // attribute. See services/viewerSettingsLayout.js.
@@ -52,15 +50,13 @@ function describeError(error, fallback) {
 const STALE_REQUEST = Object.freeze({ ok: false, stale: true })
 
 /**
- * Runs one request against the viewer-settings record with the saved profile and token, and keeps
- * `settingsStatus` / `lastSettingsError` in step. Resolves to `{ ok: true, ...result }` or
+ * Runs one request against the viewer-settings record and keeps `settingsStatus` /
+ * `lastSettingsError` in step. `connection` is `{ profile, token }` (the caller's saved profile and
+ * JWT; the stores never read each other). Resolves to `{ ok: true, ...result }` or
  * `{ ok: false, error }`; once `isCurrent()` is false, to `STALE_REQUEST` without writing anything.
  */
-async function runSettingsRequest(fallbackError, request, isCurrent = () => true) {
-  const { connectionProfile } = useConnectionProfileStore()
-  const { token } = useAuthStore()
-
-  if (!connectionProfile.value) {
+async function runSettingsRequest({ profile, token = '' } = {}, fallbackError, request, isCurrent = () => true) {
+  if (!profile) {
     markOnlineSettingsInvalid('No saved connection profile found.')
     return { ok: false, error: lastSettingsError.value }
   }
@@ -68,7 +64,7 @@ async function runSettingsRequest(fallbackError, request, isCurrent = () => true
   settingsStatus.value = 'loading'
   lastSettingsError.value = ''
   try {
-    const result = await request({ profile: connectionProfile.value, token: token.value || '' })
+    const result = await request({ profile, token: token || '' })
     if (!isCurrent()) return STALE_REQUEST
     settingsStatus.value = 'ready'
     return { ok: true, ...result }
@@ -79,20 +75,16 @@ async function runSettingsRequest(fallbackError, request, isCurrent = () => true
   }
 }
 
-function readLayoutOptions() {
-  const { primaryCollection, secondaryCollections: secondaryIds } = useAppConfigStore()
-  return {
-    primaryCollection: primaryCollection.value,
-    secondaryCollections: secondaryIds.value,
-    omitKeys: VIEWER_SETTING_KEYS,
-  }
-}
-
-// `isCurrent` (from `requestSequence.start()`): a load overtaken by a newer one writes nothing.
-async function fetchOnlineSettings({ isCurrent } = {}) {
-  const result = await runSettingsRequest('Could not load online settings.', async (connection) => {
+/**
+ * `profile`/`token`: the connection. `primaryCollection`/`secondaryCollections`: the collection ids
+ * of the basic config (layout v2). `isCurrent` (from `requestSequence.start()`): a load overtaken by
+ * a newer one writes nothing.
+ */
+async function fetchOnlineSettings({ profile, token, primaryCollection = '', secondaryCollections: secondaryIds = [], isCurrent } = {}) {
+  const layoutOptions = { primaryCollection, secondaryCollections: secondaryIds, omitKeys: VIEWER_SETTING_KEYS }
+  const result = await runSettingsRequest({ profile, token }, 'Could not load online settings.', async (connection) => {
     const record = await fetchViewerSettingsRecordFromStrapi(connection)
-    const read = readViewerSettingsLayout(record, readLayoutOptions())
+    const read = readViewerSettingsLayout(record, layoutOptions)
     return {
       ...read,
       wording: record.wording && typeof record.wording === 'object' ? record.wording : {},
@@ -126,8 +118,8 @@ function updatePrimaryCollection(connection, update) {
   return updateCollectionConfigInStrapi({ ...connection, collectionId: primaryCollectionId.value, update })
 }
 
-async function persistOnlineSettings(nextSettings) {
-  const result = await runSettingsRequest('Could not save online settings.', async (connection) => {
+async function persistOnlineSettings(nextSettings, { profile, token } = {}) {
+  const result = await runSettingsRequest({ profile, token }, 'Could not save online settings.', async (connection) => {
     if (!isCollectionLayout.value) {
       return updateViewerSettingsInStrapi({ ...connection, settings: nextSettings })
     }
@@ -145,8 +137,8 @@ async function persistOnlineSettings(nextSettings) {
   return { ok: true, settings: result.settings, wording: wording.value, payload: result.payload }
 }
 
-async function persistOnlineReplacements(nextReplacements) {
-  const result = await runSettingsRequest('Could not save replacements.', async (connection) => {
+async function persistOnlineReplacements(nextReplacements, { profile, token } = {}) {
+  const result = await runSettingsRequest({ profile, token }, 'Could not save replacements.', async (connection) => {
     if (!isCollectionLayout.value) {
       return updateViewerReplacementsInStrapi({ ...connection, replacements: nextReplacements })
     }
@@ -160,8 +152,8 @@ async function persistOnlineReplacements(nextReplacements) {
 }
 
 /** Layout v2: writes the field configuration of a secondary collection into its own attribute. */
-async function persistSecondaryCollectionSettings(collectionId, nextSettings) {
-  const result = await runSettingsRequest('Could not save the collection settings.', (connection) =>
+async function persistSecondaryCollectionSettings(collectionId, nextSettings, { profile, token } = {}) {
+  const result = await runSettingsRequest({ profile, token }, 'Could not save the collection settings.', (connection) =>
     updateCollectionConfigInStrapi({
       ...connection,
       collectionId,
@@ -187,8 +179,8 @@ async function fetchCollectionAttribute(connection, collectionId) {
   return { config }
 }
 
-async function reloadSecondaryCollectionSettings(collectionId) {
-  const result = await runSettingsRequest('Could not reload the collection settings.', (connection) =>
+async function reloadSecondaryCollectionSettings(collectionId, { profile, token } = {}) {
+  const result = await runSettingsRequest({ profile, token }, 'Could not reload the collection settings.', (connection) =>
     fetchCollectionAttribute(connection, collectionId),
   )
   if (!result.ok) return result

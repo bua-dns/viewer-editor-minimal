@@ -85,7 +85,10 @@ describe('useOnlineSave', () => {
 
     await expect(saveOnlineChanges()).resolves.toBe(true)
     expect(state.saveOnlineUpdates).toHaveBeenCalledWith({ profile: state.connectionProfile.value, token: 't' })
-    expect(state.persistOnlineReplacements).toHaveBeenCalledWith({ allFields: { a: 'b' } })
+    expect(state.persistOnlineReplacements).toHaveBeenCalledWith(
+      { allFields: { a: 'b' } },
+      { profile: state.connectionProfile.value, token: 't' },
+    )
     expect(state.markReplacementsAsSaved).toHaveBeenCalled()
     expect(viewerData.markAsSaved).toHaveBeenCalledWith('online:/api/index-cards')
   })

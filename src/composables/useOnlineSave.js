@@ -26,9 +26,11 @@ export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnaps
     return appMode.value === 'online' && isAuthenticated.value && Boolean(connectionProfile.value)
   }
 
+  const onlineConnection = () => ({ profile: connectionProfile.value, token: token.value || '' })
+
   async function persistReplacementRulesIfChanged() {
     if (!hasReplacementsChanges.value) return true
-    const result = await persistOnlineReplacements(createReplacementsPayload())
+    const result = await persistOnlineReplacements(createReplacementsPayload(), onlineConnection())
     if (result?.ok) markReplacementsAsSaved()
     return Boolean(result?.ok)
   }

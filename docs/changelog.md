@@ -14,6 +14,8 @@
   click on an online hierarchy box, `Configuration only`, switching offline, configuring and creating an
   item without data, and the viewer settings in both modes.
 - Internal: the hierarchy view (both modes) lives in `useHierarchyNavigation` (with tests).
+- Internal: the online stores take the connection (`profile`, `token`) from their callers instead of
+  reading the profile and auth stores.
 - Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
 - Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).
 - Internal: the props both list panels share are passed as one object (`listPanelSharedProps`).

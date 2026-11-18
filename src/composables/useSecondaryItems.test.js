@@ -45,7 +45,12 @@ async function setup({ confirmed = true } = {}) {
     if (String(url).includes('/api/collection-items')) return json({ data: linkedRows })
     return json({ data: record })
   })
-  await useOnlineSettingsStore().fetchOnlineSettings()
+  await useOnlineSettingsStore().fetchOnlineSettings({
+    profile: useConnectionProfileStore().connectionProfile.value,
+    token: useAuthStore().token.value,
+    primaryCollection: useAppConfigStore().primaryCollection.value,
+    secondaryCollections: useAppConfigStore().secondaryCollections.value,
+  })
   const selectedItem = ref(null)
   const saveItem = vi.fn(async () => true)
   const confirmAction = vi.fn(() => confirmed)

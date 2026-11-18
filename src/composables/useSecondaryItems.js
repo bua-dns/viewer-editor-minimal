@@ -41,13 +41,13 @@ function cloneValue(value) {
  * from Strapi and applies it to the tab and the loaded items. Unapplied edits in the tab are
  * discarded, so it asks first when there are any. `{ ok: false, cancelled: true }` when declined.
  */
-async function reloadSectionConfig(section, { settingsStore, confirmAction, t }) {
+async function reloadSectionConfig(section, { settingsStore, connection, confirmAction, t }) {
   const store = useUserConfigStore(section.scope)
   if (store.hasUnappliedUserConfigChanges.value) {
     const message = t('secondaryConfigReloadConfirm', 'Discard the unapplied changes and load the configuration from Strapi?')
     if (!confirmAction(message)) return { ok: false, cancelled: true }
   }
-  const result = await settingsStore.reloadSecondaryCollectionSettings(section.id)
+  const result = await settingsStore.reloadSecondaryCollectionSettings(section.id, connection)
   if (!result.ok) return result
 
   const applied = store.applyImportedConfigPayload(result.config)
@@ -68,6 +68,7 @@ export function useSecondaryItems({ selectedItem, saveItem, confirmAction = (mes
   const { appMode } = useOnlineModeStore()
   const { token, isAuthenticated } = useAuthStore()
   const { connectionProfile } = useConnectionProfileStore()
+  const onlineConnection = () => ({ profile: connectionProfile.value, token: token.value || '' })
   const settingsStore = useOnlineSettingsStore()
   const updatesStore = useOnlineUpdatesStore()
 
@@ -235,7 +236,7 @@ export function useSecondaryItems({ selectedItem, saveItem, confirmAction = (mes
     const next = mergeOnlineSettings(section.settings, store.createUserConfigPayload(), {
       viewerSettingKeys: VIEWER_SETTING_KEYS,
     })
-    const result = await settingsStore.persistSecondaryCollectionSettings(section.id, next)
+    const result = await settingsStore.persistSecondaryCollectionSettings(section.id, next, onlineConnection())
     if (result.ok) section.settings = result.config
     return result
   }
@@ -327,7 +328,8 @@ ${t('linkedItemDiscardEdits', 'Its unsaved changes will be discarded.')}`
     changeField,
     saveLinkedItem,
     applyCollectionConfig,
-    reloadCollectionConfig: (section) => reloadSectionConfig(section, { settingsStore, confirmAction, t }),
+    reloadCollectionConfig: (section) =>
+      reloadSectionConfig(section, { settingsStore, connection: onlineConnection(), confirmAction, t }),
     unlinkItem,
     deleteItem,
     toggleOpen,

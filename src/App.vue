@@ -84,10 +84,14 @@ const {
   setDataSourceViewerSettings,
   clearDataSourceViewerSettings,
   isDeriveItemsEnabled,
+  primaryCollection,
+  secondaryCollections,
 } = useAppConfigStore()
 const { connectionProfile, initializeConnectionProfile } = useConnectionProfileStore()
 const { appMode, onlineConfigOnly, loadAppModeFromStorage, loadOnlineConfigOnlyFromStorage } = useOnlineModeStore()
 const { token, isAuthenticated, hasOnlineSession, sessionUserId, restoreSession } = useAuthStore()
+// What every online store request gets: the saved profile and the JWT (the stores read no other store).
+const onlineConnection = () => ({ profile: connectionProfile.value, token: token.value || '' })
 const { isOnlineSession, hasPendingOnlineChanges, confirmDiscardPendingOnlineChanges } = usePendingOnlineChangesGuard()
 // Loads that replace the online items (data source, level-1 group): only the latest may write.
 const onlineItemsLoads = createRequestSequence()
@@ -509,7 +513,7 @@ async function onApplyUserConfig() {
     return
   }
 
-  await persistOnlineSettings(buildMergedOnlineSettings())
+  await persistOnlineSettings(buildMergedOnlineSettings(), onlineConnection())
 }
 
 // Viewer settings live with the data source, so they can only be edited while one is open. In the
@@ -532,7 +536,7 @@ async function onApplyViewerSettings(nextSettings) {
   setDataSourceViewerSettings(nextSettings || {})
 
   if (appMode.value === 'online') {
-    return persistOnlineSettings(buildMergedOnlineSettings())
+    return persistOnlineSettings(buildMergedOnlineSettings(), onlineConnection())
   }
 
   if (dataMode.value === 'csv') {
@@ -797,7 +801,12 @@ function discardStaleOnlineLoad() {
 // Loads settings, then (unless config-only) the items. `isCurrent` turns false when the mode,
 // session, user or profile changes meanwhile; the stale run then stops before writing.
 async function loadOnlineDataSource({ configOnly, isCurrent }) {
-  const result = await fetchOnlineSettings({ isCurrent })
+  const result = await fetchOnlineSettings({
+    ...onlineConnection(),
+    primaryCollection: primaryCollection.value,
+    secondaryCollections: secondaryCollections.value,
+    isCurrent,
+  })
   if (!isCurrent()) return discardStaleOnlineLoad()
   if (!result.ok) {
     clearOnlineWording()
