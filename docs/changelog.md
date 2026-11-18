@@ -3,6 +3,7 @@
 ## 2026-11 - App.vue split into tested parts
 
 - Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`).
+- Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
 
 ## 2026-11 - The open category stays open
 

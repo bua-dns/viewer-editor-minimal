@@ -261,6 +261,8 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
   Fehler, Speichern
 - `useSecondaryItems.js` - verknüpfte Items je sekundärer Collection laden, bearbeiten, speichern, lösen,
   löschen; Konfiguration der Collection anwenden bzw. neu laden (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
+- `useStickyHeaderMetrics.js` - Sticky-Header-Stack: Höhen von Topbar, Tab-Reihe und Edit-Kopfzeile als
+  CSS-Variablen, Einklappen der Topbar beim Scrollen (siehe [Kapitel 14](#14-ui-architektur-appvue))
 
 ### Domain-Logik (`src/domain/`)
 
@@ -1676,11 +1678,12 @@ Interne Aufteilung:
   Download und Reset.
 - `App.vue` bleibt Composition-Root und beschränkt sich auf Verdrahtung von Komponenten, Stores,
   Watchern und Lifecycle-Events.
-- Die Höhen von Topbar, Tab-Reihe und Edit-Header werden per `ResizeObserver` gemessen und als
+- `useStickyHeaderMetrics.js`: Die Höhen von Topbar, Tab-Reihe und Edit-Header werden per `ResizeObserver` gemessen und als
   CSS-Variablen (`--ve-header-offset`, `--ve-tabs-row-height`, `--ve-edit-sticky-stack-height`) auf
   `.app-shell` für die Sticky-Offsets gesetzt. Beobachtet wird explizit die **Border-Box**, weil das
   Ein-/Ausklappen der Topbar nur das Padding ändert und die Content-Box (Default des
-  `ResizeObserver`) dabei unverändert bleibt.
+  `ResizeObserver`) dabei unverändert bleibt. `App.vue` ruft `attach()` als Erstes in `onMounted` auf
+  und `detach()` in `onBeforeUnmount`.
 - `onMounted` wartet auf keine Anfrage mehr: Grundkonfiguration und Wording sind bereits vor dem Mount
   geladen (`main.js`), das Verbindungsprofil wird synchron initialisiert.
 

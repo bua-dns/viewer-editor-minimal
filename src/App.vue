@@ -39,6 +39,7 @@ import { useCollectionSearch } from './composables/useCollectionSearch'
 import { useRemoteFieldModel } from './composables/useRemoteFieldModel'
 import { useItemDerivation } from './composables/useItemDerivation'
 import { useOnlineSave } from './composables/useOnlineSave'
+import { useStickyHeaderMetrics } from './composables/useStickyHeaderMetrics'
 import {
   buildHierarchyLevel1Options,
   buildHierarchyLevel2Options,
@@ -56,8 +57,11 @@ const appShellRef = ref(null)
 const topbarRef = ref(null)
 const appTabsRowRef = ref(null)
 const editStickyTopRef = ref(null)
-const isTopbarCondensed = ref(false)
-let stickyResizeObserver = null
+const {
+  isTopbarCondensed,
+  attach: attachStickyHeaderMetrics,
+  detach: detachStickyHeaderMetrics,
+} = useStickyHeaderMetrics({ appShellRef, topbarRef, appTabsRowRef, editStickyTopRef, activeTab })
 
 const {
   appendEditedTimestamp,
@@ -833,55 +837,9 @@ function keydownListener(event) {
   }
 }
 
-// Border-Box: das Ein-/Ausklappen der Topbar aendert nur das Padding, was die
-// Content-Box (Default der ResizeObserver-Beobachtung) unveraendert laesst.
-function observeStickyElement(element) {
-  if (!stickyResizeObserver || !element) return
-  stickyResizeObserver.observe(element, { box: 'border-box' })
-}
-
-function updateStickyMeasurements() {
-  if (!appShellRef.value) return
-  const headerHeight = topbarRef.value?.offsetHeight || 0
-  const tabsHeight = appTabsRowRef.value?.offsetHeight || 0
-  const stickyTopHeight = editStickyTopRef.value?.offsetHeight || 0
-  appShellRef.value.style.setProperty('--ve-header-offset', `${headerHeight}px`)
-  appShellRef.value.style.setProperty('--ve-tabs-row-height', `${tabsHeight}px`)
-  appShellRef.value.style.setProperty('--ve-edit-sticky-stack-height', `${stickyTopHeight}px`)
-}
-
-// Hysterese: Condense-/Expand-Schwelle liegen auseinander, damit die durch das
-// Einklappen schrumpfende Dokumenthoehe nicht in ein Flackern zurueckfuehrt.
-const TOPBAR_CONDENSE_SCROLL_Y = 24
-const TOPBAR_EXPAND_SCROLL_Y = 8
-
-function updateTopbarCondensedState() {
-  const scrollY = window.scrollY || window.pageYOffset || 0
-  if (!isTopbarCondensed.value && scrollY > TOPBAR_CONDENSE_SCROLL_Y) {
-    isTopbarCondensed.value = true
-    return
-  }
-  if (isTopbarCondensed.value && scrollY < TOPBAR_EXPAND_SCROLL_Y) {
-    isTopbarCondensed.value = false
-  }
-}
-
 onMounted(() => {
-  // Die Sticky-Offsets der Topbar/Tab-Reihe/Edit-Kopfzeile haengen an den hier
-  // gesetzten CSS-Variablen.
-  window.addEventListener('resize', updateStickyMeasurements)
-  window.addEventListener('scroll', updateTopbarCondensedState, { passive: true })
-  stickyResizeObserver = new ResizeObserver(() => {
-    updateStickyMeasurements()
-  })
-  observeStickyElement(topbarRef.value)
-  observeStickyElement(appTabsRowRef.value)
-  observeStickyElement(editStickyTopRef.value)
-  updateTopbarCondensedState()
-  updateStickyMeasurements()
-  requestAnimationFrame(() => {
-    updateStickyMeasurements()
-  })
+  // First, before the startup sequence (plan R1).
+  attachStickyHeaderMetrics()
 
   // The basic config is already loaded (main.js). The profile comes first: the stored app
   // mode only counts as `online` when a profile exists.
@@ -901,12 +859,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', beforeUnloadListener)
   window.removeEventListener('keydown', keydownListener)
-  window.removeEventListener('resize', updateStickyMeasurements)
-  window.removeEventListener('scroll', updateTopbarCondensedState)
-  if (stickyResizeObserver) {
-    stickyResizeObserver.disconnect()
-    stickyResizeObserver = null
-  }
+  detachStickyHeaderMetrics()
 })
 
 // On :root, not on the app shell: the base styles read the color at body level.
@@ -1028,18 +981,6 @@ watch(
     }
 
     expandedHierarchyLevel2Values.value = currentExpanded
-  },
-)
-
-watch(
-  () => activeTab.value,
-  () => {
-    requestAnimationFrame(() => {
-      updateStickyMeasurements()
-      observeStickyElement(topbarRef.value)
-      observeStickyElement(appTabsRowRef.value)
-      observeStickyElement(editStickyTopRef.value)
-    })
   },
 )
 
