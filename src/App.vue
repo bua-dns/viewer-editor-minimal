@@ -39,13 +39,7 @@ import { useRemoteFieldModel } from './composables/useRemoteFieldModel'
 import { useItemDerivation } from './composables/useItemDerivation'
 import { useOnlineSave } from './composables/useOnlineSave'
 import { useStickyHeaderMetrics } from './composables/useStickyHeaderMetrics'
-import {
-  buildHierarchyLevel1Options,
-  buildHierarchyLevel2Options,
-  normalizeHierarchyFieldList,
-  normalizeHierarchyValue,
-  resolveHierarchyFieldsFromSettings,
-} from './domain/hierarchyConfig'
+import { useHierarchyNavigation } from './composables/useHierarchyNavigation'
 
 // Loaded on first open: its Markdown renderer and highlighter are a quarter of the main chunk.
 const InfoPanel = defineAsyncComponent(() => import('./components/InfoPanel.vue'))
@@ -223,51 +217,30 @@ async function onApplyReplacements() {
 }
 
 
-const offlineSelectedHierarchyLevel1Value = ref('')
-const hasSelectedHierarchyLevel1 = ref(false)
-const expandedHierarchyLevel2Values = ref([])
-
-// Online: the hierarchy comes from the Strapi settings and level-1 buckets are loaded on demand.
-// Offline: it comes from the applied user config (imported file or Configuration tab) and all
-// items are already in memory, so boxes and groups are counted from `rawItems`.
-const hierarchicalFields = computed(() => {
-  if (isOnlineSession.value) {
-    return resolveHierarchyFieldsFromSettings(onlineSettings.value)
-  }
-  return normalizeHierarchyFieldList(appliedHierarchyFields.value)
+// Order is binding (plan R2/R3): hierarchy, then the collection search that reads it. The callbacks
+// into later composables are late-bound arrows.
+const hierarchy = useHierarchyNavigation({
+  isOnlineSession,
+  onlineSettings,
+  appliedHierarchyFields,
+  appliedFirstLevelStaticList,
+  rawItems,
+  onlineLevel1Options: onlineHierarchyLevel1Options,
+  onlineSelectedLevel1Value: selectedHierarchyLevel1Value,
+  loadBucket: (level1Value) => loadOnlineHierarchyLevel1(level1Value),
+  // Declared further down (useSelectionNavigation); called only on user actions.
+  clearSelection: () => clearSelection(),
+  clearSearchResults: () => collectionSearch.clearSearchResults(),
 })
-const hierarchyLevel1FieldKey = computed(() => hierarchicalFields.value[0] || '')
-const hierarchyLevel2FieldKey = computed(() => hierarchicalFields.value[1] || '')
-const hierarchyEnabled = computed(() => Boolean(hierarchyLevel1FieldKey.value && hierarchyLevel2FieldKey.value))
-
-const hierarchyLevel1Options = computed(() => {
-  if (!hierarchyEnabled.value) return []
-  if (isOnlineSession.value) {
-    return onlineHierarchyLevel1Options.value
-  }
-  return buildHierarchyLevel1Options(
-    rawItems.value,
-    hierarchyLevel1FieldKey.value,
-    appliedFirstLevelStaticList.value,
-  )
-})
-
-const selectedHierarchyLevel1 = computed({
-  get() {
-    if (isOnlineSession.value) {
-      return selectedHierarchyLevel1Value.value
-    }
-    return offlineSelectedHierarchyLevel1Value.value
-  },
-  set(nextValue) {
-    const normalized = normalizeHierarchyValue(nextValue)
-    if (isOnlineSession.value) {
-      selectedHierarchyLevel1Value.value = normalized
-      return
-    }
-    offlineSelectedHierarchyLevel1Value.value = normalized
-  },
-})
+const {
+  hierarchyFields: hierarchicalFields,
+  hierarchyEnabled,
+  level1FieldKey: hierarchyLevel1FieldKey,
+  level1Options: hierarchyLevel1Options,
+  selectedLevel1: selectedHierarchyLevel1,
+  hasSelectedLevel1: hasSelectedHierarchyLevel1,
+  expandedLevel2Values: expandedHierarchyLevel2Values,
+} = hierarchy
 
 // Search scope in the hierarchy view (local inside a category, else the whole collection) and the
 // items reachable by prev/next and the suspend auto-advance: the hits the list shows.
@@ -301,43 +274,6 @@ const searchPanelLabels = computed(() => ({
   running: t('searchRunningLabel', 'Searching ...'),
   droppedFields: t('searchDroppedFieldsLabel', 'Not searched on the server:'),
 }))
-
-function initializeExpandedHierarchyLevel2(nextSelectedLevel1 = selectedHierarchyLevel1.value) {
-  if (!hierarchyEnabled.value) {
-    expandedHierarchyLevel2Values.value = []
-    return
-  }
-
-  if (!hasSelectedHierarchyLevel1.value) {
-    expandedHierarchyLevel2Values.value = []
-    return
-  }
-
-  const normalizedSelectedLevel1 = normalizeHierarchyValue(nextSelectedLevel1)
-  if (!normalizedSelectedLevel1 && normalizedSelectedLevel1 !== '') {
-    expandedHierarchyLevel2Values.value = []
-    return
-  }
-
-  if (normalizedSelectedLevel1 === '' && selectedHierarchyLevel1.value === '' && !hasData.value) {
-    expandedHierarchyLevel2Values.value = []
-    return
-  }
-
-  const level2Options = buildHierarchyLevel2Options(
-    rawItems.value,
-    hierarchyLevel1FieldKey.value,
-    hierarchyLevel2FieldKey.value,
-    normalizedSelectedLevel1,
-  )
-
-  if (!level2Options.length) {
-    expandedHierarchyLevel2Values.value = []
-    return
-  }
-
-  expandedHierarchyLevel2Values.value = [level2Options[0].value]
-}
 
 const showSampleDataButton = computed(() => !hasData.value)
 const showStartFromScratchButton = computed(() => dataMode.value === 'json' && !hasData.value)
@@ -455,21 +391,6 @@ function onCreateItem() {
   selectItem(nextUid)
 }
 
-function onToggleHierarchyLevel2(value) {
-  const normalized = normalizeHierarchyValue(value)
-  const nextSet = new Set(expandedHierarchyLevel2Values.value.map((entry) => normalizeHierarchyValue(entry)))
-  if (nextSet.has(normalized)) {
-    nextSet.delete(normalized)
-  } else {
-    nextSet.add(normalized)
-  }
-  expandedHierarchyLevel2Values.value = Array.from(nextSet)
-}
-
-function onCollapseAllHierarchyLevel2() {
-  expandedHierarchyLevel2Values.value = []
-}
-
 // Replaces the loaded online items with what `loadItems(settings)` returns (a level-1 group, the
 // hits of a search, or nothing). Resolves to that result; `ok` is false when nothing was loaded.
 async function replaceOnlineItems(loadItems) {
@@ -519,28 +440,10 @@ async function runOnlineSearch(query) {
 async function returnToCategories() {
   if (hasSelectedHierarchyLevel1.value) {
     const isLoaded = await loadOnlineHierarchyLevel1(selectedHierarchyLevel1.value)
-    if (isLoaded) initializeExpandedHierarchyLevel2()
+    if (isLoaded) hierarchy.expandInitial()
     return { ok: isLoaded }
   }
   return replaceOnlineItems(async () => ({ ok: true, items: [], itemsPath: activeItemsPath.value }))
-}
-
-async function onSelectHierarchyLevel1(value) {
-  if (!hierarchyEnabled.value) return
-
-  const normalizedLevel1Value = normalizeHierarchyValue(value)
-
-  if (isOnlineSession.value) {
-    const isLoaded = await loadOnlineHierarchyLevel1(normalizedLevel1Value)
-    if (!isLoaded) return
-  } else {
-    clearSelection()
-  }
-
-  collectionSearch.clearSearchResults()
-  hasSelectedHierarchyLevel1.value = true
-  selectedHierarchyLevel1.value = normalizedLevel1Value
-  initializeExpandedHierarchyLevel2(normalizedLevel1Value)
 }
 
 const { saveOnlineChanges: onSaveOnlineChanges, saveOnlineItemChanges } = useOnlineSave({
@@ -759,7 +662,7 @@ const {
   dataSourceViewerSettings,
   setDataSourceViewerSettings,
   // Called before the new data's config is applied, so the hierarchy watchers see the reset first.
-  onDataSourceOpened: () => resetHierarchySelection(),
+  onDataSourceOpened: () => hierarchy.resetSelection(),
 })
 
 function onReset() {
@@ -873,92 +776,6 @@ watch(
   },
 )
 
-watch(
-  [
-    () => isOnlineSession.value,
-    () => hierarchyLevel1Options.value.map((entry) => `${entry.value}:${entry.count}`).join('|'),
-  ],
-  ([nextIsOnlineSession]) => {
-    if (!hierarchyEnabled.value) {
-      hasSelectedHierarchyLevel1.value = false
-      selectedHierarchyLevel1.value = ''
-      expandedHierarchyLevel2Values.value = []
-      return
-    }
-
-    if (nextIsOnlineSession) {
-      return
-    }
-
-    const options = hierarchyLevel1Options.value
-    if (!options.length) {
-      hasSelectedHierarchyLevel1.value = false
-      selectedHierarchyLevel1.value = ''
-      expandedHierarchyLevel2Values.value = []
-      return
-    }
-
-    if (!hasSelectedHierarchyLevel1.value) {
-      expandedHierarchyLevel2Values.value = []
-      return
-    }
-
-    const hasCurrentSelection = options.some((entry) => entry.value === selectedHierarchyLevel1.value)
-    if (hasCurrentSelection) return
-
-    hasSelectedHierarchyLevel1.value = false
-    selectedHierarchyLevel1.value = ''
-    expandedHierarchyLevel2Values.value = []
-  },
-)
-
-watch(
-  [
-    () => selectedHierarchyLevel1.value,
-    () => rawItems.value.length,
-    () => hierarchyLevel2FieldKey.value,
-    () => hierarchyLevel1FieldKey.value,
-  ],
-  () => {
-    if (!hierarchyEnabled.value) return
-    if (!hasSelectedHierarchyLevel1.value) {
-      expandedHierarchyLevel2Values.value = []
-      return
-    }
-    if (!selectedHierarchyLevel1.value && selectedHierarchyLevel1.value !== '') return
-
-    const availableLevel2Values = buildHierarchyLevel2Options(
-      rawItems.value,
-      hierarchyLevel1FieldKey.value,
-      hierarchyLevel2FieldKey.value,
-      selectedHierarchyLevel1.value,
-    ).map((entry) => entry.value)
-
-    if (!availableLevel2Values.length) {
-      expandedHierarchyLevel2Values.value = []
-      return
-    }
-
-    const currentExpanded = expandedHierarchyLevel2Values.value
-      .map((entry) => normalizeHierarchyValue(entry))
-      .filter((entry) => availableLevel2Values.includes(entry))
-
-    if (!currentExpanded.length) {
-      expandedHierarchyLevel2Values.value = [availableLevel2Values[0]]
-      return
-    }
-
-    expandedHierarchyLevel2Values.value = currentExpanded
-  },
-)
-
-function resetHierarchySelection() {
-  hasSelectedHierarchyLevel1.value = false
-  selectedHierarchyLevel1.value = ''
-  expandedHierarchyLevel2Values.value = []
-  collectionSearch.clearSearchResults()
-}
-
 function closeOnlineDataSource() {
   derivation.clearRules()
   secondaryItems.clear()
@@ -967,7 +784,7 @@ function closeOnlineDataSource() {
   clearOnlineSettings()
   clearOnlineItems()
   clearOnlineUpdates()
-  resetHierarchySelection()
+  hierarchy.resetSelection()
 }
 
 // A stale load may already have written the online stores; once the session is closed, clear them again.
@@ -993,7 +810,7 @@ async function loadOnlineDataSource({ configOnly, isCurrent }) {
   clearOnlineUpdates()
   initializeReplacements(result.replacements)
   derivation.loadRules(result.mappings)
-  resetHierarchySelection()
+  hierarchy.resetSelection()
 
   const applyResult = applyImportedConfigPayload(result.settings)
   if (!applyResult.ok) {
@@ -1014,7 +831,7 @@ async function loadOnlineDataSource({ configOnly, isCurrent }) {
   initializeFromJsonArray(itemsResult.items, `online:${itemsResult.itemsPath}`)
   applyUserConfigToRawItems(rawItems.value)
   clearOnlineUpdates()
-  resetHierarchySelection()
+  hierarchy.resetSelection()
 }
 
 // An expired session keeps `hasOnlineSession`, so logging in again as the same user keeps the
@@ -1102,9 +919,9 @@ watch(
             :hierarchy-collapse-all-label="t('hierarchyCollapseAllLabel', 'Alle Unterkategorien einklappen')"
             @clear-selection="clearSelection" @select-item="selectItem"
             @update:search-query="searchQuery = $event" @list-image-failed="listImageFailed"
-            @toggle-suspend-editing="onSuspendEditingToggle" @hierarchy-select-level1="onSelectHierarchyLevel1"
+            @toggle-suspend-editing="onSuspendEditingToggle" @hierarchy-select-level1="hierarchy.selectLevel1"
             @leave-search-results="collectionSearch.leaveSearchResults"
-            @hierarchy-toggle-level2="onToggleHierarchyLevel2" @hierarchy-collapse-all="onCollapseAllHierarchyLevel2" />
+            @hierarchy-toggle-level2="hierarchy.toggleLevel2" @hierarchy-collapse-all="hierarchy.collapseAllLevel2" />
 
           <ItemSidebar v-if="selectedRawItem" :selected-raw-item="selectedRawItem"
             :selected-view-item="selectedViewItem" :navigable-count="navigableViewItems.length"

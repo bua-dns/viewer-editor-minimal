@@ -2,10 +2,14 @@
 
 ## 2026-11 - App.vue split into tested parts
 
+- Hierarchy: after `Alle Unterkategorien einklappen`, creating or editing an item no longer opens a group
+  again. When a level-2 value is edited so that a group disappears, the group is also dropped from the
+  open ones, even if the number of items stays the same.
 - Tabs: moving through the tabs with the arrow keys, Home or End now also moves the keyboard focus to the
   newly selected tab.
 - Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`) and a
   click on an online hierarchy box.
+- Internal: the hierarchy view (both modes) lives in `useHierarchyNavigation` (with tests).
 - Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
 - Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).
 - Internal: the props both list panels share are passed as one object (`listPanelSharedProps`).

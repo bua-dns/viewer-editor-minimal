@@ -267,6 +267,8 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
   Fehler, Speichern
 - `useSecondaryItems.js` - verknüpfte Items je sekundärer Collection laden, bearbeiten, speichern, lösen,
   löschen; Konfiguration der Collection anwenden bzw. neu laden (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
+- `useHierarchyNavigation.js` - Hierarchie-Ansicht in beiden Modi: Felder, Level-1-Boxen, gewählte Box,
+  aufgeklappte Level-2-Gruppen (siehe [12.5](#125-hierarchie-und-level-1-buckets))
 - `useStickyHeaderMetrics.js` - Sticky-Header-Stack: Höhen von Topbar, Tab-Reihe und Edit-Kopfzeile als
   CSS-Variablen, Einklappen der Topbar beim Scrollen (siehe [Kapitel 14](#14-ui-architektur-appvue))
 
@@ -1168,7 +1170,7 @@ Wikidata-Feld nicht als populierbare Relation/Komponente existiert.
 
 - **Hierarchie-Erkennung** (`resolveHierarchyFieldsFromSettings` in `src/domain/hierarchyConfig.js`) ist
   bewusst tolerant und gilt gleich für Strapi-Settings (online), die `config` einer importierten Datei
-  und `App.vue`, damit dieselbe Form in beiden Modi dieselbe Hierarchie ergibt:
+  und `useHierarchyNavigation`, damit dieselbe Form in beiden Modi dieselbe Hierarchie ergibt:
   1. die erste Liste mit mindestens zwei Einträgen aus `hierarchyFields`, `hierarchy_fields`,
      `hierarchicalFields`, `hierarchy.fields`, `config.hierarchyFields`, `config.hierarchy_fields`
      (Array oder kommaseparierter String; eine leere Liste verdeckt keinen späteren Schlüssel);
@@ -1212,16 +1214,26 @@ Da alle Items im Speicher liegen, gibt es keine Nachlade-Requests; die reinen Fu
   Item den Wert trägt), danach alphabetisch die Werte aus den Daten, die in der Liste fehlen - damit
   bleibt kein Item unerreichbar -, der `isUnassigned`-Bucket zuletzt.
 - Vor/Zurück in der Sidebar und das automatische Weiterschalten beim Aussetzen bleiben innerhalb der
-  gewählten Level-1-Kategorie (`navigableViewItems` in `App.vue`). Online ist das ohne Wirkung, weil dort
+  gewählten Level-1-Kategorie (`navigableViewItems` in `useCollectionSearch`). Online ist das ohne Wirkung, weil dort
   nur der geladene Bucket im Speicher liegt.
 
-**Wann die Auswahl zurückgesetzt wird.** `resetHierarchySelection()` läuft nur, wo eine neue Datenquelle
+**Zustand und Ablauf** liegen in `src/composables/useHierarchyNavigation.js` (beide Modi): Hierarchie-Felder,
+Level-1-Boxen, gewählte Box, aufgeklappte Level-2-Gruppen; `selectLevel1` lädt online den Bucket über den
+injizierten `loadBucket` und ändert bei Fehlschlag oder Abbruch nichts.
+
+**Wann die Auswahl zurückgesetzt wird.** `resetSelection()` läuft, wo eine neue Datenquelle
 beginnt: offline über `onDataSourceOpened` aus `useDataImportExport` (Datei-Import, Beispieldaten,
 Start-from-Scratch; nur nach erfolgreichem Parsen und vor dem Anwenden der neuen Config), online in
-`loadOnlineDataSource` und `closeOnlineDataSource`. Der Download (auch unter neuem Dateinamen) und
-`Reset` lassen die Auswahl stehen; fehlt die Kategorie danach, verwirft sie der Watcher auf die
-Level-1-Optionen. Online ersetzen Gruppenklick und Suchtreffer die Items ebenfalls, ohne die Auswahl
-anzutasten.
+`loadOnlineDataSource` und `closeOnlineDataSource`. Außerdem, wenn die Hierarchie abgeschaltet wird
+(beide Modi) und offline, wenn die gewählte Box nicht mehr unter den Boxen ist (`isOfflineSelectionValid`,
+z. B. nach `Reset` oder einer Bearbeitung des Level-1-Feldes; die leere Box `Ohne Zuordnung` ist gültig).
+Der Download (auch unter neuem Dateinamen) lässt die Auswahl stehen. Online ersetzen Gruppenklick und
+Suchtreffer die Items ebenfalls, ohne die Auswahl anzutasten.
+
+**Aufgeklappte Level-2-Gruppen.** Die erste Gruppe öffnet sich nur beim Öffnen einer Box (`selectLevel1`)
+und bei `Zurück zu den Kategorien` (`expandInitial`). Ändern sich danach die Gruppen der Box (Bearbeitung
+eines Level-2-Wertes, neues oder entferntes Item), werden nur verschwundene Gruppen aus den aufgeklappten
+entfernt; neue Gruppen bleiben zu, und nach `Alle Unterkategorien einklappen` öffnet sich nichts von selbst.
 
 ### 12.6 Item-Normalisierung und Wikidata-Mapping
 
@@ -1686,6 +1698,9 @@ Interne Aufteilung:
 - `ItemSidebar.vue` rendert den Editierbereich; Props und Events kommen aus `App.vue`, Texte,
   `dataInspectionMode` und der Online-Save-Status aus den Stores. `isExtendedEditMode`, Lightbox und
   `Escape` bleiben in `App.vue`, weil Grid-Klasse und Liste davon abhängen.
+- Reihenfolge der Composables: `useHierarchyNavigation` vor `useCollectionSearch`, das ihren Zustand liest;
+  Rückrufe in später erzeugte Composables (`clearSelection`, `clearSearchResults`) sind spät gebundene
+  Pfeilfunktionen.
 - `useSelectionNavigation.js` kapselt `selectedFilteredIndex`, `canGoPrevious`, `canGoNext` sowie
   Vor/Zurück und Auswahl aufheben - jeweils gegen die **aktuelle** gefilterte Reihenfolge.
 - `useDataImportExport.js` kapselt Dateityp-Checks, Importpfade, Beispieldaten, Start-from-Scratch,
