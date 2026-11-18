@@ -1647,7 +1647,8 @@ Aufbau der Seite:
   ausgerichtet, dass sie bei ausreichend Platz in einem horizontalen Fluss stehen.
 - **Tab-Leiste** (sticky) mit fünf Bereichen: `Editieren`, `Konfiguration`, `Ersetzungen`,
   `Einstellungen`, `Info`. Interner Tab-Key des Settings-Tabs ist weiterhin `database-connection`.
-  Tastatursteuerung: Left/Right (zyklisch), Home/End, Enter/Space.
+  Tastatursteuerung: Left/Right (zyklisch), Home/End, Enter/Space; mit den Pfeil-, Home- und End-Tasten
+  wandert der Fokus auf den neu gewählten Tab.
 - **Edit-Tab:** sticky Header-Stack mit Listenkopf (`Digitalisate` + Suche); bei konfigurierter
   Hierarchie (online aus den Strapi-Settings, offline aus der angewendeten User-Config) zuerst die
   Level-1-Boxen, danach einklappbare Level-2-Gruppen mit eigener Item-Liste.

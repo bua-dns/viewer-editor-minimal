@@ -1,4 +1,5 @@
 <script setup>
+import { nextTick } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 
 const props = defineProps({
@@ -16,6 +17,12 @@ function selectTab(key) {
   emit('update:modelValue', key)
 }
 
+// WAI-ARIA tabs pattern: with the keyboard, focus follows the selection.
+function selectAndFocusTab(key) {
+  selectTab(key)
+  nextTick(() => document.getElementById(`tab-${key}`)?.focus())
+}
+
 function onTabKeydown(event, key) {
   const keys = props.tabs.map((tab) => tab.key)
   const currentIndex = keys.indexOf(key)
@@ -23,25 +30,25 @@ function onTabKeydown(event, key) {
 
   if (event.key === 'ArrowRight') {
     event.preventDefault()
-    selectTab(keys[(currentIndex + 1) % keys.length])
+    selectAndFocusTab(keys[(currentIndex + 1) % keys.length])
     return
   }
 
   if (event.key === 'ArrowLeft') {
     event.preventDefault()
-    selectTab(keys[(currentIndex - 1 + keys.length) % keys.length])
+    selectAndFocusTab(keys[(currentIndex - 1 + keys.length) % keys.length])
     return
   }
 
   if (event.key === 'Home') {
     event.preventDefault()
-    selectTab(keys[0])
+    selectAndFocusTab(keys[0])
     return
   }
 
   if (event.key === 'End') {
     event.preventDefault()
-    selectTab(keys[keys.length - 1])
+    selectAndFocusTab(keys[keys.length - 1])
     return
   }
 

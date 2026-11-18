@@ -57,6 +57,16 @@ describe('AppTabs', () => {
     wrapper.unmount()
   })
 
+  test('arrow keys move the focus to the newly selected tab', async () => {
+    const wrapper = mountTabs('edit')
+    wrapper.find('#tab-edit').element.focus()
+    await wrapper.find('#tab-edit').trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.setProps({ modelValue: lastEmitted(wrapper) })
+
+    expect(document.activeElement?.id).toBe('tab-configuration')
+    wrapper.unmount()
+  })
+
   test('other keys select nothing', async () => {
     const wrapper = mountTabs('edit')
     await wrapper.find('#tab-edit').trigger('keydown', { key: 'a' })
