@@ -4,7 +4,8 @@
 
 - Tabs: moving through the tabs with the arrow keys, Home or End now also moves the keyboard focus to the
   newly selected tab.
-- Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`).
+- Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`) and a
+  click on an online hierarchy box.
 - Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
 - Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).
 - Internal: the props both list panels share are passed as one object (`listPanelSharedProps`).

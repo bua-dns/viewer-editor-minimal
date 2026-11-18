@@ -301,20 +301,25 @@ function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
+// Full URLs of all requests of the current test, for assertions on the query string.
+let requestUrls = []
+
 /** A Strapi stub routed by "METHOD /path" (query ignored); records every request. */
-function stubStrapi() {
+function stubStrapi({ settings = onlineSettings, items = serverItems } = {}) {
   const requests = []
+  requestUrls = []
   const routes = {
     'GET /api/users/me': () => jsonResponse({ id: 7, username: 'editor' }),
-    'GET /api/viewer-setting': () => jsonResponse({ data: { settings: onlineSettings } }),
+    'GET /api/viewer-setting': () => jsonResponse({ data: { settings } }),
     'GET /api/items': () =>
-      jsonResponse({ data: serverItems, meta: { pagination: { page: 1, pageCount: 1, total: serverItems.length } } }),
+      jsonResponse({ data: items, meta: { pagination: { page: 1, pageCount: 1, total: items.length } } }),
     'GET /api/items/doc-pine': () => jsonResponse({ data: serverItems[1] }),
     'PUT /api/items/doc-pine': () => jsonResponse({ data: { ...serverItems[1], title: 'Waldkiefer' } }),
   }
   fetchMock.mockImplementation(async (url, init = {}) => {
     const method = (init.method || 'GET').toUpperCase()
     const { pathname } = new URL(String(url))
+    requestUrls.push(decodeURIComponent(String(url)))
     requests.push({ method, pathname, body: init.body ? JSON.parse(init.body) : null })
     const route = routes[`${method} ${pathname}`]
     if (!route) return jsonResponse({ error: { message: `no stub for ${method} ${pathname}` } }, 404)
@@ -397,6 +402,39 @@ describe('App.vue online', () => {
     const unload = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(unload)
     expect(unload.defaultPrevented).toBe(true)
+  })
+})
+
+describe('App.vue online hierarchy', () => {
+  const hierarchySettings = {
+    ...onlineSettings,
+    hierarchyFields: ['region', 'site'],
+    firstLevelStaticList: ['Brandenburg', 'Sachsen'],
+    fields: { ...onlineSettings.fields, region: { type: 'normal' }, site: { type: 'normal' } },
+  }
+  const brandenburgItems = [
+    { id: 1, documentId: 'doc-oak', title: 'Eiche', region: 'Brandenburg', site: 'Lebus' },
+    { id: 2, documentId: 'doc-pine', title: 'Kiefer', region: 'Brandenburg', site: 'Lebus' },
+    { id: 3, documentId: 'doc-lime', title: 'Linde', region: 'Brandenburg', site: 'Oderberg' },
+  ]
+
+  test('a level-1 box loads its items with an equality filter and opens the first group (scenario 5)', async () => {
+    stubStrapi({ settings: hierarchySettings, items: brandenburgItems })
+    startOnlineSession()
+    await mountApp()
+    await vi.waitFor(async () => {
+      await flushPromises()
+      expect(wrapper.findAll('.hierarchy-level1-box').length).toBe(2)
+    })
+    // With a hierarchy only the boxes load; no item request yet.
+    expect(requestUrls.some((url) => url.includes('/api/items'))).toBe(false)
+
+    await openFirstCategory()
+    await waitForCaptions(['Eiche', 'Kiefer'])
+
+    const itemRequests = requestUrls.filter((url) => url.includes('/api/items'))
+    expect(itemRequests.length).toBeGreaterThan(0)
+    expect(itemRequests.every((url) => url.includes('filters[region][$eq]=Brandenburg'))).toBe(true)
   })
 })
 

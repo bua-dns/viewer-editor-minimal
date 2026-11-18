@@ -1788,6 +1788,7 @@ Formularzustand, nicht über Layout-Klassen:
 | Sidebar | Vor/Zurück ändert den Zähler, volle Breite blendet die Liste aus, Klick auf den Scan öffnet die Lightbox, `Escape` schließt die Sidebar |
 | Info-Tab | lädt nachträglich und rendert den Text |
 | Online-Start | Settings vor Items, Items erscheinen |
+| Online-Hierarchie | Mit Hierarchie laden nur die Boxen; ein Klick lädt die Items der Box mit `filters[<Feld>][$eq]` und öffnet die erste Level-2-Gruppe |
 | Online speichern | genau ein `PUT` mit nur dem geänderten Feld |
 | Abmelden mit Änderungen | fragt; Abbrechen behält Änderung und Sitzung, `beforeunload` warnt weiter |
 
