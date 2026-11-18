@@ -250,6 +250,9 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useDataImportExport.js` - Datei-Import/Export-Flow, Beispieldaten, Start-from-Scratch, Reset
 - `useFieldMapping.js` - Label-/Placeholder-/Hint-/Sortier-Mapping und Binding an die Feld-Registry
 - `useSelectionNavigation.js` - Auswahlindex, Vor/Zurück-Navigation, Auswahl aufheben
+- `useItemEditing.js` - Items bearbeiten: Feldänderungen (online mit Delta-Tracking), neues Item online und
+  offline, Aussetzen mit Weiterschalten, Kandidaten übernehmen; Auswahl-Watcher (Prefills leeren,
+  ausgesetztes Item wieder aufnehmen)
 - `useModalKeyboard.js` - gemeinsames Escape-Handling für Modals
 - `useModalFocus.js` - Fokus in Modals: erstes Element fokussieren, Tab im Dialog halten, Fokus zurückgeben
 - `useReplacementsApply.js` - Orchestrierung eines Ersetzungslaufs (lokal bzw. über die ganze Collection)
@@ -481,7 +484,7 @@ Der Dateiname ist fest: `viewer-editor-app-config.v1.json` (`BASIC_CONFIG_FILE` 
   nur für die Sitzung. Endet eine Überschreibung der Sprache, gilt wieder die Sprache der
   Grundkonfiguration; ohne Sprach-Überschreibung bleibt die Wahl des Nutzers stehen.
 - Gesetzt werden sie beim JSON-Import mit gültiger `config` (`useDataImportExport`) und nach dem Laden der
-  Online-Settings (`App.vue`); geleert bei jedem anderen Import und beim Schließen der Online-Datenquelle.
+  Online-Settings (`useOnlineSession`); geleert bei jedem anderen Import und beim Schließen der Online-Datenquelle.
 - Der Validator prüft die Typen (`language` nicht-leerer String, `languageMode` `single`/`multi`,
   `primaryColor` nicht-leerer String, `dataInspectionMode` Boolean).
 
@@ -492,7 +495,7 @@ verwenden` entfernt sie.
 
 - Offline: der Stand wird `isDirty`, die Werte gehen mit dem nächsten JSON-Download in `config`; ein
   CSV-Datenmodus schaltet auf JSON um.
-- Online: `buildMergedOnlineSettings()` in `App.vue` schreibt sie wie `Konfiguration anwenden` per
+- Online: `buildMergedOnlineSettings()` in `useConfigApply` schreibt sie wie `Konfiguration anwenden` per
   `PUT <configPath>` zurück (siehe [12.7](#127-settings-write-back-konfiguration-anwenden-im-online-modus))
   und ändert damit den Viewer für alle Nutzer dieser Instanz.
 
@@ -504,7 +507,7 @@ verwenden` entfernt sie.
 - `t(key, fallback)` löst gegen die aktive Sprache auf; Fallback-Kette:
   aktive Sprache → `de` → `en` → übergebener Fallback.
 - Online-Settings können ein eigenes Wording mitliefern (`response.data.wording`). Nach erfolgreichem
-  Settings-Load ruft `App.vue` `setOnlineWording(result.wording)` auf; beim Verlassen des Online-Modus
+  Settings-Load ruft `useOnlineSession` `setOnlineWording(result.wording)` auf; beim Verlassen des Online-Modus
   bzw. bei fehlgeschlagenem Load wird `clearOnlineWording()` aufgerufen. Offline gibt es nur das lokale
   Wording.
 - **Merge-Regel** (`mergedWording` in `useAppConfigStore.js`): Basis ist das lokale Wording; Backend-Einträge
@@ -630,7 +633,7 @@ Kategorie nur deren Treffer, in der Trefferansicht alle.
 ## 7 User-Config (Tab `Konfiguration`)
 
 Die User-Config ist modularisiert: `UserConfigPanel.vue` kapselt die GUI, `useUserConfigStore.js` State
-und Aktionen, `App.vue` orchestriert nur (Apply, Datenfluss). Gerendert wird sie im Tab `Konfiguration`,
+und Aktionen, `useConfigApply.js` das Anwenden und Zurückschreiben (`App.vue` verdrahtet nur). Gerendert wird sie im Tab `Konfiguration`,
 dort dauerhaft geöffnet.
 
 **Die Feldkonfiguration hat keinen Default.** Sie kommt immer aus der Datenquelle (`config` der JSON-Datei
@@ -772,7 +775,7 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
   - optional `normalizeUpdatedFieldValue(...)` für die Edit-Normalisierung
 - Unbekannte konfigurierte Typen fallen auf einen aus dem Wert abgeleiteten Editor-Typ zurück.
 - `useFieldMapping.js` liefert Label-/Sortier-Mapping und delegiert das Feld-Rendering an die Registry;
-  `App.vue` reicht nur die Feld-Update-Events an `useViewerData` weiter.
+  `useItemEditing` reicht die Feld-Update-Events an `useViewerData` weiter und zeichnet online die Deltas auf.
 
 ### 8.2 Sidebar-Feldeditor
 
@@ -832,7 +835,7 @@ Die Data-Transfer-Funktion ist modularisiert:
   Start-from-Scratch, Download und Reset.
 - Parsing liegt in `useViewerData` (JSON, CSV-Mapping) und `src/domain/csvFormat.js` (CSV lesen/schreiben),
   die Serialisierung der Konfiguration im User-Config-Store.
-- `App.vue` orchestriert die Integrationspunkte und bindet die Handler in die UI ein.
+- `App.vue` verdrahtet die Handler mit der UI.
 
 ### 9.1 Datenmodus im Header
 
@@ -923,7 +926,8 @@ nicht-JSON-Typen (`Date`, `Map`, Funktionen).
 - Der Download-Button ist aktiv, wenn Daten **oder** `replacements` vom Snapshot abweichen.
 - **Reset** fragt per `confirm(...)` nach, stellt danach `rawItems`, `suspendedItemIndices` und
   `replacements` aus dem Import-Snapshot wieder her und meldet zurück, ob er tatsächlich ausgeführt
-  wurde. Nur dann räumt `App.vue` ausstehende Online-Updates und Entwürfe ab.
+  wurde. Nur dann räumt `App.vue` ausstehende Online-Updates und Entwürfe ab
+  (`discardPendingChanges({ reason: 'reset' })`, ohne zweite Rückfrage).
 
 ---
 
@@ -1661,7 +1665,7 @@ Deployments ohne `primaryCollection` lesbar.
   neuer Eingabe oder Unmount werden laufende Requests abgebrochen. Abgebrochene Requests erzeugen weder
   Fehleranzeige noch Error-Logging.
 - **Auswahl gehört zum Item:** Nach dem Auswählen laufen noch Label- und Statement-Requests, erst dann
-  wird die Entity geschrieben. `ItemFieldEditor` ist in `App.vue` per `:key` an das selektierte Item
+  wird die Entity geschrieben. `ItemFieldEditor` ist in `ItemSidebar.vue` per `:key` an das selektierte Item
   gebunden; wechselt der Nutzer vorher das Item, wird der Editor ausgehängt und die laufende Auswahl
   abgebrochen (`abortPendingSelection`) - sie landet also nie im nächsten Item.
 - **Fehlende Daten:** Schlägt ein Statement- oder Label-Request fehl (auch Timeout), wird die Entity
