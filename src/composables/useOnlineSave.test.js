@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const state = {
@@ -11,6 +11,7 @@ const state = {
   hasPendingOnlineChanges: ref(false),
   saveOnlineUpdates: vi.fn(),
   persistOnlineReplacements: vi.fn(),
+  settingsForItemsPath: () => ({}),
   markReplacementsAsSaved: vi.fn(),
 }
 
@@ -22,7 +23,10 @@ vi.mock('../stores/useConnectionProfileStore', () => ({
   useConnectionProfileStore: () => ({ connectionProfile: state.connectionProfile }),
 }))
 vi.mock('../stores/useOnlineSettingsStore', () => ({
-  useOnlineSettingsStore: () => ({ persistOnlineReplacements: state.persistOnlineReplacements }),
+  useOnlineSettingsStore: () => ({
+    persistOnlineReplacements: state.persistOnlineReplacements,
+    settingsForItemsPath: state.settingsForItemsPath,
+  }),
 }))
 vi.mock('../stores/useOnlineUpdatesStore', () => ({
   useOnlineUpdatesStore: () => ({ hasPendingUpdates: state.hasPendingUpdates, saveOnlineUpdates: state.saveOnlineUpdates }),
@@ -35,7 +39,12 @@ vi.mock('../stores/useReplacementsStore', () => ({
   }),
 }))
 vi.mock('./usePendingOnlineChangesGuard', () => ({
-  usePendingOnlineChangesGuard: () => ({ hasPendingOnlineChanges: state.hasPendingOnlineChanges }),
+  usePendingOnlineChangesGuard: () => ({
+    hasPendingOnlineChanges: state.hasPendingOnlineChanges,
+    canWriteOnline: computed(
+      () => state.appMode.value === 'online' && state.isAuthenticated.value && Boolean(state.connectionProfile.value),
+    ),
+  }),
 }))
 
 const { useOnlineSave } = await import('./useOnlineSave')
@@ -84,8 +93,15 @@ describe('useOnlineSave', () => {
     const { saveOnlineChanges, viewerData } = setup()
 
     await expect(saveOnlineChanges()).resolves.toBe(true)
-    expect(state.saveOnlineUpdates).toHaveBeenCalledWith({ profile: state.connectionProfile.value, token: 't' })
-    expect(state.persistOnlineReplacements).toHaveBeenCalledWith({ allFields: { a: 'b' } })
+    expect(state.saveOnlineUpdates).toHaveBeenCalledWith({
+      profile: state.connectionProfile.value,
+      token: 't',
+      settingsForItemsPath: state.settingsForItemsPath,
+    })
+    expect(state.persistOnlineReplacements).toHaveBeenCalledWith(
+      { allFields: { a: 'b' } },
+      { profile: state.connectionProfile.value, token: 't' },
+    )
     expect(state.markReplacementsAsSaved).toHaveBeenCalled()
     expect(viewerData.markAsSaved).toHaveBeenCalledWith('online:/api/index-cards')
   })

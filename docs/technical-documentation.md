@@ -205,11 +205,17 @@ Entscheidungen und Fallstricke:
 
 ### Komponenten (`src/components/`)
 
+- `AppTabs.vue` - Tab-Leiste über eine Tab-Liste aus `App.vue` (`v-model` = aktiver Tab) inkl.
+  Tastatursteuerung
+- `LanguageSwitch.vue` - Sprachumschalter DE/EN neben den Tabs (liest `showLanguageSwitch` selbst)
 - `ListPanel.vue` - Karten-/Listenpanel inkl. trennbarem Kopf-/Body-Rendering, Hierarchie-UI
   (Level-1-Boxen, einklappbare Level-2-Gruppen), Suchfeld mit Bereichsschalter und Trefferansicht
   der bestandsweiten Suche, Create-Button
 - `ListItems.vue` - eine Liste von View-Items als Scan-Karten oder Zeilen (Suspend-Checkbox, Edit-Icon,
   optional der Ort eines Treffers); genutzt für flache Liste, Level-2-Gruppen und Suchtreffer
+- `ItemSidebar.vue` - Editierbereich des gewählten Items (die `<aside>`): Vor/Zurück, volle Breite,
+  `Item speichern`, `Item ableiten`, Aussetzen-Checkbox, Scan und Feldeditoren; hält nur eigenen UI-State
+  (Bildfehler des Scans, Speichern läuft)
 - `ItemFieldEditor.vue` - Sidebar-Feldeditor; rendert Felder über die Registry und optional die
   Raw-Data-Dev-Preview
 - `UserConfigPanel.vue` - User-Config-GUI (Feldliste, globale Optionen, Anwenden)
@@ -226,6 +232,8 @@ Entscheidungen und Fallstricke:
 - `ReplacementsUnit.vue` - Inline-Eingabe für neue Ersetzungen (Sidebar und Tab)
 - `LightboxModal.vue` - Modal für die Scan-Vollansicht inkl. Fullscreen
 - `StartFromScratchModal.vue` - Modal für den "Neu beginnen"-Flow
+- `ConfirmDiscardModal.vue` - Rückfrage vor dem Verwerfen ungespeicherter Online-Änderungen; zeigt die
+  offene Frage aus `usePendingOnlineChangesGuard`
 - `DeriveItemDialog.vue` - Bestätigungsdialog für `Item ableiten`: Vorschau der Werte, Hinweis aufs
   Vorab-Speichern, Ergebnis bzw. Fehler (siehe [12.12](#1212-items-ableiten))
 - `DerivationRuleEditor.vue` - Editor der Ableitungsregel im Tab `Konfiguration` (unter der Feldkonfiguration)
@@ -242,10 +250,14 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useDataImportExport.js` - Datei-Import/Export-Flow, Beispieldaten, Start-from-Scratch, Reset
 - `useFieldMapping.js` - Label-/Placeholder-/Hint-/Sortier-Mapping und Binding an die Feld-Registry
 - `useSelectionNavigation.js` - Auswahlindex, Vor/Zurück-Navigation, Auswahl aufheben
+- `useItemEditing.js` - Items bearbeiten: Feldänderungen (online mit Delta-Tracking), neues Item online und
+  offline, Aussetzen mit Weiterschalten, Kandidaten übernehmen; Auswahl-Watcher (Prefills leeren,
+  ausgesetztes Item wieder aufnehmen)
 - `useModalKeyboard.js` - gemeinsames Escape-Handling für Modals
 - `useModalFocus.js` - Fokus in Modals: erstes Element fokussieren, Tab im Dialog halten, Fokus zurückgeben
 - `useReplacementsApply.js` - Orchestrierung eines Ersetzungslaufs (lokal bzw. über die ganze Collection)
-- `usePendingOnlineChangesGuard.js` - Online-Sitzung, ungespeicherte Online-Änderungen und die Rückfrage vor dem Verwerfen
+- `usePendingOnlineChangesGuard.js` - Online-Sitzung, ungespeicherte Online-Änderungen, die Rückfrage vor dem
+  Verwerfen und `canWriteOnline` (online, angemeldet, Profil vorhanden: Voraussetzung jedes Schreibens nach Strapi)
 - `useCollectionSearch.js` - Suchbereich in der Hierarchie (Kategorie oder gesamter Bestand), Zustand der
   Trefferansicht, navigierbare Items (siehe [6.5](#65-bestandsweite-suche-in-der-hierarchie))
 - `useRemoteFieldModel.js` - lädt das Felder-Datenmodell der Online-Collection, sobald der Tab
@@ -261,6 +273,16 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
   Fehler, Speichern
 - `useSecondaryItems.js` - verknüpfte Items je sekundärer Collection laden, bearbeiten, speichern, lösen,
   löschen; Konfiguration der Collection anwenden bzw. neu laden (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
+- `useHierarchyNavigation.js` - Hierarchie-Ansicht in beiden Modi: Felder, Level-1-Boxen, gewählte Box,
+  aufgeklappte Level-2-Gruppen (siehe [12.5](#125-hierarchie-und-level-1-buckets))
+- `useConfigApply.js` - `Konfiguration anwenden` und die Viewer-Einstellungen in die Datenquelle
+  zurückschreiben (offline in die Daten, online per `PUT` der Settings) und wann die Tabs `Konfiguration` und
+  `Einstellungen` das dürfen (siehe [12.7](#127-settings-write-back-konfiguration-anwenden-im-online-modus))
+- `useOnlineSession.js` - Online-Datenquelle öffnen und schließen (Session-Watcher, Settings, dann Items),
+  geladene Items durch eine Level-1-Gruppe, Suchtreffer oder nichts ersetzen; alle Abhängigkeiten injiziert
+  (siehe [12.3](#123-initialisierungsfluss))
+- `useStickyHeaderMetrics.js` - Sticky-Header-Stack: Höhen von Topbar, Tab-Reihe und Edit-Kopfzeile als
+  CSS-Variablen, Einklappen der Topbar beim Scrollen (siehe [Kapitel 14](#14-ui-architektur-appvue))
 
 ### Domain-Logik (`src/domain/`)
 
@@ -288,6 +310,10 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
   Konfliktvergleich beim Speichern
 
 ### Stores (`src/stores/`)
+
+Die Aktionen der Online-Stores (`useOnline*Store.js`) lesen keinen anderen Store: Verbindung (`profile`,
+`token`) und was sonst aus anderen Stores kommt (z. B. die Collection-IDs der Grundkonfiguration) übergibt
+der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufrufen.
 
 - `useAppConfigStore.js` - Grundkonfiguration (Laden, Normalisieren, Download), Viewer-Einstellungen der
   Datenquelle als Überlagerung, Sprache und Wording-Auflösung inkl. Backend-Merge
@@ -458,7 +484,7 @@ Der Dateiname ist fest: `viewer-editor-app-config.v1.json` (`BASIC_CONFIG_FILE` 
   nur für die Sitzung. Endet eine Überschreibung der Sprache, gilt wieder die Sprache der
   Grundkonfiguration; ohne Sprach-Überschreibung bleibt die Wahl des Nutzers stehen.
 - Gesetzt werden sie beim JSON-Import mit gültiger `config` (`useDataImportExport`) und nach dem Laden der
-  Online-Settings (`App.vue`); geleert bei jedem anderen Import und beim Schließen der Online-Datenquelle.
+  Online-Settings (`useOnlineSession`); geleert bei jedem anderen Import und beim Schließen der Online-Datenquelle.
 - Der Validator prüft die Typen (`language` nicht-leerer String, `languageMode` `single`/`multi`,
   `primaryColor` nicht-leerer String, `dataInspectionMode` Boolean).
 
@@ -469,7 +495,7 @@ verwenden` entfernt sie.
 
 - Offline: der Stand wird `isDirty`, die Werte gehen mit dem nächsten JSON-Download in `config`; ein
   CSV-Datenmodus schaltet auf JSON um.
-- Online: `buildMergedOnlineSettings()` in `App.vue` schreibt sie wie `Konfiguration anwenden` per
+- Online: `buildMergedOnlineSettings()` in `useConfigApply` schreibt sie wie `Konfiguration anwenden` per
   `PUT <configPath>` zurück (siehe [12.7](#127-settings-write-back-konfiguration-anwenden-im-online-modus))
   und ändert damit den Viewer für alle Nutzer dieser Instanz.
 
@@ -481,7 +507,7 @@ verwenden` entfernt sie.
 - `t(key, fallback)` löst gegen die aktive Sprache auf; Fallback-Kette:
   aktive Sprache → `de` → `en` → übergebener Fallback.
 - Online-Settings können ein eigenes Wording mitliefern (`response.data.wording`). Nach erfolgreichem
-  Settings-Load ruft `App.vue` `setOnlineWording(result.wording)` auf; beim Verlassen des Online-Modus
+  Settings-Load ruft `useOnlineSession` `setOnlineWording(result.wording)` auf; beim Verlassen des Online-Modus
   bzw. bei fehlgeschlagenem Load wird `clearOnlineWording()` aufgerufen. Offline gibt es nur das lokale
   Wording.
 - **Merge-Regel** (`mergedWording` in `useAppConfigStore.js`): Basis ist das lokale Wording; Backend-Einträge
@@ -592,7 +618,7 @@ Ort jedes Treffers (`Level-1 / Level-2`, leere Werte als "Ohne Zuordnung") und d
 - **Online** startet die Suche erst mit Enter oder dem Knopf `Suchen` (jede Suche ist ein paginierter
   Server-Durchlauf). `searchOnlineItems` sucht serverseitig (siehe [12.4](#124-query-aufbau)); die Treffer
   ersetzen die geladenen Items über denselben Weg wie ein Kategoriewechsel (`replaceOnlineItems` in
-  `App.vue`): Rückfrage bei ungespeicherten Änderungen, Request-Sequenz, Config-Apply. Die Suchanfrage
+  `useOnlineSession`): Rückfrage bei ungespeicherten Änderungen, Request-Sequenz, Config-Apply. Die Suchanfrage
   bleibt danach als lokaler Filter über den Treffern stehen. Treffer lassen sich bearbeiten und speichern
   wie Items einer Kategorie. Zurück (Knopf, leere Anfrage + Enter, Abschalten des Schalters) lädt die
   gewählte Kategorie neu bzw. leert die Liste ohne Auswahl; ein Klick auf eine Level-1-Box verlässt die
@@ -607,7 +633,7 @@ Kategorie nur deren Treffer, in der Trefferansicht alle.
 ## 7 User-Config (Tab `Konfiguration`)
 
 Die User-Config ist modularisiert: `UserConfigPanel.vue` kapselt die GUI, `useUserConfigStore.js` State
-und Aktionen, `App.vue` orchestriert nur (Apply, Datenfluss). Gerendert wird sie im Tab `Konfiguration`,
+und Aktionen, `useConfigApply.js` das Anwenden und Zurückschreiben (`App.vue` verdrahtet nur). Gerendert wird sie im Tab `Konfiguration`,
 dort dauerhaft geöffnet.
 
 **Die Feldkonfiguration hat keinen Default.** Sie kommt immer aus der Datenquelle (`config` der JSON-Datei
@@ -749,13 +775,13 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
   - optional `normalizeUpdatedFieldValue(...)` für die Edit-Normalisierung
 - Unbekannte konfigurierte Typen fallen auf einen aus dem Wert abgeleiteten Editor-Typ zurück.
 - `useFieldMapping.js` liefert Label-/Sortier-Mapping und delegiert das Feld-Rendering an die Registry;
-  `App.vue` reicht nur die Feld-Update-Events an `useViewerData` weiter.
+  `useItemEditing` reicht die Feld-Update-Events an `useViewerData` weiter und zeichnet online die Deltas auf.
 
 ### 8.2 Sidebar-Feldeditor
 
 - `ItemFieldEditor.vue` kapselt das Rendering der Datenfelder in der Sidebar.
 - `suspendEditing` wird dort **nicht** als Datenfeld gerendert. Die Checkbox liegt im Sidebar-Header
-  (gerendert in `App.vue`, `sidebar-suspend-toggle`, neben dem Close-Button); zusätzlich existiert je
+  (gerendert in `ItemSidebar.vue`, `sidebar-suspend-toggle`, neben dem Close-Button); zusätzlich existiert je
   Item eine Checkbox in der grauen Item-Leiste der Karten-/Listenansicht (`ListItems.vue`).
 - `__onlineMeta` erscheint nie als editierbares Feld.
 - Nur bei `dataInspectionMode = true` rendert `ItemFieldEditor.vue` am Ende der Feldliste eine
@@ -809,7 +835,7 @@ Die Data-Transfer-Funktion ist modularisiert:
   Start-from-Scratch, Download und Reset.
 - Parsing liegt in `useViewerData` (JSON, CSV-Mapping) und `src/domain/csvFormat.js` (CSV lesen/schreiben),
   die Serialisierung der Konfiguration im User-Config-Store.
-- `App.vue` orchestriert die Integrationspunkte und bindet die Handler in die UI ein.
+- `App.vue` verdrahtet die Handler mit der UI.
 
 ### 9.1 Datenmodus im Header
 
@@ -900,7 +926,8 @@ nicht-JSON-Typen (`Date`, `Map`, Funktionen).
 - Der Download-Button ist aktiv, wenn Daten **oder** `replacements` vom Snapshot abweichen.
 - **Reset** fragt per `confirm(...)` nach, stellt danach `rawItems`, `suspendedItemIndices` und
   `replacements` aus dem Import-Snapshot wieder her und meldet zurück, ob er tatsächlich ausgeführt
-  wurde. Nur dann räumt `App.vue` ausstehende Online-Updates und Entwürfe ab.
+  wurde. Nur dann räumt `App.vue` ausstehende Online-Updates und Entwürfe ab
+  (`discardPendingChanges({ reason: 'reset' })`, ohne zweite Rückfrage).
 
 ---
 
@@ -953,6 +980,9 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
     `Änderungen speichern`-Flow per `PUT` schreibt (siehe [12.8](#128-update-flow-bestehende-items)).
   - Im Hierarchie-Modus sind Änderungen an nicht geladenen Items daher erst nach dem Speichern und
     erneutem Laden des jeweiligen Level-1-Buckets sichtbar; die Zusammenfassung nennt beide Zahlen.
+  - Vor einem Bucket-Wechsel muss gespeichert werden: der Wechsel ersetzt die geladenen Items und
+    verwirft dabei alle Pending-Updates, auch die des Laufs für nicht geladene Items. Stehen welche an,
+    fragt die App vorher nach (siehe [12.5](#125-hierarchie-und-level-1-buckets)).
   - `Configuration only` verhindert den Collection-Durchlauf **nicht**: der Schalter steuert das
     Startverhalten, ein ausgelöster Ersetzungslauf greift bewusst auf die Collection zu.
 - Status und Ergebnis des letzten Laufs (`applyStatus`, `lastApplySummary`, `lastApplyError`) liegen im
@@ -1068,11 +1098,19 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
 - **Rückfrage vor dem Verwerfen:** Logout, Wechsel auf `Offline`, der Toggle `Configuration only` und
   ein Verbindungsprofil mit anderer `baseUrl`/anderem `configPath` (Speichern, Import, Löschen) laden
   die Online-Daten neu. Stehen ungespeicherte Item-Änderungen oder geänderte Ersetzungsregeln an, fragt
-  `usePendingOnlineChangesGuard` vorher (`onlineDiscardPendingConfirm`).
+  `usePendingOnlineChangesGuard` vorher: `requestDiscard(reason)` liefert ein
+  `Promise<boolean>` und öffnet dafür `ConfirmDiscardModal.vue` (in `App.vue` einmal eingebunden; Escape
+  und Klick neben den Dialog brechen ab). `reason` ist `mode-switch`, `config-only`, `logout`,
+  `profile-change`, `bucket-switch` oder `search`; die letzten beiden behalten die Ersetzungsregeln und
+  fragen deshalb nur bei ungespeicherten Item-Änderungen. Eine neue Frage bricht eine offene ab.
+  Verworfen werden die Änderungen danach nur über `discardPendingChanges({ reason })` desselben Composables
+  (`bucket-switch`, `search`, `teardown`, `reinit`, `reset`); niemand sonst ruft `clearOnlineUpdates` auf.
+  `Reset` fragt mit seiner eigenen Rückfrage (siehe [Kapitel 10](#10-export-und-reset)).
 
 ### 12.3 Initialisierungsfluss
 
-Ein Watcher in `App.vue` reagiert auf App-Modus, Online-Sitzung (`hasOnlineSession`), Sitzungsnutzer
+Der Watcher in `src/composables/useOnlineSession.js` ist die einzige Stelle, die die Online-Datenquelle
+öffnet oder schließt. Er reagiert auf App-Modus, Online-Sitzung (`hasOnlineSession`), Sitzungsnutzer
 (`sessionUserId`), `Configuration only` sowie `baseUrl`/`configPath` des Profils. Ist der Modus nicht
 `online` oder keine Sitzung offen, werden Online-Wording, Settings, Items und Updates geleert
 (`closeOnlineDataSource`). Andernfalls läuft `loadOnlineDataSource` strikt sequenziell.
@@ -1081,7 +1119,7 @@ Ein Watcher in `App.vue` reagiert auf App-Modus, Online-Sitzung (`hasOnlineSessi
 ([12.5](#125-hierarchie-und-level-1-buckets)) teilen eine Request-Sequenz
 (`src/domain/requestSequence.js`). Nach jedem `await` prüft ein Lauf `isCurrent()`; ist inzwischen
 ein neuerer gestartet (Logout, Moduswechsel, Gruppenklick, …), bricht er ab, ohne zu schreiben. Dieselbe
-Prüfung reicht `App.vue` an die Store-Aktionen weiter (`fetchOnlineSettings({ isCurrent })`,
+Prüfung reicht `useOnlineSession` an die Store-Aktionen weiter (`fetchOnlineSettings({ isCurrent })`,
 `fetchOnlineItems`, `fetchOnlineItemsForHierarchyLevel1`, `searchOnlineItems`): sie schreiben Daten,
 Status und Fehler nur, solange ihr Lauf aktuell ist, und geben sonst `{ ok: false, stale: true }` zurück.
 Ein langsamer älterer Gruppenklick überschreibt so weder die Items noch die markierte Level-1-Box, ein
@@ -1160,7 +1198,7 @@ Wikidata-Feld nicht als populierbare Relation/Komponente existiert.
 
 - **Hierarchie-Erkennung** (`resolveHierarchyFieldsFromSettings` in `src/domain/hierarchyConfig.js`) ist
   bewusst tolerant und gilt gleich für Strapi-Settings (online), die `config` einer importierten Datei
-  und `App.vue`, damit dieselbe Form in beiden Modi dieselbe Hierarchie ergibt:
+  und `useHierarchyNavigation`, damit dieselbe Form in beiden Modi dieselbe Hierarchie ergibt:
   1. die erste Liste mit mindestens zwei Einträgen aus `hierarchyFields`, `hierarchy_fields`,
      `hierarchicalFields`, `hierarchy.fields`, `config.hierarchyFields`, `config.hierarchy_fields`
      (Array oder kommaseparierter String; eine leere Liste verdeckt keinen späteren Schlüssel);
@@ -1187,7 +1225,7 @@ Wikidata-Feld nicht als populierbare Relation/Komponente existiert.
   Collection ungefiltert geladen; clientseitig bleiben in beiden Fällen nur Items ohne Level-1-Wert
   (auch reine Leerzeichen zählen als leer).
 - **Wechsel des Level-1-Buckets** lädt die Items neu und verwirft dabei ausstehende Online-Änderungen
-  (`clearOnlineUpdates`). Gibt es welche, fragt die App vorher nach (`onlineDiscardPendingConfirm`);
+  (`clearOnlineUpdates`). Gibt es welche, fragt die App vorher nach (Dialog, siehe [12.2](#122-login-modal));
   bei Abbruch bleibt der aktuelle Bucket samt Änderungen stehen. Während ein Bucket lädt, sind die
   Level-1-Boxen gesperrt (`hierarchyLoading`); kommt trotzdem ein älteres Ergebnis nach einem neueren an,
   wird es verworfen (Request-Sequenz, siehe [12.3](#123-initialisierungsfluss)).
@@ -1204,16 +1242,26 @@ Da alle Items im Speicher liegen, gibt es keine Nachlade-Requests; die reinen Fu
   Item den Wert trägt), danach alphabetisch die Werte aus den Daten, die in der Liste fehlen - damit
   bleibt kein Item unerreichbar -, der `isUnassigned`-Bucket zuletzt.
 - Vor/Zurück in der Sidebar und das automatische Weiterschalten beim Aussetzen bleiben innerhalb der
-  gewählten Level-1-Kategorie (`navigableViewItems` in `App.vue`). Online ist das ohne Wirkung, weil dort
+  gewählten Level-1-Kategorie (`navigableViewItems` in `useCollectionSearch`). Online ist das ohne Wirkung, weil dort
   nur der geladene Bucket im Speicher liegt.
 
-**Wann die Auswahl zurückgesetzt wird.** `resetHierarchySelection()` läuft nur, wo eine neue Datenquelle
+**Zustand und Ablauf** liegen in `src/composables/useHierarchyNavigation.js` (beide Modi): Hierarchie-Felder,
+Level-1-Boxen, gewählte Box, aufgeklappte Level-2-Gruppen; `selectLevel1` lädt online den Bucket über den
+injizierten `loadBucket` und ändert bei Fehlschlag oder Abbruch nichts.
+
+**Wann die Auswahl zurückgesetzt wird.** `resetSelection()` läuft, wo eine neue Datenquelle
 beginnt: offline über `onDataSourceOpened` aus `useDataImportExport` (Datei-Import, Beispieldaten,
 Start-from-Scratch; nur nach erfolgreichem Parsen und vor dem Anwenden der neuen Config), online in
-`loadOnlineDataSource` und `closeOnlineDataSource`. Der Download (auch unter neuem Dateinamen) und
-`Reset` lassen die Auswahl stehen; fehlt die Kategorie danach, verwirft sie der Watcher auf die
-Level-1-Optionen. Online ersetzen Gruppenklick und Suchtreffer die Items ebenfalls, ohne die Auswahl
-anzutasten.
+`loadOnlineDataSource` und `closeOnlineDataSource`. Außerdem, wenn die Hierarchie abgeschaltet wird
+(beide Modi) und offline, wenn die gewählte Box nicht mehr unter den Boxen ist (`isOfflineSelectionValid`,
+z. B. nach `Reset` oder einer Bearbeitung des Level-1-Feldes; die leere Box `Ohne Zuordnung` ist gültig).
+Der Download (auch unter neuem Dateinamen) lässt die Auswahl stehen. Online ersetzen Gruppenklick und
+Suchtreffer die Items ebenfalls, ohne die Auswahl anzutasten.
+
+**Aufgeklappte Level-2-Gruppen.** Die erste Gruppe öffnet sich nur beim Öffnen einer Box (`selectLevel1`)
+und bei `Zurück zu den Kategorien` (`expandInitial`). Ändern sich danach die Gruppen der Box (Bearbeitung
+eines Level-2-Wertes, neues oder entferntes Item), werden nur verschwundene Gruppen aus den aufgeklappten
+entfernt; neue Gruppen bleiben zu, und nach `Alle Unterkategorien einklappen` öffnet sich nichts von selbst.
 
 ### 12.6 Item-Normalisierung und Wikidata-Mapping
 
@@ -1242,12 +1290,12 @@ anzutasten.
 Wird `Konfiguration anwenden` bei App-Modus `online`, authentifiziertem Nutzer und vorhandenem
 Verbindungsprofil ausgelöst, folgt auf die lokale Anwendung ein **Schreibzugriff auf Strapi**:
 
-1. `buildMergedOnlineSettings()` in `App.vue` baut `{ ...bisherigeOnlineSettings, ...createUserConfigPayload() }`,
+1. `buildMergedOnlineSettings()` in `src/composables/useConfigApply.js` baut `{ ...bisherigeOnlineSettings, ...createUserConfigPayload() }`,
    entfernt daraus die vier Viewer-Einstellungen und fügt die aktuellen Überschreibungen der Datenquelle
    (`dataSourceViewerSettings`) wieder ein. Nicht vom Viewer bearbeitete Schlüssel (`itemsPath`,
    `scanField`, …) bleiben erhalten; Feldkonfiguration und Viewer-Einstellungen werden ersetzt. Derselbe
    Schreibweg dient dem Bereich `Viewer-Einstellungen` im Tab `Einstellungen`.
-2. `useOnlineSettingsStore.persistOnlineSettings(mergedSettings)` ruft
+2. `useOnlineSettingsStore.persistOnlineSettings(mergedSettings, { profile, token })` ruft
    `updateViewerSettingsInStrapi(...)` auf: `PUT <configPath>` mit `{ data: { settings } }`.
 3. Die Antwort muss erneut ein Objekt unter `data.settings` liefern, sonst Fehler. Bei Erfolg werden
    `settings` (und ggf. `wording`) aus der Antwort übernommen und `settingsStatus` auf `ready` gesetzt.
@@ -1617,7 +1665,7 @@ Deployments ohne `primaryCollection` lesbar.
   neuer Eingabe oder Unmount werden laufende Requests abgebrochen. Abgebrochene Requests erzeugen weder
   Fehleranzeige noch Error-Logging.
 - **Auswahl gehört zum Item:** Nach dem Auswählen laufen noch Label- und Statement-Requests, erst dann
-  wird die Entity geschrieben. `ItemFieldEditor` ist in `App.vue` per `:key` an das selektierte Item
+  wird die Entity geschrieben. `ItemFieldEditor` ist in `ItemSidebar.vue` per `:key` an das selektierte Item
   gebunden; wechselt der Nutzer vorher das Item, wird der Editor ausgehängt und die laufende Auswahl
   abgebrochen (`abortPendingSelection`) - sie landet also nie im nächsten Item.
 - **Fehlende Daten:** Schlägt ein Statement- oder Label-Request fehl (auch Timeout), wird die Entity
@@ -1642,7 +1690,8 @@ Aufbau der Seite:
   ausgerichtet, dass sie bei ausreichend Platz in einem horizontalen Fluss stehen.
 - **Tab-Leiste** (sticky) mit fünf Bereichen: `Editieren`, `Konfiguration`, `Ersetzungen`,
   `Einstellungen`, `Info`. Interner Tab-Key des Settings-Tabs ist weiterhin `database-connection`.
-  Tastatursteuerung: Left/Right (zyklisch), Home/End, Enter/Space.
+  Tastatursteuerung: Left/Right (zyklisch), Home/End, Enter/Space; mit den Pfeil-, Home- und End-Tasten
+  wandert der Fokus auf den neu gewählten Tab.
 - **Edit-Tab:** sticky Header-Stack mit Listenkopf (`Digitalisate` + Suche); bei konfigurierter
   Hierarchie (online aus den Strapi-Settings, offline aus der angewendeten User-Config) zuerst die
   Level-1-Boxen, danach einklappbare Level-2-Gruppen mit eigener Item-Liste.
@@ -1657,9 +1706,10 @@ Aufbau der Seite:
 Zusatzfunktionen:
 
 - Lightbox für das `scan`-Bild mit Fullscreen-Umschaltung; Fallback-UI bei Bildladefehlern
-  (Liste, Sidebar, Lightbox). Die Fehlermarken gelten pro Item-UID und werden zurückgesetzt, sobald
-  `datasetRevision` aus `useViewerData` steigt, also bei jedem Ersetzen der Items (Import, Reset,
-  Online-Ladevorgang), nicht beim Speichern.
+  (Liste, Sidebar, Lightbox). Die Fehlermarken der Liste und der Lightbox gelten pro Item-UID und werden
+  zurückgesetzt, sobald `datasetRevision` aus `useViewerData` steigt, also bei jedem Ersetzen der Items
+  (Import, Reset, Online-Ladevorgang), nicht beim Speichern. Die Marke der Sidebar hält `ItemSidebar.vue`
+  selbst und setzt sie zurück, sobald ein anderes Item oder ein anderer Scan angezeigt wird.
 - `beforeunload`-Warnung bei `isDirty`, geänderten Ersetzungsregeln, nicht angewendeten User-Config-Änderungen
   und ungespeicherten Online-Änderungen (`hasPendingOnlineChanges`, auch für nicht geladene Items nach einem
   bestandsweiten Ersetzungslauf).
@@ -1670,19 +1720,50 @@ Zusatzfunktionen:
 
 Interne Aufteilung:
 
-- `useSelectionNavigation.js` kapselt `selectedFilteredIndex`, `canGoPrevious`, `canGoNext` sowie
-  Vor/Zurück und Auswahl aufheben - jeweils gegen die **aktuelle** gefilterte Reihenfolge.
-- `useDataImportExport.js` kapselt Dateityp-Checks, Importpfade, Beispieldaten, Start-from-Scratch,
-  Download und Reset.
-- `App.vue` bleibt Composition-Root und beschränkt sich auf Verdrahtung von Komponenten, Stores,
-  Watchern und Lifecycle-Events.
-- Die Höhen von Topbar, Tab-Reihe und Edit-Header werden per `ResizeObserver` gemessen und als
-  CSS-Variablen (`--ve-header-offset`, `--ve-tabs-row-height`, `--ve-edit-sticky-stack-height`) auf
-  `.app-shell` für die Sticky-Offsets gesetzt. Beobachtet wird explizit die **Border-Box**, weil das
-  Ein-/Ausklappen der Topbar nur das Padding ändert und die Content-Box (Default des
-  `ResizeObserver`) dabei unverändert bleibt.
-- `onMounted` wartet auf keine Anfrage mehr: Grundkonfiguration und Wording sind bereits vor dem Mount
-  geladen (`main.js`), das Verbindungsprofil wird synchron initialisiert.
+**Regel (Composition-Root).** `App.vue` verdrahtet nur: Stores, Composables, Komponenten, die Watcher, die
+keinem Composable gehören, und die Lifecycle-Events. Neue Logik, die zwei oder mehr Stores koordiniert,
+kommt in ein `use*`-Composable mit injizierten Abhängigkeiten und eigenem Test (Muster:
+`useReplacementsApply.js`); ein neuer Markup-Block mit eigenem UI-State wird eine Komponente.
+
+Was wo liegt:
+
+| Verantwortung | Modul |
+| --- | --- |
+| Sticky-Header-Stack (Höhen als CSS-Variablen, Einklappen der Topbar) | `useStickyHeaderMetrics.js` |
+| Tab-Leiste und Tastatursteuerung; Sprachumschalter | `AppTabs.vue`, `LanguageSwitch.vue` |
+| Editierbereich des gewählten Items | `ItemSidebar.vue` |
+| Hierarchie-Ansicht (beide Modi) | `useHierarchyNavigation.js` |
+| Suchbereich, Trefferansicht, navigierbare Items | `useCollectionSearch.js` |
+| Online-Datenquelle öffnen/schließen, Items ersetzen (Gruppe, Suche) | `useOnlineSession.js` |
+| `Konfiguration anwenden` und Viewer-Einstellungen zurückschreiben | `useConfigApply.js` |
+| Feldänderungen, neues Item, Aussetzen, Kandidaten | `useItemEditing.js` |
+| Rückfrage vor dem Verwerfen und das Verwerfen selbst | `usePendingOnlineChangesGuard.js`, `ConfirmDiscardModal.vue` |
+| Speichern online | `useOnlineSave.js` |
+| Auswahl, Vor/Zurück, Auswahl aufheben (gegen die **aktuelle** gefilterte Reihenfolge) | `useSelectionNavigation.js` |
+| Import, Export, Beispieldaten, Start-from-Scratch, Reset | `useDataImportExport.js` |
+
+In `App.vue` bleiben: die Tab-Liste (Key, Wording-Handle, Fallback; die Panels liegen dort), `activeTab`,
+Lightbox, Start-from-Scratch-Modal, `isExtendedEditMode` (Grid-Klasse und Liste hängen daran), die
+gemeinsamen `ListPanel`-Props (`listPanelSharedProps`), die Watcher auf `primaryColor`, `datasetRevision`,
+`selectedRawItem` und `appliedMarkAsEditedBasis`, `beforeunload`/`Escape` und die Startsequenz in
+`onMounted`.
+
+**Reihenfolge ist verbindlich.** Watcher, die im selben Tick auslösen, laufen in Erzeugungsreihenfolge.
+`useHierarchyNavigation` kommt vor `useCollectionSearch`, das ihren Zustand liest; `useItemEditing` und
+`useOnlineSession` werden dort erzeugt, wo früher ihre Watcher standen, sodass der Session-Watcher
+weiterhin zuletzt (vor `appliedMarkAsEditedBasis`) läuft. Rückrufe in später erzeugte Composables
+(`clearSelection`, `clearSearchResults`, `loadBucket`, `runOnlineSearch`, `returnToCategories`) sind spät
+gebundene Pfeilfunktionen; kein Composable importiert ein anderes.
+
+**Sticky-Metriken.** `useStickyHeaderMetrics` misst Topbar, Tab-Reihe und Edit-Header per
+`ResizeObserver` und setzt `--ve-header-offset`, `--ve-tabs-row-height` und
+`--ve-edit-sticky-stack-height` auf `.app-shell`. Beobachtet wird die **Border-Box**, weil das
+Ein-/Ausklappen der Topbar nur das Padding ändert und die Content-Box (Default des `ResizeObserver`) dabei
+unverändert bleibt. `App.vue` ruft `attach()` als Erstes in `onMounted` auf und `detach()` in
+`onBeforeUnmount`.
+
+**Start.** `onMounted` wartet auf keine Anfrage: Grundkonfiguration und Wording sind vor dem Mount geladen
+(`main.js`), das Verbindungsprofil wird synchron initialisiert, und zwar vor dem gespeicherten App-Modus.
 
 ---
 
@@ -1768,12 +1849,24 @@ Formularzustand, nicht über Layout-Klassen:
 | Letztes Item aussetzen | bleibt ausgesetzt |
 | Ausgesetztes Item wählen | wird wieder aufgenommen |
 | `beforeunload` | fragt nur bei ungespeicherten Änderungen |
+| Sidebar | Vor/Zurück ändert den Zähler, volle Breite blendet die Liste aus, Klick auf den Scan öffnet die Lightbox, `Escape` schließt die Sidebar |
+| Ohne Daten konfigurieren | zwei Felder anlegen, anwenden, `Neues Item`, Download enthält Item und `config.fields` |
+| Viewer-Einstellungen offline | machen die Daten „geändert“ und stehen im Download unter `config` |
 | Info-Tab | lädt nachträglich und rendert den Text |
 | Online-Start | Settings vor Items, Items erscheinen |
+| Online-Hierarchie | Mit Hierarchie laden nur die Boxen; ein Klick lädt die Items der Box mit `filters[<Feld>][$eq]` und öffnet die erste Level-2-Gruppe |
+| `Configuration only` | lädt Settings, keine Items; Abschalten lädt die Items |
+| Wechsel auf Offline | fragt im Dialog; danach ist das Backend-Wording weg, erneutes Online lädt den Serverstand ohne offene Änderungen |
+| Viewer-Einstellungen online | genau ein `PUT` auf den Settings-Datensatz, `itemsPath` bleibt erhalten |
 | Online speichern | genau ein `PUT` mit nur dem geänderten Feld |
-| Abmelden mit Änderungen | fragt; Abbrechen behält Änderung und Sitzung, `beforeunload` warnt weiter |
+| Abmelden mit Änderungen | fragt im Dialog; Abbrechen behält Änderung und Sitzung, `beforeunload` warnt weiter |
 
-**Nicht getestet:** einzelne Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
+**Composables und Komponenten aus `App.vue`.** Jedes herausgelöste Composable hat einen eigenen Test in
+`node` mit injizierten Abhängigkeiten (`useHierarchyNavigation`, `useOnlineSession`, `useConfigApply`,
+`useItemEditing`; `useStickyHeaderMetrics` in `jsdom`); `AppTabs`, `ItemSidebar` und `ConfirmDiscardModal`
+(über `usePendingOnlineChangesGuard.test.js`) werden in `jsdom` montiert.
+
+**Nicht getestet:** die übrigen Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
 `missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab
 `Konfiguration` und das Layout (Sticky-Stack, Container Queries).
 

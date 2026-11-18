@@ -91,6 +91,28 @@ async function suspendCard(caption) {
   await flushPromises()
 }
 
+function downloadButton() {
+  return wrapper.findAll('button').find((button) => button.text().includes('herunterladen'))
+}
+
+// Clicks the download button and returns the parsed JSON that would be saved.
+async function downloadJson() {
+  let blob = null
+  URL.createObjectURL = vi.fn((nextBlob) => {
+    blob = nextBlob
+    return 'blob:download'
+  })
+  URL.revokeObjectURL = vi.fn()
+  const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  try {
+    await downloadButton().trigger('click')
+    await flushPromises()
+  } finally {
+    clickSpy.mockRestore()
+  }
+  return JSON.parse(await blob.text())
+}
+
 function alerts() {
   return wrapper.findAll('[role="alert"]').map((node) => node.text())
 }
@@ -232,6 +254,85 @@ describe('App.vue offline', () => {
     expect(dirty.defaultPrevented).toBe(true)
   })
 
+  test('the sidebar navigates, widens, opens the scan and closes on Escape (scenario 14)', async () => {
+    await mountApp()
+    const scanFile = {
+      ...flatFile,
+      data: flatFile.data.map((item, index) => ({ ...item, scan: `https://img.example.org/${index}.jpg` })),
+    }
+    await importFile(scanFile, 'woods.json')
+
+    await cardByCaption('Eiche').trigger('click')
+    await flushPromises()
+    const counter = () => wrapper.find('aside .scan-nav-index').text().replace(/\s+/g, ' ')
+    expect(counter()).toBe('Scan 1 / 3')
+    await wrapper.find('aside button[aria-label="Naechstes Item"]').trigger('click')
+    await flushPromises()
+    expect(counter()).toBe('Scan 2 / 3')
+    await wrapper.find('aside button[aria-label="Vorheriges Item"]').trigger('click')
+    await flushPromises()
+    expect(counter()).toBe('Scan 1 / 3')
+
+    // Full width hides the list body; the sidebar stays.
+    await wrapper.find('aside button[aria-label="Editierbereich auf volle Breite erweitern"]').trigger('click')
+    await flushPromises()
+    expect(cards()).toHaveLength(0)
+    expect(wrapper.find('#sidebar-suspend-editing').exists()).toBe(true)
+
+    await wrapper.find('aside img[alt="Scan Vorschau"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('img[alt="Scan gross"]').attributes('src')).toBe('https://img.example.org/0.jpg')
+    await buttonByText('Schliessen', 'Close').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('img[alt="Scan gross"]').exists()).toBe(false)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(wrapper.find('#sidebar-suspend-editing').exists()).toBe(false)
+    // Closing the sidebar leaves the full-width mode, so the list is back.
+    expect(cardCaptions()).toEqual(['Eiche', 'Kiefer', 'Linde'])
+  })
+
+  test('without data: configure two fields, apply, create an item and download it (scenario 11)', async () => {
+    await mountApp()
+    await wrapper.find('#tab-configuration').trigger('click')
+    await flushPromises()
+    for (const name of ['title', 'note']) {
+      await wrapper.find('input[placeholder="Feldname (z. B. bemerkung)"]').setValue(name)
+      await buttonByText('Hinzufuegen').trigger('click')
+      await flushPromises()
+    }
+    await buttonByText('Konfiguration anwenden').trigger('click')
+    await flushPromises()
+
+    await wrapper.find('#tab-edit').trigger('click')
+    await flushPromises()
+    await buttonByText('New item', 'Neues Item').trigger('click')
+    await flushPromises()
+    await wrapper.find('#field-title').setValue('Ahorn')
+    await flushPromises()
+
+    const payload = await downloadJson()
+    expect(payload.data).toEqual([expect.objectContaining({ title: 'Ahorn' })])
+    expect(Object.keys(payload.config.fields)).toEqual(['title', 'note'])
+  })
+
+  test('offline viewer settings mark the data dirty and go into the download (scenario 12)', async () => {
+    await mountApp()
+    await importFile(flatFile, 'woods.json')
+    expect(downloadButton().attributes('disabled')).toBeDefined()
+
+    await wrapper.find('#tab-database-connection').trigger('click')
+    await flushPromises()
+    await wrapper.find('.viewer-settings-form input[type="text"]').setValue('#123456')
+    await buttonByText('Apply to data source').trigger('click')
+    await flushPromises()
+
+    expect(downloadButton().attributes('disabled')).toBeUndefined()
+    const payload = await downloadJson()
+    expect(payload.config.primaryColor).toBe('#123456')
+  })
+
   test('the Info tab renders its text when opened', async () => {
     await mountApp()
     await wrapper.find('#tab-info').trigger('click')
@@ -262,24 +363,30 @@ function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
+// Full URLs of all requests of the current test, for assertions on the query string.
+let requestUrls = []
+
 /** A Strapi stub routed by "METHOD /path" (query ignored); records every request. */
-function stubStrapi() {
+function stubStrapi({ settings = onlineSettings, items = serverItems, wording = undefined } = {}) {
   const requests = []
+  requestUrls = []
   const routes = {
     'GET /api/users/me': () => jsonResponse({ id: 7, username: 'editor' }),
-    'GET /api/viewer-setting': () => jsonResponse({ data: { settings: onlineSettings } }),
+    'GET /api/viewer-setting': () => jsonResponse({ data: { settings, wording } }),
+    'PUT /api/viewer-setting': (body) => jsonResponse({ data: { settings: body.data.settings, wording } }),
     'GET /api/items': () =>
-      jsonResponse({ data: serverItems, meta: { pagination: { page: 1, pageCount: 1, total: serverItems.length } } }),
+      jsonResponse({ data: items, meta: { pagination: { page: 1, pageCount: 1, total: items.length } } }),
     'GET /api/items/doc-pine': () => jsonResponse({ data: serverItems[1] }),
     'PUT /api/items/doc-pine': () => jsonResponse({ data: { ...serverItems[1], title: 'Waldkiefer' } }),
   }
   fetchMock.mockImplementation(async (url, init = {}) => {
     const method = (init.method || 'GET').toUpperCase()
     const { pathname } = new URL(String(url))
+    requestUrls.push(decodeURIComponent(String(url)))
     requests.push({ method, pathname, body: init.body ? JSON.parse(init.body) : null })
     const route = routes[`${method} ${pathname}`]
     if (!route) return jsonResponse({ error: { message: `no stub for ${method} ${pathname}` } }, 404)
-    return route()
+    return route(requests.at(-1).body)
   })
   return requests
 }
@@ -323,12 +430,7 @@ describe('App.vue online', () => {
 
   test('saving sends one PUT with only the changed field', async () => {
     const requests = stubStrapi()
-    startOnlineSession()
-    await mountApp()
-    await waitForCaptions(['Eiche', 'Kiefer'])
-
-    await selectByCaption('Kiefer')
-    await wrapper.find('#field-title').setValue('Waldkiefer')
+    await openOnlineAndRenamePine()
     await buttonByText('Änderungen speichern', 'Save changes').trigger('click')
     await vi.waitFor(async () => {
       await flushPromises()
@@ -341,17 +443,16 @@ describe('App.vue online', () => {
 
   test('logging out with a pending change asks first; cancelling keeps the change (plan 0.2)', async () => {
     stubStrapi()
-    startOnlineSession()
-    await mountApp()
-    await waitForCaptions(['Eiche', 'Kiefer'])
-    await selectByCaption('Kiefer')
-    await wrapper.find('#field-title').setValue('Waldkiefer')
+    await openOnlineAndRenamePine()
 
-    globalThis.confirm.mockReturnValueOnce(false)
     await buttonByText('Abmelden', 'Logout').trigger('click')
     await flushPromises()
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(true)
+    await discardDialogButton('Abbrechen', 'Cancel').trigger('click')
+    await flushPromises()
 
-    expect(globalThis.confirm).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    expect(globalThis.confirm).not.toHaveBeenCalled()
     expect(buttonByText('Abmelden', 'Logout')).toBeTruthy()
     expect(wrapper.find('#field-title').element.value).toBe('Waldkiefer')
 
@@ -360,6 +461,114 @@ describe('App.vue online', () => {
     expect(unload.defaultPrevented).toBe(true)
   })
 })
+
+describe('App.vue online data source', () => {
+  test('Configuration only loads the settings but no items; switching it off loads them (scenario 4)', async () => {
+    const requests = stubStrapi()
+    startOnlineSession()
+    localStorage.setItem('viewerEditor.onlineConfigOnly.v1', 'true')
+    await mountApp()
+    await vi.waitFor(async () => {
+      await flushPromises()
+      expect(requests.some((request) => request.pathname === '/api/viewer-setting')).toBe(true)
+    })
+    expect(requests.some((request) => request.pathname === '/api/items')).toBe(false)
+    expect(cardCaptionsOrRows()).toEqual([])
+
+    const toggle = wrapper.find('.online-config-only-toggle input')
+    toggle.element.checked = false
+    await toggle.trigger('change')
+    await waitForCaptions(['Eiche', 'Kiefer'])
+  })
+
+  test('switching offline asks, then clears the online wording and pending changes (scenario 6)', async () => {
+    stubStrapi({ wording: { appTitle: { de: 'Online-Titel', en: 'Online title' } } })
+    await openOnlineAndRenamePine()
+    expect(wrapper.find('h1').text()).toBe('Online-Titel')
+
+    await buttonByText('Offline').trigger('click')
+    await flushPromises()
+    await discardDialogButton('Discard changes').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('h1').text()).toBe('Viewer Editor')
+    // The list keeps showing the last loaded items (still dirty locally); the online stores are cleared,
+    // so going online again loads the server state with nothing pending.
+    await buttonByText('Online').trigger('click')
+    await waitForCaptions(['Eiche', 'Kiefer'])
+    expect(wrapper.find('h1').text()).toBe('Online-Titel')
+    expect(buttonByText('Änderungen speichern', 'Save changes').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+  })
+
+  test('online viewer settings are written with one PUT that keeps itemsPath (scenario 12)', async () => {
+    const requests = stubStrapi()
+    startOnlineSession()
+    await mountApp()
+    await waitForCaptions(['Eiche', 'Kiefer'])
+
+    await wrapper.find('#tab-database-connection').trigger('click')
+    await flushPromises()
+    await wrapper.find('.viewer-settings-form input[type="text"]').setValue('#123456')
+    await buttonByText('Apply to data source').trigger('click')
+    await vi.waitFor(async () => {
+      await flushPromises()
+      expect(requests.some((request) => request.method === 'PUT')).toBe(true)
+    })
+
+    const puts = requests.filter((request) => request.method === 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].pathname).toBe('/api/viewer-setting')
+    expect(puts[0].body.data.settings).toMatchObject({ itemsPath: '/api/items', primaryColor: '#123456' })
+  })
+})
+
+describe('App.vue online hierarchy', () => {
+  const hierarchySettings = {
+    ...onlineSettings,
+    hierarchyFields: ['region', 'site'],
+    firstLevelStaticList: ['Brandenburg', 'Sachsen'],
+    fields: { ...onlineSettings.fields, region: { type: 'normal' }, site: { type: 'normal' } },
+  }
+  const brandenburgItems = [
+    { id: 1, documentId: 'doc-oak', title: 'Eiche', region: 'Brandenburg', site: 'Lebus' },
+    { id: 2, documentId: 'doc-pine', title: 'Kiefer', region: 'Brandenburg', site: 'Lebus' },
+    { id: 3, documentId: 'doc-lime', title: 'Linde', region: 'Brandenburg', site: 'Oderberg' },
+  ]
+
+  test('a level-1 box loads its items with an equality filter and opens the first group (scenario 5)', async () => {
+    stubStrapi({ settings: hierarchySettings, items: brandenburgItems })
+    startOnlineSession()
+    await mountApp()
+    await vi.waitFor(async () => {
+      await flushPromises()
+      expect(wrapper.findAll('.hierarchy-level1-box').length).toBe(2)
+    })
+    // With a hierarchy only the boxes load; no item request yet.
+    expect(requestUrls.some((url) => url.includes('/api/items'))).toBe(false)
+
+    await openFirstCategory()
+    await waitForCaptions(['Eiche', 'Kiefer'])
+
+    const itemRequests = requestUrls.filter((url) => url.includes('/api/items'))
+    expect(itemRequests.length).toBeGreaterThan(0)
+    expect(itemRequests.every((url) => url.includes('filters[region][$eq]=Brandenburg'))).toBe(true)
+  })
+})
+
+// The confirmation modal asked before unsaved online changes are discarded (plan 0.2).
+function discardDialogButton(...texts) {
+  return wrapper.find('[role="alertdialog"]').findAll('button').find((button) => texts.includes(button.text()))
+}
+
+// Logs in with the stubbed Strapi and leaves one pending change: Kiefer renamed to Waldkiefer.
+async function openOnlineAndRenamePine() {
+  startOnlineSession()
+  await mountApp()
+  await waitForCaptions(['Eiche', 'Kiefer'])
+  await selectByCaption('Kiefer')
+  await wrapper.find('#field-title').setValue('Waldkiefer')
+}
 
 async function selectByCaption(caption) {
   const target = cardByCaption(caption) || wrapper.findAll('[role="button"]').find((node) => node.text().includes(caption))

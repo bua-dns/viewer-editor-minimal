@@ -16,7 +16,6 @@ import {
 } from '../services/strapiApi'
 import { computeReplacementChangesForItem } from '../domain/replacementRules'
 import { findConflictingFields } from '../domain/onlineSaveConflicts'
-import { useOnlineSettingsStore } from './useOnlineSettingsStore'
 
 const ONLINE_META_KEY = '__onlineMeta'
 
@@ -261,9 +260,9 @@ function describeCollectionForSave(collectionSettings) {
   }
 }
 
-// Every entry is saved with the configuration of its own collection (primary or secondary).
-function buildSaveContext({ profile, token }) {
-  const { settingsForItemsPath } = useOnlineSettingsStore()
+// Every entry is saved with the configuration of its own collection (primary or secondary):
+// `settingsForItemsPath(itemsPath)` comes from the caller (useOnlineSettingsStore).
+function buildSaveContext({ profile, token, settingsForItemsPath }) {
   const collectionsByPath = new Map()
   return {
     profile,
@@ -498,27 +497,36 @@ function hasPendingChangesForItem(item) {
   return Boolean(pendingUpdatesById.value[entryKey] || pendingCreatesById.value[entryKey])
 }
 
-async function saveOnlineUpdates({ profile, token = '' }) {
+const noCollectionSettings = () => ({})
+
+/**
+ * Saves every pending create and update. `profile`/`token`: the connection;
+ * `settingsForItemsPath(itemsPath)`: the settings of an entry's collection (fields, scan field,
+ * create key), from useOnlineSettingsStore. The store reads no other store.
+ */
+async function saveOnlineUpdates({ profile, token = '', settingsForItemsPath = noCollectionSettings }) {
   return saveEntryLists({
     profile,
     token,
+    settingsForItemsPath,
     createEntries: Object.entries(pendingCreatesById.value),
     updateEntries: Object.entries(pendingUpdatesById.value),
   })
 }
 
 // "Save item": writes only the pending create or update of this one item.
-async function saveOnlineItem({ profile, token = '', item }) {
+async function saveOnlineItem({ profile, token = '', settingsForItemsPath = noCollectionSettings, item }) {
   const entryKey = resolveItemEntryKey(item)
   return saveEntryLists({
     profile,
     token,
+    settingsForItemsPath,
     createEntries: pickEntry(pendingCreatesById.value, entryKey),
     updateEntries: pickEntry(pendingUpdatesById.value, entryKey),
   })
 }
 
-async function saveEntryLists({ profile, token, createEntries, updateEntries }) {
+async function saveEntryLists({ profile, token, settingsForItemsPath, createEntries, updateEntries }) {
   if (!updateEntries.length && !createEntries.length) {
     saveStatus.value = 'idle'
     lastSaveError.value = ''
@@ -528,7 +536,7 @@ async function saveEntryLists({ profile, token, createEntries, updateEntries }) 
   saveStatus.value = 'saving'
   lastSaveError.value = ''
 
-  const context = buildSaveContext({ profile, token })
+  const context = buildSaveContext({ profile, token, settingsForItemsPath })
   const creates = await saveEntries(
     createEntries,
     (entryKey, entry) => saveCreateEntry(context, entryKey, entry),

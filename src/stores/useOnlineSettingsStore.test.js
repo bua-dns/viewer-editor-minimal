@@ -1,33 +1,19 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { useAppConfigStore } from './useAppConfigStore'
-import { useAuthStore } from './useAuthStore'
-import { useConnectionProfileStore } from './useConnectionProfileStore'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { useOnlineSettingsStore } from './useOnlineSettingsStore'
-import { createLocalStorageMock } from '../../test/helpers/storageMock.js'
 import { createRequestSequence } from '../domain/requestSequence'
+
+// The connection every request gets from its caller (the store reads no other store).
+const connection = {
+  profile: { version: 1, baseUrl: 'https://cms.example.org/project', configPath: '/api/viewer-setting' },
+  token: 'token-1',
+}
 
 describe('useOnlineSettingsStore', () => {
   beforeEach(() => {
-    globalThis.localStorage = createLocalStorageMock()
-    const authStore = useAuthStore()
-    const connectionStore = useConnectionProfileStore()
-    const settingsStore = useOnlineSettingsStore()
-
-    authStore.logout()
-    connectionStore.clearConnectionProfile()
-    settingsStore.clearOnlineSettings()
-
-    connectionStore.connectionProfile.value = {
-      version: 1,
-      baseUrl: 'https://cms.example.org/project',
-      configPath: '/api/viewer-setting',
-    }
+    useOnlineSettingsStore().clearOnlineSettings()
   })
 
   test('loads settings from response.data.settings', async () => {
-    const authStore = useAuthStore()
-    authStore.token.value = 'token-1'
-
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -46,7 +32,7 @@ describe('useOnlineSettingsStore', () => {
     })
 
     const settingsStore = useOnlineSettingsStore()
-    const result = await settingsStore.fetchOnlineSettings()
+    const result = await settingsStore.fetchOnlineSettings(connection)
 
     expect(result.ok).toBe(true)
     expect(settingsStore.settingsStatus.value).toBe('ready')
@@ -55,9 +41,6 @@ describe('useOnlineSettingsStore', () => {
   })
 
   test('persists updated settings to singleton endpoint', async () => {
-    const authStore = useAuthStore()
-    authStore.token.value = 'token-1'
-
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -78,7 +61,7 @@ describe('useOnlineSettingsStore', () => {
       fields: {
         label: { type: 'normal', label: 'Label', order: 0 },
       },
-    })
+    }, connection)
 
     expect(result.ok).toBe(true)
     expect(settingsStore.settingsStatus.value).toBe('ready')
@@ -124,7 +107,7 @@ describe('useOnlineSettingsStore', () => {
       fields: {
         changed: { type: 'normal', label: 'Changed', order: 0 },
       },
-    })
+    }, connection)
 
     expect(result.ok).toBe(false)
     expect(settingsStore.settingsStatus.value).toBe('error')
@@ -132,16 +115,13 @@ describe('useOnlineSettingsStore', () => {
     expect(settingsStore.settings.value.fields.existing.label).toBe('Existing')
   })
   test('persists replacements against the config singleton', async () => {
-    const authStore = useAuthStore()
-    authStore.token.value = 'token-1'
-
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ data: { replacements: { allFields: { a: 'b' } } } }),
     })
 
     const settingsStore = useOnlineSettingsStore()
-    const result = await settingsStore.persistOnlineReplacements({ allFields: { a: 'b' } })
+    const result = await settingsStore.persistOnlineReplacements({ allFields: { a: 'b' } }, connection)
 
     expect(result.ok).toBe(true)
     expect(settingsStore.settingsStatus.value).toBe('ready')
@@ -151,9 +131,6 @@ describe('useOnlineSettingsStore', () => {
   })
 
   test('reports an error when replacements cannot be persisted', async () => {
-    const authStore = useAuthStore()
-    authStore.token.value = 'token-1'
-
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 400,
@@ -161,11 +138,19 @@ describe('useOnlineSettingsStore', () => {
     })
 
     const settingsStore = useOnlineSettingsStore()
-    const result = await settingsStore.persistOnlineReplacements({})
+    const result = await settingsStore.persistOnlineReplacements({}, connection)
 
     expect(result.ok).toBe(false)
     expect(settingsStore.settingsStatus.value).toBe('error')
     expect(settingsStore.lastSettingsError.value).toBe('Invalid key replacements')
+  })
+
+  test('a request without a profile fails without fetching', async () => {
+    globalThis.fetch = vi.fn()
+    const result = await useOnlineSettingsStore().persistOnlineSettings({ fields: {} }, { profile: null, token: 't' })
+
+    expect(result).toEqual({ ok: false, error: 'No saved connection profile found.' })
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
   describe('collection layout (v2)', () => {
@@ -188,22 +173,13 @@ describe('useOnlineSettingsStore', () => {
       })
     }
 
-    beforeEach(() => {
-      useAuthStore().token.value = 'token-1'
-      useAppConfigStore().applyBasicConfig({
-        primaryCollection: 'index_cards',
-        secondaryCollections: ['collection_items'],
-      })
-    })
-
-    afterEach(() => {
-      useAppConfigStore().applyBasicConfig({})
-    })
+    // The collection ids come from the basic config, passed in by the caller.
+    const v2Connection = { ...connection, primaryCollection: 'index_cards', secondaryCollections: ['collection_items'] }
 
     test('loads the primary attribute as settings, without viewer settings and replacements', async () => {
       respondWith({ data: record })
       const store = useOnlineSettingsStore()
-      const result = await store.fetchOnlineSettings()
+      const result = await store.fetchOnlineSettings(v2Connection)
 
       expect(result.ok).toBe(true)
       expect(store.isCollectionLayout.value).toBe(true)
@@ -218,7 +194,7 @@ describe('useOnlineSettingsStore', () => {
     test('fails clearly when the primary attribute is missing', async () => {
       respondWith({ data: { settings: {} } })
       const store = useOnlineSettingsStore()
-      const result = await store.fetchOnlineSettings()
+      const result = await store.fetchOnlineSettings(v2Connection)
 
       expect(result.ok).toBe(false)
       expect(result.error).toContain('"index_cards"')
@@ -228,10 +204,10 @@ describe('useOnlineSettingsStore', () => {
     test('writes field config into the primary attribute and keeps its replacements', async () => {
       respondWith({ data: record })
       const store = useOnlineSettingsStore()
-      await store.fetchOnlineSettings()
+      await store.fetchOnlineSettings(v2Connection)
 
       respondWith({ data: record }, { data: { index_cards: { ...record.index_cards, fields: {} } } })
-      const result = await store.persistOnlineSettings({ itemsPath: '/api/index-cards', fields: {}, language: 'en' })
+      const result = await store.persistOnlineSettings({ itemsPath: '/api/index-cards', fields: {}, language: 'en' }, connection)
 
       expect(result.ok).toBe(true)
       const [, init] = globalThis.fetch.mock.calls[1]
@@ -244,10 +220,10 @@ describe('useOnlineSettingsStore', () => {
     test('writes replacements into the primary attribute', async () => {
       respondWith({ data: record })
       const store = useOnlineSettingsStore()
-      await store.fetchOnlineSettings()
+      await store.fetchOnlineSettings(v2Connection)
 
       respondWith({ data: record }, { data: { index_cards: { ...record.index_cards, replacements: { x: {} } } } })
-      const result = await store.persistOnlineReplacements({ x: {} })
+      const result = await store.persistOnlineReplacements({ x: {} }, connection)
 
       expect(result).toMatchObject({ ok: true, replacements: { x: {} } })
       const [, init] = globalThis.fetch.mock.calls[1]
@@ -258,7 +234,7 @@ describe('useOnlineSettingsStore', () => {
     test('resolves the settings of the collection an item belongs to', async () => {
       respondWith({ data: record })
       const store = useOnlineSettingsStore()
-      await store.fetchOnlineSettings()
+      await store.fetchOnlineSettings(v2Connection)
 
       expect(store.settingsForItemsPath('/api/collection-items/').itemsPath).toBe('/api/collection-items')
       expect(store.settingsForItemsPath('/api/index-cards').fields).toEqual({ label: { type: 'normal' } })
@@ -268,11 +244,11 @@ describe('useOnlineSettingsStore', () => {
     test('writes a secondary collection into its own attribute', async () => {
       respondWith({ data: record })
       const store = useOnlineSettingsStore()
-      await store.fetchOnlineSettings()
+      await store.fetchOnlineSettings(v2Connection)
 
       const saved = { itemsPath: '/api/collection-items', fields: { name: {} } }
       respondWith({ data: record }, { data: { collection_items: saved } })
-      const result = await store.persistSecondaryCollectionSettings('collection_items', { fields: { name: {} } })
+      const result = await store.persistSecondaryCollectionSettings('collection_items', { fields: { name: {} } }, connection)
 
       expect(result.ok).toBe(true)
       const [, init] = globalThis.fetch.mock.calls[1]
@@ -286,14 +262,13 @@ describe('useOnlineSettingsStore', () => {
     }
 
     test('a slower earlier load does not overwrite the newer settings or status', async () => {
-      useAuthStore().token.value = 'token-1'
       const pending = []
       globalThis.fetch = vi.fn(() => new Promise((resolve, reject) => pending.push({ resolve, reject })))
       const store = useOnlineSettingsStore()
       const loads = createRequestSequence()
 
-      const loadOld = store.fetchOnlineSettings({ isCurrent: loads.start() })
-      const loadNew = store.fetchOnlineSettings({ isCurrent: loads.start() })
+      const loadOld = store.fetchOnlineSettings({ ...connection, isCurrent: loads.start() })
+      const loadNew = store.fetchOnlineSettings({ ...connection, isCurrent: loads.start() })
 
       pending[1].resolve(settingsResponse(2))
       expect((await loadNew).ok).toBe(true)
@@ -306,12 +281,11 @@ describe('useOnlineSettingsStore', () => {
     })
 
     test('a stale success writes nothing', async () => {
-      useAuthStore().token.value = 'token-1'
       globalThis.fetch = vi.fn().mockResolvedValue(settingsResponse(1))
       const store = useOnlineSettingsStore()
       const loads = createRequestSequence()
 
-      const load = store.fetchOnlineSettings({ isCurrent: loads.start() })
+      const load = store.fetchOnlineSettings({ ...connection, isCurrent: loads.start() })
       loads.invalidate()
 
       expect(await load).toEqual({ ok: false, stale: true })

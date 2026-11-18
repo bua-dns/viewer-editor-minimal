@@ -15,8 +15,6 @@ import {
   resolveFirstLevelStaticList,
   resolveHierarchyFieldsFromSettings,
 } from '../domain/hierarchyConfig'
-import { useAuthStore } from './useAuthStore'
-import { useConnectionProfileStore } from './useConnectionProfileStore'
 
 const items = ref([])
 const itemsStatus = ref('idle')
@@ -58,13 +56,11 @@ function failItemsLoadWithError(error) {
 
 /**
  * What every item load needs: the request base (profile, path, token, populate keys) and how a
- * Strapi row becomes an app item. Returns `{ error }` when the connection or settings are incomplete.
+ * Strapi row becomes an app item. `profile`/`token` come from the caller (the store reads no other
+ * store). Returns `{ error }` when the connection or settings are incomplete.
  */
-function resolveItemsLoadContext(settings) {
-  const { connectionProfile } = useConnectionProfileStore()
-  const { token } = useAuthStore()
-
-  if (!connectionProfile.value) return { error: 'No saved connection profile found.' }
+function resolveItemsLoadContext(settings, { profile, token }) {
+  if (!profile) return { error: 'No saved connection profile found.' }
 
   const itemsPath = resolveItemsPathFromSettings(settings)
   if (!itemsPath) return { error: 'Online settings must provide itemsPath.' }
@@ -75,9 +71,9 @@ function resolveItemsLoadContext(settings) {
   return {
     itemsPath,
     fetchRequest: {
-      profile: connectionProfile.value,
+      profile,
       itemsPath,
-      token: token.value || '',
+      token: token || '',
       populateFields: getWikidataAutosuggestFieldKeysFromSettings(settings),
     },
     normalizeRow: (rawRow) => normalizeStrapiItem(rawRow, settingsFields, itemsPath, scanFieldKey),
@@ -113,8 +109,8 @@ async function loadHierarchyLevel1Options(context, normalizedHierarchyFields, fi
  * The fetch actions take `isCurrent` (from `requestSequence.start()`). They write the store only
  * while it returns true; a load overtaken by a newer one returns `STALE_LOAD` and changes nothing.
  */
-async function fetchOnlineItems({ settings, isCurrent = alwaysCurrent }) {
-  const context = resolveItemsLoadContext(settings)
+async function fetchOnlineItems({ settings, profile, token, isCurrent = alwaysCurrent }) {
+  const context = resolveItemsLoadContext(settings, { profile, token })
   if (context.error) return failItemsLoad(context.error)
 
   const { itemsPath } = context
@@ -184,13 +180,13 @@ function fetchLevel1Rows(fetchRequest, level1FieldKey, level1Value) {
   return fetchAllCollectionItemsFromStrapi({ ...fetchRequest, filtersEq: { [level1FieldKey]: level1Value } })
 }
 
-async function fetchOnlineItemsForHierarchyLevel1({ settings, level1Value, isCurrent = alwaysCurrent }) {
-  const context = resolveItemsLoadContext(settings)
+async function fetchOnlineItemsForHierarchyLevel1({ settings, profile, token, level1Value, isCurrent = alwaysCurrent }) {
+  const context = resolveItemsLoadContext(settings, { profile, token })
   if (context.error) return failItemsLoad(context.error)
 
   const normalizedHierarchyFields = resolveHierarchyFieldsFromSettings(settings)
   if (normalizedHierarchyFields.length < 2) {
-    return fetchOnlineItems({ settings, isCurrent })
+    return fetchOnlineItems({ settings, profile, token, isCurrent })
   }
 
   const { itemsPath } = context
@@ -232,11 +228,18 @@ async function fetchOnlineItemsForHierarchyLevel1({ settings, level1Value, isCur
  * model, which take no text filter); it runs only for a valid query. These fields are reported in
  * `droppedFieldKeys` together with the fields Strapi refused.
  */
-async function searchOnlineItems({ settings, query, loadExcludedFieldKeys = async () => [], isCurrent = alwaysCurrent }) {
+async function searchOnlineItems({
+  settings,
+  profile,
+  token,
+  query,
+  loadExcludedFieldKeys = async () => [],
+  isCurrent = alwaysCurrent,
+}) {
   const tokens = tokenizeSearchQuery(query)
   if (!tokens.length) return failItemsLoad('The search needs at least three characters.')
 
-  const context = resolveItemsLoadContext(settings)
+  const context = resolveItemsLoadContext(settings, { profile, token })
   if (context.error) return failItemsLoad(context.error)
 
   const normalizedHierarchyFields = resolveHierarchyFieldsFromSettings(settings)

@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-11 - App.vue split into tested parts
+
+- Online: before unsaved changes are discarded (logout, switching to offline, `Nur Konfiguration laden`,
+  another connection profile, another category, a search), the app now asks in its own dialog instead of
+  the browser's `confirm` box. `Escape` or `Abbrechen` keeps everything as it is.
+- Hierarchy: after `Alle Unterkategorien einklappen`, creating or editing an item no longer opens a group
+  again. When a level-2 value is edited so that a group disappears, the group is also dropped from the
+  open ones, even if the number of items stays the same.
+- Tabs: moving through the tabs with the arrow keys, Home or End now also moves the keyboard focus to the
+  newly selected tab.
+- Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`), a
+  click on an online hierarchy box, `Configuration only`, switching offline, configuring and creating an
+  item without data, and the viewer settings in both modes.
+- Internal: the hierarchy view (both modes) lives in `useHierarchyNavigation` (with tests).
+- Internal: the online stores take the connection (`profile`, `token`) from their callers instead of
+  reading the profile and auth stores.
+- Internal: opening, closing and reloading the online data source lives in `useOnlineSession` (with tests).
+- Internal: `Konfiguration anwenden` and the viewer settings write-back live in `useConfigApply` (with tests).
+- Internal: editing, creating and suspending items lives in `useItemEditing` (with tests).
+- Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
+- Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).
+- Internal: the props both list panels share are passed as one object (`listPanelSharedProps`).
+- Internal: the editing sidebar is a component of its own (`ItemSidebar`, with tests).
+
 ## 2026-11 - The open category stays open
 
 - Downloading with `Dateiname mit Timestamp` no longer closes the open category and its groups.

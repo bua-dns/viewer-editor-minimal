@@ -3,7 +3,6 @@
 // can wait for a complete save.
 import { useAuthStore } from '../stores/useAuthStore'
 import { useConnectionProfileStore } from '../stores/useConnectionProfileStore'
-import { useOnlineModeStore } from '../stores/useOnlineModeStore'
 import { useOnlineSettingsStore } from '../stores/useOnlineSettingsStore'
 import { useOnlineUpdatesStore } from '../stores/useOnlineUpdatesStore'
 import { useReplacementsStore } from '../stores/useReplacementsStore'
@@ -14,21 +13,18 @@ import { usePendingOnlineChangesGuard } from './usePendingOnlineChangesGuard'
  *   `syncSnapshotItemAtIndex`.
  */
 export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnapshotItemAtIndex }) {
-  const { appMode } = useOnlineModeStore()
-  const { isAuthenticated, token } = useAuthStore()
+  const { token } = useAuthStore()
   const { connectionProfile } = useConnectionProfileStore()
-  const { persistOnlineReplacements } = useOnlineSettingsStore()
+  const { persistOnlineReplacements, settingsForItemsPath } = useOnlineSettingsStore()
   const { hasPendingUpdates, saveOnlineUpdates, saveOnlineItem, hasPendingChangesForItem } = useOnlineUpdatesStore()
   const { hasReplacementsChanges, createReplacementsPayload, markReplacementsAsSaved } = useReplacementsStore()
-  const { hasPendingOnlineChanges } = usePendingOnlineChangesGuard()
+  const { hasPendingOnlineChanges, canWriteOnline } = usePendingOnlineChangesGuard()
 
-  function canWrite() {
-    return appMode.value === 'online' && isAuthenticated.value && Boolean(connectionProfile.value)
-  }
+  const onlineConnection = () => ({ profile: connectionProfile.value, token: token.value || '' })
 
   async function persistReplacementRulesIfChanged() {
     if (!hasReplacementsChanges.value) return true
-    const result = await persistOnlineReplacements(createReplacementsPayload())
+    const result = await persistOnlineReplacements(createReplacementsPayload(), onlineConnection())
     if (result?.ok) markReplacementsAsSaved()
     return Boolean(result?.ok)
   }
@@ -43,11 +39,11 @@ export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnaps
   }
 
   async function saveOnlineChanges() {
-    if (!canWrite()) return false
+    if (!canWriteOnline.value) return false
     if (!hasPendingOnlineChanges.value) return true
     if (!hasPendingUpdates.value) return persistReplacementRulesIfChanged()
 
-    const result = await saveOnlineUpdates({ profile: connectionProfile.value, token: token.value || '' })
+    const result = await saveOnlineUpdates({ ...onlineConnection(), settingsForItemsPath })
     const rulesSaved = await persistReplacementRulesIfChanged()
 
     if (result.ok) {
@@ -60,10 +56,10 @@ export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnaps
 
   // "Save item": only this item's pending create or update; the rest stays pending.
   async function saveOnlineItemChanges(item) {
-    if (!canWrite()) return false
+    if (!canWriteOnline.value) return false
     if (!hasPendingChangesForItem(item)) return true
 
-    const result = await saveOnlineItem({ profile: connectionProfile.value, token: token.value || '', item })
+    const result = await saveOnlineItem({ ...onlineConnection(), settingsForItemsPath, item })
     if (!result.ok) return false
 
     const itemIndex = rawItems.value.indexOf(item)

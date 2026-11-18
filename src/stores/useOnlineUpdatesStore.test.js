@@ -538,7 +538,7 @@ describe('useOnlineUpdatesStore creates with an unknown outcome (review F6)', ()
     const store = useOnlineUpdatesStore()
     trackDraft(store)
 
-    const result = await store.saveOnlineUpdates({ profile: PROFILE })
+    const result = await store.saveOnlineUpdates({ profile: PROFILE, settingsForItemsPath: settingsStore.settingsForItemsPath })
 
     expect(result.ok).toBe(false)
     expect(store.lastSaveError.value).toContain('may have been stored anyway')
@@ -559,8 +559,8 @@ describe('useOnlineUpdatesStore creates with an unknown outcome (review F6)', ()
     const store = useOnlineUpdatesStore()
     const draft = trackDraft(store)
 
-    const first = await store.saveOnlineUpdates({ profile: PROFILE })
-    const second = await store.saveOnlineUpdates({ profile: PROFILE })
+    const first = await store.saveOnlineUpdates({ profile: PROFILE, settingsForItemsPath: settingsStore.settingsForItemsPath })
+    const second = await store.saveOnlineUpdates({ profile: PROFILE, settingsForItemsPath: settingsStore.settingsForItemsPath })
 
     expect(first.ok).toBe(false)
     expect(sentKey).not.toBe('')
@@ -586,8 +586,8 @@ describe('useOnlineUpdatesStore creates with an unknown outcome (review F6)', ()
     const store = useOnlineUpdatesStore()
     trackDraft(store)
 
-    await store.saveOnlineUpdates({ profile: PROFILE })
-    const second = await store.saveOnlineUpdates({ profile: PROFILE })
+    await store.saveOnlineUpdates({ profile: PROFILE, settingsForItemsPath: settingsStore.settingsForItemsPath })
+    const second = await store.saveOnlineUpdates({ profile: PROFILE, settingsForItemsPath: settingsStore.settingsForItemsPath })
 
     expect(second.ok).toBe(true)
     expect(sentKeys).toHaveLength(2)
