@@ -12,7 +12,6 @@ import { useDataTransferStore } from './stores/useDataTransferStore'
 import { useReplacementsStore } from './stores/useReplacementsStore'
 import DataTransferControls from './components/DataTransferControls.vue'
 import StartFromScratchModal from './components/StartFromScratchModal.vue'
-import ItemFieldEditor from './components/ItemFieldEditor.vue'
 import LightboxModal from './components/LightboxModal.vue'
 import ListPanel from './components/ListPanel.vue'
 import AppTabs from './components/AppTabs.vue'
@@ -23,11 +22,9 @@ import ReplacementsPanel from './components/ReplacementsPanel.vue'
 import DatabaseConnectionPanel from './components/DatabaseConnectionPanel.vue'
 import OnlineAccessPanel from './components/OnlineAccessPanel.vue'
 import DeriveItemDialog from './components/DeriveItemDialog.vue'
-import SecondaryItemsSection from './components/SecondaryItemsSection.vue'
+import ItemSidebar from './components/ItemSidebar.vue'
 import { useSecondaryItems } from './composables/useSecondaryItems'
 import { mergeOnlineSettings } from './services/viewerSettingsLayout'
-import maximizeIcon from './assets/icons/maximize-2.svg'
-import minimizeIcon from './assets/icons/minimize-2.svg'
 import { useConnectionProfileStore } from './stores/useConnectionProfileStore'
 import { useOnlineModeStore } from './stores/useOnlineModeStore'
 import { useAuthStore } from './stores/useAuthStore'
@@ -84,7 +81,6 @@ const {
 
 const {
   primaryColor,
-  dataInspectionMode,
   language,
   t,
   setOnlineWording,
@@ -188,7 +184,6 @@ const {
 const isLightboxOpen = ref(false)
 const lightboxImageSrc = ref('')
 const lightboxImageLoadFailed = ref(false)
-const sidebarImageLoadFailed = ref(false)
 const failedListImages = ref(new Set())
 const isExtendedEditMode = ref(false)
 const isStartFromScratchModalOpen = ref(false)
@@ -390,7 +385,7 @@ const hasScanField = computed(() =>
   rawItems.value.some((item) => Object.prototype.hasOwnProperty.call(item || {}, 'scan')),
 )
 
-const isSidebarSuspendEditingChecked = computed(() => {
+const isSelectedItemSuspended = computed(() => {
   const selectedIndex = selectedViewItem.value?._index
   if (!Number.isInteger(selectedIndex)) return false
   return suspendedItemIndices.value.includes(selectedIndex)
@@ -555,17 +550,6 @@ const { saveOnlineChanges: onSaveOnlineChanges, saveOnlineItemChanges } = useOnl
 // "Save item" in the sidebar head: online only, saves just the open item's pending changes.
 const canSaveSelectedItem = computed(() => isOnlineSession.value && isAuthenticated.value)
 const selectedItemHasPendingChanges = computed(() => hasPendingChangesForItem(selectedRawItem.value))
-const isSavingSelectedItem = ref(false)
-
-async function onSaveSelectedItem() {
-  if (isSavingSelectedItem.value) return
-  isSavingSelectedItem.value = true
-  try {
-    await saveOnlineItemChanges(selectedRawItem.value)
-  } finally {
-    isSavingSelectedItem.value = false
-  }
-}
 
 // Collection layout: items of the secondary collections linked to the selected item.
 const secondaryItems = reactive(useSecondaryItems({ selectedItem: selectedRawItem, saveItem: saveOnlineItemChanges }))
@@ -596,12 +580,6 @@ function onSuspendEditingToggle({ uid, checked }) {
   if (nextUid) {
     selectItem(nextUid)
   }
-}
-
-function onSidebarSuspendEditingChange(event) {
-  const uid = selectedViewItem.value?._uid
-  if (!uid) return
-  onSuspendEditingToggle({ uid, checked: event.target.checked })
 }
 
 function buildMergedOnlineSettings() {
@@ -820,10 +798,6 @@ function toggleExtendedEditMode() {
   isExtendedEditMode.value = !isExtendedEditMode.value
 }
 
-function onSidebarClose() {
-  clearSelection()
-}
-
 // Online changes count on their own: those of items not loaded (replacement run) leave isDirty unset.
 function beforeUnloadListener(event) {
   const wouldLoseWork =
@@ -873,16 +847,8 @@ watch(primaryColor, (nextColor) => document.documentElement.style.setProperty('-
 // handlers that open a new data source (`onDataSourceOpened`, online loads), not by this watcher.
 watch(datasetRevision, () => {
   failedListImages.value = new Set()
-  sidebarImageLoadFailed.value = false
   lightboxImageLoadFailed.value = false
 })
-
-watch(
-  () => selectedRawItem.value?.scan,
-  () => {
-    sidebarImageLoadFailed.value = false
-  },
-)
 
 watch(
   () => selectedRawItem.value,
@@ -1140,102 +1106,17 @@ watch(
             @leave-search-results="collectionSearch.leaveSearchResults"
             @hierarchy-toggle-level2="onToggleHierarchyLevel2" @hierarchy-collapse-all="onCollapseAllHierarchyLevel2" />
 
-          <aside v-if="selectedRawItem" class="sidebar-panel">
-            <div class="sidebar-head">
-              <div class="sidebar-nav" v-if="navigableViewItems.length > 1">
-                <button type="button" :disabled="!canGoPrevious" @click="selectPreviousItem"
-                  :aria-label="t('sidebarPreviousItemAria', 'Vorheriges Item')">
-                  ←
-                </button>
-                <span class="scan-nav-index">{{ t('sidebarScanCounterPrefix', 'Scan') }} {{ selectedFilteredIndex + 1 }}
-                  /
-                  {{ navigableViewItems.length }}</span>
-                <button type="button" :disabled="!canGoNext" @click="selectNextItem"
-                  :aria-label="t('sidebarNextItemAria', 'Naechstes Item')">
-                  →
-                </button>
-              </div>
-              <button v-if="!isExtendedEditMode" type="button" class="sidebar-extend-toggle"
-                @click="toggleExtendedEditMode"
-                :aria-label="t('sidebarExtendAria', 'Editierbereich auf volle Breite erweitern')"
-                :title="t('sidebarExtendLabel', 'Volle Breite')">
-                <img :src="maximizeIcon" alt="" aria-hidden="true" class="sidebar-toggle-icon" />
-              </button>
-              <button v-else type="button" class="sidebar-extend-toggle" @click="toggleExtendedEditMode"
-                :aria-label="t('sidebarCollapseAria', 'Editierbereich auf Standardbreite reduzieren')"
-                :title="t('sidebarCollapseLabel', 'Standardbreite')">
-                <img :src="minimizeIcon" alt="" aria-hidden="true" class="sidebar-toggle-icon" />
-              </button>
-              <div class="sidebar-head-actions">
-                <button v-if="canSaveSelectedItem" type="button" class="sidebar-derive-button"
-                  :disabled="!selectedItemHasPendingChanges || isSavingSelectedItem || onlineSaveStatus === 'saving'"
-                  :title="t('sidebarSaveItemTitle', 'Saves only the changes of this item')"
-                  @click="onSaveSelectedItem">
-                  {{ isSavingSelectedItem ? t('onlineSavePending', 'Saving...') : t('sidebarSaveItem', 'Save item') }}
-                </button>
-                <button v-if="derivation.canDerive" type="button" class="sidebar-derive-button"
-                  @click="derivation.openDerivation">
-                  {{ derivation.actionLabel }}
-                </button>
-                <label class="sidebar-suspend-toggle" for="sidebar-suspend-editing">
-                  <span>{{ t('suspendEditingLabel', 'Bearbeitung aussetzen') }}</span>
-                  <input
-                    :key="selectedViewItem?._uid || 'sidebar-suspend-editing'"
-                    id="sidebar-suspend-editing"
-                    type="checkbox"
-                    :checked="isSidebarSuspendEditingChecked"
-                    @change="onSidebarSuspendEditingChange"
-                  />
-                </label>
-                <button type="button" class="sidebar-close" @click="onSidebarClose"
-                  :aria-label="t('sidebarCloseAria', 'Sidebar schliessen')">
-                  ×
-                </button>
-              </div>
-            </div>
-            <div class="sidebar-content">
-              <div class="sidebar-detail-grid" :class="{ 'sidebar-detail-grid-no-scan': !hasScanField }">
-                <div v-if="hasScanField" class="scan-column">
-                  <div class="scan-preview-wrap" v-if="looksLikeImageUrl(selectedRawItem.scan)">
-                    <img v-if="!sidebarImageLoadFailed" :src="selectedRawItem.scan"
-                      :alt="t('scanPreviewAlt', 'Scan Vorschau')" class="scan-preview"
-                      @error="sidebarImageLoadFailed = true" @click="openLightbox(selectedRawItem.scan)" />
-                    <div v-else class="scan-fallback">{{ t('scanUnavailable', 'Scan nicht verfuegbar') }}</div>
-                  </div>
-                  <div v-else class="scan-fallback">{{ t('scanUnavailable', 'Scan nicht verfuegbar') }}</div>
-                  <ItemFieldEditor v-if="hierarchicalFields.length" :key="`hierarchy-${selectedViewItem?._uid}`"
-                    class="sidebar-hierarchy-fields" :selected-raw-item="selectedRawItem"
-                    :selected-view-item="selectedViewItem" :include-keys="hierarchicalFields"
-                    :is-editable-simple-value="isEditableSimpleValue" @field-change="onFieldChange"
-                    @accept-candidate="onAcceptCandidate" />
-                  <ItemFieldEditor :key="selectedViewItem?._uid" class="sidebar-checkbox-fields" :selected-raw-item="selectedRawItem"
-                    :selected-view-item="selectedViewItem" :include-configured-types="['checkbox']"
-                    :exclude-keys="hierarchicalFields"
-                    :is-editable-simple-value="isEditableSimpleValue" @field-change="onFieldChange"
-                    @accept-candidate="onAcceptCandidate" />
-                </div>
-
-                <!-- Keyed per item: leaving an item unmounts its editors, so a pending Wikidata pick is
-                  aborted instead of being written to the next item. -->
-                <div class="sidebar-field-column">
-                  <ItemFieldEditor :key="selectedViewItem?._uid" :selected-raw-item="selectedRawItem" :selected-view-item="selectedViewItem"
-                    :exclude-configured-types="hasScanField ? ['checkbox'] : []"
-                    :exclude-keys="hasScanField ? hierarchicalFields : []"
-                    :show-raw-data-dev-preview="dataInspectionMode"
-                    :raw-data-toggle-label="t('rawDataToggleLabel', 'show raw data')"
-                    :raw-data-hide-label="t('rawDataHideLabel', 'hide raw data')"
-                    :copy-raw-data-label="t('copyRawDataLabel', 'Copy raw data')"
-                    :candidate-apply-to-label="t('candidateApplyToLabel', 'Uebernehmen in')"
-                    :candidate-choose-target-label="t('candidateChooseTargetLabel', 'Bitte Ziel-Feld in Konfiguration waehlen')"
-                    :candidate-autosuggest-prefills="candidateAutosuggestPrefills"
-                    :is-editable-simple-value="isEditableSimpleValue" @field-change="onFieldChange"
-                    @accept-candidate="onAcceptCandidate" />
-                  <SecondaryItemsSection v-if="secondaryItems.sections.length" :linked="secondaryItems"
-                    :is-editable-simple-value="isEditableSimpleValue" :can-save="canSaveSelectedItem" />
-                </div>
-              </div>
-            </div>
-          </aside>
+          <ItemSidebar v-if="selectedRawItem" :selected-raw-item="selectedRawItem"
+            :selected-view-item="selectedViewItem" :navigable-count="navigableViewItems.length"
+            :selected-index="selectedFilteredIndex" :can-go-previous="canGoPrevious" :can-go-next="canGoNext"
+            :is-extended="isExtendedEditMode" :has-scan-field="hasScanField" :hierarchy-fields="hierarchicalFields"
+            :is-suspended="isSelectedItemSuspended" :candidate-autosuggest-prefills="candidateAutosuggestPrefills"
+            :is-editable-simple-value="isEditableSimpleValue" :looks-like-image-url="looksLikeImageUrl"
+            :secondary-items="secondaryItems" :derivation="derivation" :can-save-item="canSaveSelectedItem"
+            :item-has-pending-changes="selectedItemHasPendingChanges" :save-item="saveOnlineItemChanges"
+            @previous="selectPreviousItem" @next="selectNextItem" @toggle-extended="toggleExtendedEditMode"
+            @close="clearSelection" @field-change="onFieldChange" @accept-candidate="onAcceptCandidate"
+            @toggle-suspend="onSuspendEditingToggle" @open-lightbox="openLightbox" />
 
           <section class="status-panel">
             <div>

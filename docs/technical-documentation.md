@@ -213,6 +213,9 @@ Entscheidungen und Fallstricke:
   der bestandsweiten Suche, Create-Button
 - `ListItems.vue` - eine Liste von View-Items als Scan-Karten oder Zeilen (Suspend-Checkbox, Edit-Icon,
   optional der Ort eines Treffers); genutzt für flache Liste, Level-2-Gruppen und Suchtreffer
+- `ItemSidebar.vue` - Editierbereich des gewählten Items (die `<aside>`): Vor/Zurück, volle Breite,
+  `Item speichern`, `Item ableiten`, Aussetzen-Checkbox, Scan und Feldeditoren; hält nur eigenen UI-State
+  (Bildfehler des Scans, Speichern läuft)
 - `ItemFieldEditor.vue` - Sidebar-Feldeditor; rendert Felder über die Registry und optional die
   Raw-Data-Dev-Preview
 - `UserConfigPanel.vue` - User-Config-GUI (Feldliste, globale Optionen, Anwenden)
@@ -760,7 +763,7 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
 
 - `ItemFieldEditor.vue` kapselt das Rendering der Datenfelder in der Sidebar.
 - `suspendEditing` wird dort **nicht** als Datenfeld gerendert. Die Checkbox liegt im Sidebar-Header
-  (gerendert in `App.vue`, `sidebar-suspend-toggle`, neben dem Close-Button); zusätzlich existiert je
+  (gerendert in `ItemSidebar.vue`, `sidebar-suspend-toggle`, neben dem Close-Button); zusätzlich existiert je
   Item eine Checkbox in der grauen Item-Leiste der Karten-/Listenansicht (`ListItems.vue`).
 - `__onlineMeta` erscheint nie als editierbares Feld.
 - Nur bei `dataInspectionMode = true` rendert `ItemFieldEditor.vue` am Ende der Feldliste eine
@@ -1663,9 +1666,10 @@ Aufbau der Seite:
 Zusatzfunktionen:
 
 - Lightbox für das `scan`-Bild mit Fullscreen-Umschaltung; Fallback-UI bei Bildladefehlern
-  (Liste, Sidebar, Lightbox). Die Fehlermarken gelten pro Item-UID und werden zurückgesetzt, sobald
-  `datasetRevision` aus `useViewerData` steigt, also bei jedem Ersetzen der Items (Import, Reset,
-  Online-Ladevorgang), nicht beim Speichern.
+  (Liste, Sidebar, Lightbox). Die Fehlermarken der Liste und der Lightbox gelten pro Item-UID und werden
+  zurückgesetzt, sobald `datasetRevision` aus `useViewerData` steigt, also bei jedem Ersetzen der Items
+  (Import, Reset, Online-Ladevorgang), nicht beim Speichern. Die Marke der Sidebar hält `ItemSidebar.vue`
+  selbst und setzt sie zurück, sobald ein anderes Item oder ein anderer Scan angezeigt wird.
 - `beforeunload`-Warnung bei `isDirty`, geänderten Ersetzungsregeln, nicht angewendeten User-Config-Änderungen
   und ungespeicherten Online-Änderungen (`hasPendingOnlineChanges`, auch für nicht geladene Items nach einem
   bestandsweiten Ersetzungslauf).
@@ -1679,6 +1683,9 @@ Interne Aufteilung:
 - Die Tab-Liste (Key, Wording-Handle, Fallback) ist eine Konstante in `App.vue`, weil die Panels dort
   liegen; `AppTabs.vue` rendert sie und übernimmt die Tastatursteuerung, `LanguageSwitch.vue` den
   Sprachumschalter.
+- `ItemSidebar.vue` rendert den Editierbereich; Props und Events kommen aus `App.vue`, Texte,
+  `dataInspectionMode` und der Online-Save-Status aus den Stores. `isExtendedEditMode`, Lightbox und
+  `Escape` bleiben in `App.vue`, weil Grid-Klasse und Liste davon abhängen.
 - `useSelectionNavigation.js` kapselt `selectedFilteredIndex`, `canGoPrevious`, `canGoNext` sowie
   Vor/Zurück und Auswahl aufheben - jeweils gegen die **aktuelle** gefilterte Reihenfolge.
 - `useDataImportExport.js` kapselt Dateityp-Checks, Importpfade, Beispieldaten, Start-from-Scratch,

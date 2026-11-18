@@ -8,6 +8,7 @@
 - Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
 - Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).
 - Internal: the props both list panels share are passed as one object (`listPanelSharedProps`).
+- Internal: the editing sidebar is a component of its own (`ItemSidebar`, with tests).
 
 ## 2026-11 - The open category stays open
 
