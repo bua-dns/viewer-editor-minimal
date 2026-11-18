@@ -42,39 +42,34 @@ function selectedTitle(model) {
   return model.selectedRawItem.value?.title ?? null
 }
 
+// Selects `selected`, then suspends `suspended` the way the sidebar or a card checkbox does.
+async function selectThenSuspend(selected, suspended) {
+  const harness = createHarness()
+  const { model, editing } = harness
+  model.selectItem(uidOf(model, selected))
+  await nextTick()
+  editing.onSuspendEditingToggle({ uid: uidOf(model, suspended), checked: true })
+  await nextTick()
+  return harness
+}
+
 describe('useItemEditing: suspending (DEBT-08)', () => {
   test('suspending the selected item moves on to the next navigable one', async () => {
-    const { model, editing } = createHarness()
-    model.selectItem(uidOf(model, 'Eiche'))
-    await nextTick()
-
-    editing.onSuspendEditingToggle({ uid: uidOf(model, 'Eiche'), checked: true })
-    await nextTick()
+    const { model } = await selectThenSuspend('Eiche', 'Eiche')
 
     expect(selectedTitle(model)).toBe('Kiefer')
     expect(model.suspendedItemIndices.value).toEqual([0])
   })
 
   test('suspending the last navigable item keeps it selected and suspended', async () => {
-    const { model, editing } = createHarness()
-    const lastUid = uidOf(model, 'Linde')
-    model.selectItem(lastUid)
-    await nextTick()
-
-    editing.onSuspendEditingToggle({ uid: lastUid, checked: true })
-    await nextTick()
+    const { model, editing } = await selectThenSuspend('Linde', 'Linde')
 
     expect(selectedTitle(model)).toBe('Linde')
     expect(editing.isSelectedItemSuspended.value).toBe(true)
   })
 
   test('suspending another item than the selected one does not move the selection', async () => {
-    const { model, editing } = createHarness()
-    model.selectItem(uidOf(model, 'Eiche'))
-    await nextTick()
-
-    editing.onSuspendEditingToggle({ uid: uidOf(model, 'Linde'), checked: true })
-    await nextTick()
+    const { model } = await selectThenSuspend('Eiche', 'Linde')
 
     expect(selectedTitle(model)).toBe('Eiche')
     expect(model.suspendedItemIndices.value).toEqual([2])
