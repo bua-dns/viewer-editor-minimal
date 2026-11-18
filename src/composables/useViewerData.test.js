@@ -142,6 +142,27 @@ describe('useViewerData flow', () => {
     expect(model.isDirty.value).toBe(false)
   })
 
+  test('datasetRevision counts replacements of the items, not saves', () => {
+    const model = useViewerData()
+    const start = model.datasetRevision.value
+
+    model.initializeFromJsonArray([{ a: 1 }], 'cards.json')
+    expect(model.datasetRevision.value).toBe(start + 1)
+
+    model.importFromJsonText('[{"a":2}]', 'cards.json')
+    expect(model.datasetRevision.value).toBe(start + 2)
+
+    model.markAsSaved('cards-edited-2026-11-18_10-00-00.json')
+    expect(model.datasetRevision.value).toBe(start + 2)
+
+    model.importFromJsonText('not json', 'broken.json')
+    expect(model.datasetRevision.value).toBe(start + 2)
+
+    model.updateField('a', 3)
+    model.resetToImportedSnapshot()
+    expect(model.datasetRevision.value).toBe(start + 3)
+  })
+
   test('a file with an invalid embedded config is rejected and leaves the loaded data unchanged', () => {
     const replacementsStore = useReplacementsStore()
     const model = useViewerData()

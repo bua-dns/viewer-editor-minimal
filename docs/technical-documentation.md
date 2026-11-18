@@ -1080,9 +1080,13 @@ Ein Watcher in `App.vue` reagiert auf App-Modus, Online-Sitzung (`hasOnlineSessi
 **Nur der neueste Lauf schreibt:** Datenquellen-Ladevorgänge und Level-1-Ladevorgänge
 ([12.5](#125-hierarchie-und-level-1-buckets)) teilen eine Request-Sequenz
 (`src/domain/requestSequence.js`). Nach jedem `await` prüft ein Lauf `isCurrent()`; ist inzwischen
-ein neuerer gestartet (Logout, Moduswechsel, Gruppenklick, …), bricht er ab, ohne zu schreiben. Ist die
-Sitzung dann schon geschlossen, werden die Online-Stores erneut geleert, falls der veraltete Request sie
-noch befüllt hat.
+ein neuerer gestartet (Logout, Moduswechsel, Gruppenklick, …), bricht er ab, ohne zu schreiben. Dieselbe
+Prüfung reicht `App.vue` an die Store-Aktionen weiter (`fetchOnlineSettings({ isCurrent })`,
+`fetchOnlineItems`, `fetchOnlineItemsForHierarchyLevel1`, `searchOnlineItems`): sie schreiben Daten,
+Status und Fehler nur, solange ihr Lauf aktuell ist, und geben sonst `{ ok: false, stale: true }` zurück.
+Ein langsamer älterer Gruppenklick überschreibt so weder die Items noch die markierte Level-1-Box, ein
+Lauf mit dem alten Profil nicht die Settings. Ist die Sitzung beim Abbruch schon geschlossen, leert
+`discardStaleOnlineLoad` die Online-Stores noch einmal.
 
 1. **Settings laden** (`fetchOnlineSettings` → `GET <configPath>`, erwartet ein Objekt unter
    `data.settings`; optionales `data.wording`, `data.replacements` und `data.mappings` werden mitgenommen;
@@ -1202,6 +1206,14 @@ Da alle Items im Speicher liegen, gibt es keine Nachlade-Requests; die reinen Fu
 - Vor/Zurück in der Sidebar und das automatische Weiterschalten beim Aussetzen bleiben innerhalb der
   gewählten Level-1-Kategorie (`navigableViewItems` in `App.vue`). Online ist das ohne Wirkung, weil dort
   nur der geladene Bucket im Speicher liegt.
+
+**Wann die Auswahl zurückgesetzt wird.** `resetHierarchySelection()` läuft nur, wo eine neue Datenquelle
+beginnt: offline über `onDataSourceOpened` aus `useDataImportExport` (Datei-Import, Beispieldaten,
+Start-from-Scratch; nur nach erfolgreichem Parsen und vor dem Anwenden der neuen Config), online in
+`loadOnlineDataSource` und `closeOnlineDataSource`. Der Download (auch unter neuem Dateinamen) und
+`Reset` lassen die Auswahl stehen; fehlt die Kategorie danach, verwirft sie der Watcher auf die
+Level-1-Optionen. Online ersetzen Gruppenklick und Suchtreffer die Items ebenfalls, ohne die Auswahl
+anzutasten.
 
 ### 12.6 Item-Normalisierung und Wikidata-Mapping
 
@@ -1645,7 +1657,9 @@ Aufbau der Seite:
 Zusatzfunktionen:
 
 - Lightbox für das `scan`-Bild mit Fullscreen-Umschaltung; Fallback-UI bei Bildladefehlern
-  (Liste, Sidebar, Lightbox).
+  (Liste, Sidebar, Lightbox). Die Fehlermarken gelten pro Item-UID und werden zurückgesetzt, sobald
+  `datasetRevision` aus `useViewerData` steigt, also bei jedem Ersetzen der Items (Import, Reset,
+  Online-Ladevorgang), nicht beim Speichern.
 - `beforeunload`-Warnung bei `isDirty`, geänderten Ersetzungsregeln, nicht angewendeten User-Config-Änderungen
   und ungespeicherten Online-Änderungen (`hasPendingOnlineChanges`, auch für nicht geladene Items nach einem
   bestandsweiten Ersetzungslauf).

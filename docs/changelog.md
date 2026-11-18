@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11 - The open category stays open
+
+- Downloading with `Dateiname mit Timestamp` no longer closes the open category and its groups.
+- Loading a file with the same name as the loaded one now shows the categories again and clears the
+  marks of images that failed to load, like any other new file.
+- Online: when two categories are clicked quickly and the first answers last, the second stays marked
+  and shown. A slow load from a previous connection profile can no longer leave its settings, categories
+  or error message behind.
+- Internal: image-failure marks reset on every replacement of the items (`datasetRevision`), the
+  hierarchy only where a new data source starts; the online stores take `isCurrent` and drop stale
+  results themselves.
+
 ## 2026-11 - Sturdier connection test
 
 - `Verbindung testen` gives up after 30 s instead of waiting for the browser, and fails when an address

@@ -4,6 +4,7 @@ import { useAuthStore } from './useAuthStore'
 import { useConnectionProfileStore } from './useConnectionProfileStore'
 import { useOnlineSettingsStore } from './useOnlineSettingsStore'
 import { createLocalStorageMock } from '../../test/helpers/storageMock.js'
+import { createRequestSequence } from '../domain/requestSequence'
 
 describe('useOnlineSettingsStore', () => {
   beforeEach(() => {
@@ -277,6 +278,44 @@ describe('useOnlineSettingsStore', () => {
       const [, init] = globalThis.fetch.mock.calls[1]
       expect(Object.keys(JSON.parse(init.body).data)).toEqual(['collection_items'])
       expect(store.secondaryCollections.value[0].config).toEqual(saved)
+    })
+  })
+  describe('a load overtaken by a newer one', () => {
+    function settingsResponse(version) {
+      return { ok: true, json: async () => ({ data: { settings: { version, fields: {} }, wording: {} } }) }
+    }
+
+    test('a slower earlier load does not overwrite the newer settings or status', async () => {
+      useAuthStore().token.value = 'token-1'
+      const pending = []
+      globalThis.fetch = vi.fn(() => new Promise((resolve, reject) => pending.push({ resolve, reject })))
+      const store = useOnlineSettingsStore()
+      const loads = createRequestSequence()
+
+      const loadOld = store.fetchOnlineSettings({ isCurrent: loads.start() })
+      const loadNew = store.fetchOnlineSettings({ isCurrent: loads.start() })
+
+      pending[1].resolve(settingsResponse(2))
+      expect((await loadNew).ok).toBe(true)
+      pending[0].reject(new Error('old profile unreachable'))
+
+      expect(await loadOld).toEqual({ ok: false, stale: true })
+      expect(store.settings.value.version).toBe(2)
+      expect(store.settingsStatus.value).toBe('ready')
+      expect(store.lastSettingsError.value).toBe('')
+    })
+
+    test('a stale success writes nothing', async () => {
+      useAuthStore().token.value = 'token-1'
+      globalThis.fetch = vi.fn().mockResolvedValue(settingsResponse(1))
+      const store = useOnlineSettingsStore()
+      const loads = createRequestSequence()
+
+      const load = store.fetchOnlineSettings({ isCurrent: loads.start() })
+      loads.invalidate()
+
+      expect(await load).toEqual({ ok: false, stale: true })
+      expect(store.settings.value).toBe(null)
     })
   })
 })

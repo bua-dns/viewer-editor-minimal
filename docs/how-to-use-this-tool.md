@@ -114,6 +114,10 @@ Objekte. Ein Klick öffnet die Kategorie; darunter sind die Objekte nach der zwe
 einklappbar. `Ohne Zuordnung` sammelt Objekte ohne Wert in der ersten Ebene. Vor/Zurück bleibt innerhalb
 der gewählten Kategorie.
 
+Die gewählte Kategorie bleibt offen, wenn Sie herunterladen oder Änderungen mit `Reset` verwerfen. Erst
+eine neu geladene Datei (auch eine mit demselben Namen), Beispieldaten oder `Neu beginnen` zeigen wieder
+die Kästen der ersten Ebene.
+
 Online wird eine Kategorie erst beim Anklicken geladen. Mit dem Schalter `Gesamter Bestand` und `Suchen`
 durchsuchen Sie alle Kategorien auf einmal; `Zurück zu den Kategorien` beendet die Trefferansicht. Felder,
 die der Server nicht durchsuchen kann, nennt die Zeile `Auf dem Server nicht durchsucht:`. Mehr als 500

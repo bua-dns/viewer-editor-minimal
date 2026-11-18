@@ -150,6 +150,7 @@ const {
   importedConfig,
   errorMessage,
   hasData,
+  datasetRevision,
   initializeFromJsonArray,
   importFromJsonText,
   importFromCsvText,
@@ -473,7 +474,7 @@ async function replaceOnlineItems(loadItems) {
   clearSelection()
 
   const isCurrent = onlineItemsLoads.start()
-  const result = await loadItems(onlineSettings.value)
+  const result = await loadItems(onlineSettings.value, isCurrent)
   // A group clicked later, a newer search or a reload of the data source has taken over meanwhile.
   if (!isCurrent()) return { ok: false }
   if (!result.ok) return result
@@ -493,14 +494,15 @@ async function replaceOnlineItems(loadItems) {
 
 // Loads the items of one level-1 group from the server. Returns false when nothing was loaded.
 async function loadOnlineHierarchyLevel1(normalizedLevel1Value) {
-  const result = await replaceOnlineItems((settings) =>
-    fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: normalizedLevel1Value }),
+  const result = await replaceOnlineItems((settings, isCurrent) =>
+    fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: normalizedLevel1Value, isCurrent }),
   )
   return result.ok
 }
 
 async function runOnlineSearch(query) {
-  const searchHits = (settings) => searchOnlineItems({ settings, query, loadExcludedFieldKeys: loadStructuredFieldKeys })
+  const searchHits = (settings, isCurrent) =>
+    searchOnlineItems({ settings, query, loadExcludedFieldKeys: loadStructuredFieldKeys, isCurrent })
   const result = await replaceOnlineItems(searchHits)
   // Loading the hits clears the query; keep it as the local filter over them.
   if (result.ok) searchQuery.value = query
@@ -772,6 +774,8 @@ const {
   resetReplacements,
   dataSourceViewerSettings,
   setDataSourceViewerSettings,
+  // Called before the new data's config is applied, so the hierarchy watchers see the reset first.
+  onDataSourceOpened: () => resetHierarchySelection(),
 })
 
 function onReset() {
@@ -863,8 +867,6 @@ function updateTopbarCondensedState() {
 }
 
 onMounted(() => {
-  document.documentElement.style.setProperty('--color-primary', primaryColor.value)
-
   // Die Sticky-Offsets der Topbar/Tab-Reihe/Edit-Kopfzeile haengen an den hier
   // gesetzten CSS-Variablen.
   window.addEventListener('resize', updateStickyMeasurements)
@@ -907,24 +909,18 @@ onBeforeUnmount(() => {
   }
 })
 
-watch(
-  () => primaryColor.value,
-  (nextPrimaryColor) => {
-    document.documentElement.style.setProperty('--color-primary', nextPrimaryColor)
-  },
-)
+// On :root, not on the app shell: the base styles read the color at body level.
+watch(primaryColor, (nextColor) => document.documentElement.style.setProperty('--color-primary', nextColor), {
+  immediate: true,
+})
 
-watch(
-  () => importFileName.value,
-  () => {
-    failedListImages.value = new Set()
-    sidebarImageLoadFailed.value = false
-    lightboxImageLoadFailed.value = false
-    hasSelectedHierarchyLevel1.value = false
-    selectedHierarchyLevel1.value = ''
-    expandedHierarchyLevel2Values.value = []
-  },
-)
+// New items bring new UIDs, so old image failures no longer apply. The hierarchy is reset by the
+// handlers that open a new data source (`onDataSourceOpened`, online loads), not by this watcher.
+watch(datasetRevision, () => {
+  failedListImages.value = new Set()
+  sidebarImageLoadFailed.value = false
+  lightboxImageLoadFailed.value = false
+})
 
 watch(
   () => selectedRawItem.value?.scan,
@@ -1073,7 +1069,7 @@ function discardStaleOnlineLoad() {
 // Loads settings, then (unless config-only) the items. `isCurrent` turns false when the mode,
 // session, user or profile changes meanwhile; the stale run then stops before writing.
 async function loadOnlineDataSource({ configOnly, isCurrent }) {
-  const result = await fetchOnlineSettings()
+  const result = await fetchOnlineSettings({ isCurrent })
   if (!isCurrent()) return discardStaleOnlineLoad()
   if (!result.ok) {
     clearOnlineWording()
@@ -1102,7 +1098,7 @@ async function loadOnlineDataSource({ configOnly, isCurrent }) {
   secondaryItems.initialize()
   if (configOnly) return
 
-  const itemsResult = await fetchOnlineItems({ settings: result.settings })
+  const itemsResult = await fetchOnlineItems({ settings: result.settings, isCurrent })
   if (!isCurrent()) return discardStaleOnlineLoad()
   if (!itemsResult.ok) return
 
