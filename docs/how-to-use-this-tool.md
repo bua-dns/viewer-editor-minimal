@@ -76,8 +76,8 @@ Datei-Upload und -Download sind online ausgeblendet; die Daten liegen in der Dat
 
 Abmelden, der Wechsel nach `Offline`, `Nur Konfiguration laden`, ein geändertes Verbindungsprofil und der
 Wechsel in eine andere Kategorie würden ungespeicherte Online-Änderungen verwerfen. Die App fragt deshalb
-vorher: `Ungespeicherte Online-Änderungen werden verworfen. Fortfahren?` Mit *Abbrechen* bleibt alles,
-wie es ist. Speichern Sie im Zweifel vorher.
+vorher in einem Dialog `Ungespeicherte Änderungen verwerfen?`. Mit *Abbrechen* (oder `Escape`) bleibt
+alles, wie es ist; *Änderungen verwerfen* führt die Aktion aus. Speichern Sie im Zweifel vorher.
 
 ### Wenn jemand anderes gleichzeitig arbeitet
 

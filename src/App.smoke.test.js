@@ -391,11 +391,14 @@ describe('App.vue online', () => {
     await selectByCaption('Kiefer')
     await wrapper.find('#field-title').setValue('Waldkiefer')
 
-    globalThis.confirm.mockReturnValueOnce(false)
     await buttonByText('Abmelden', 'Logout').trigger('click')
     await flushPromises()
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(true)
+    await discardDialogButton('Abbrechen', 'Cancel').trigger('click')
+    await flushPromises()
 
-    expect(globalThis.confirm).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    expect(globalThis.confirm).not.toHaveBeenCalled()
     expect(buttonByText('Abmelden', 'Logout')).toBeTruthy()
     expect(wrapper.find('#field-title').element.value).toBe('Waldkiefer')
 
@@ -437,6 +440,11 @@ describe('App.vue online hierarchy', () => {
     expect(itemRequests.every((url) => url.includes('filters[region][$eq]=Brandenburg'))).toBe(true)
   })
 })
+
+// The confirmation modal asked before unsaved online changes are discarded (plan 0.2).
+function discardDialogButton(...texts) {
+  return wrapper.find('[role="alertdialog"]').findAll('button').find((button) => texts.includes(button.text()))
+}
 
 async function selectByCaption(caption) {
   const target = cardByCaption(caption) || wrapper.findAll('[role="button"]').find((node) => node.text().includes(caption))

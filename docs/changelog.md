@@ -2,6 +2,9 @@
 
 ## 2026-11 - App.vue split into tested parts
 
+- Online: before unsaved changes are discarded (logout, switching to offline, `Nur Konfiguration laden`,
+  another connection profile, another category, a search), the app now asks in its own dialog instead of
+  the browser's `confirm` box. `Escape` or `Abbrechen` keeps everything as it is.
 - Hierarchy: after `Alle Unterkategorien einklappen`, creating or editing an item no longer opens a group
   again. When a level-2 value is edited so that a group disappears, the group is also dropped from the
   open ones, even if the number of items stays the same.

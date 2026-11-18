@@ -12,6 +12,7 @@ import { useDataTransferStore } from './stores/useDataTransferStore'
 import { useReplacementsStore } from './stores/useReplacementsStore'
 import DataTransferControls from './components/DataTransferControls.vue'
 import StartFromScratchModal from './components/StartFromScratchModal.vue'
+import ConfirmDiscardModal from './components/ConfirmDiscardModal.vue'
 import LightboxModal from './components/LightboxModal.vue'
 import ListPanel from './components/ListPanel.vue'
 import AppTabs from './components/AppTabs.vue'
@@ -393,11 +394,12 @@ function onCreateItem() {
 
 // Replaces the loaded online items with what `loadItems(settings)` returns (a level-1 group, the
 // hits of a search, or nothing). Resolves to that result; `ok` is false when nothing was loaded.
-async function replaceOnlineItems(loadItems) {
+// `discardReason` (`bucket-switch` or `search`) is what the user is asked about when changes are pending.
+async function replaceOnlineItems(loadItems, discardReason) {
   if (!connectionProfile.value) return { ok: false }
   if (!onlineSettings.value || typeof onlineSettings.value !== 'object') return { ok: false }
   // Replacing the items drops the pending item changes.
-  if (!confirmDiscardPendingOnlineChanges({ includeReplacements: false })) return { ok: false }
+  if (!(await confirmDiscardPendingOnlineChanges(discardReason))) return { ok: false }
   clearSelection()
 
   const isCurrent = onlineItemsLoads.start()
@@ -421,16 +423,16 @@ async function replaceOnlineItems(loadItems) {
 
 // Loads the items of one level-1 group from the server. Returns false when nothing was loaded.
 async function loadOnlineHierarchyLevel1(normalizedLevel1Value) {
-  const result = await replaceOnlineItems((settings, isCurrent) =>
-    fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: normalizedLevel1Value, isCurrent }),
-  )
+  const loadGroup = (settings, isCurrent) =>
+    fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: normalizedLevel1Value, isCurrent })
+  const result = await replaceOnlineItems(loadGroup, 'bucket-switch')
   return result.ok
 }
 
 async function runOnlineSearch(query) {
   const searchHits = (settings, isCurrent) =>
     searchOnlineItems({ settings, query, loadExcludedFieldKeys: loadStructuredFieldKeys, isCurrent })
-  const result = await replaceOnlineItems(searchHits)
+  const result = await replaceOnlineItems(searchHits, 'search')
   // Loading the hits clears the query; keep it as the local filter over them.
   if (result.ok) searchQuery.value = query
   return result
@@ -443,7 +445,7 @@ async function returnToCategories() {
     if (isLoaded) hierarchy.expandInitial()
     return { ok: isLoaded }
   }
-  return replaceOnlineItems(async () => ({ ok: true, items: [], itemsPath: activeItemsPath.value }))
+  return replaceOnlineItems(async () => ({ ok: true, items: [], itemsPath: activeItemsPath.value }), 'bucket-switch')
 }
 
 const { saveOnlineChanges: onSaveOnlineChanges, saveOnlineItemChanges } = useOnlineSave({
@@ -985,6 +987,8 @@ watch(
 
     <DeriveItemDialog :dialog="derivation.dialog" :title="derivation.actionLabel"
       @confirm="derivation.confirmDerivation" @close="derivation.closeDerivation" />
+
+    <ConfirmDiscardModal />
 
     <StartFromScratchModal :is-open="isStartFromScratchModalOpen" :error-message="startFromScratchModalError"
       @close="onStartFromScratchClose" @submit="onStartFromScratchSubmit" />

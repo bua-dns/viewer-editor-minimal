@@ -975,6 +975,14 @@
     "de": "Ungespeicherte Online-Änderungen werden verworfen. Fortfahren?",
     "en": "Unsaved online changes will be discarded. Continue?"
   },
+  "onlineDiscardPendingConfirmButton": {
+    "de": "Änderungen verwerfen",
+    "en": "Discard changes"
+  },
+  "onlineDiscardPendingTitle": {
+    "de": "Ungespeicherte Änderungen verwerfen?",
+    "en": "Discard unsaved changes?"
+  },
   "footerIdentityCredit": {
     "de": "Ein Tool von Digitales Netzwerk Sammlungen\nBerlin University Alliance",
     "en": "A tool by the Digital Network for Collections\nBerlin University Alliance"

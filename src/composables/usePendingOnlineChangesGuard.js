@@ -1,17 +1,40 @@
-import { computed } from 'vue'
-import { useAppConfigStore } from '../stores/useAppConfigStore'
+import { computed, ref } from 'vue'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useOnlineModeStore } from '../stores/useOnlineModeStore'
 import { useOnlineUpdatesStore } from '../stores/useOnlineUpdatesStore'
 import { useReplacementsStore } from '../stores/useReplacementsStore'
 
+// Reasons whose action keeps the replacement rules: only the item changes are at stake.
+const REASONS_KEEPING_REPLACEMENTS = new Set(['bucket-switch', 'search'])
+
+// The open question, rendered by ConfirmDiscardModal: `{ reason, resolve }` or null. Module-level, so
+// every caller and the one modal share it.
+const discardRequest = ref(null)
+
+function answerDiscardRequest(confirmed) {
+  const request = discardRequest.value
+  if (!request) return
+  discardRequest.value = null
+  request.resolve(Boolean(confirmed))
+}
+
+function askToDiscard(reason) {
+  // A new question replaces an unanswered one, which counts as cancelled.
+  answerDiscardRequest(false)
+  return new Promise((resolve) => {
+    discardRequest.value = { reason, resolve }
+  })
+}
+
 /**
  * Unsaved online work: item edits and new items (pending updates) plus changed replacement rules.
- * Every action that reloads or leaves the online data (logout, offline mode, config-only toggle,
- * another connection profile, another level-1 group) asks before dropping it.
+ * Every action that reloads or leaves the online data asks before dropping it:
+ * `confirmDiscardPendingOnlineChanges(reason)` resolves to true right away when nothing would be
+ * lost, otherwise once the user has answered the confirmation modal (ConfirmDiscardModal).
+ * `reason` is one of `bucket-switch`, `search` (both keep the replacement rules), `mode-switch`,
+ * `config-only`, `logout`, `profile-change`.
  */
 export function usePendingOnlineChangesGuard() {
-  const { t } = useAppConfigStore()
   const { appMode } = useOnlineModeStore()
   const { hasOnlineSession } = useAuthStore()
   const { hasPendingUpdates } = useOnlineUpdatesStore()
@@ -22,16 +45,21 @@ export function usePendingOnlineChangesGuard() {
     () => isOnlineSession.value && (hasPendingUpdates.value || hasReplacementsChanges.value),
   )
 
-  /** `includeReplacements: false` for actions that keep the replacement rules (group switch). */
-  function confirmDiscardPendingOnlineChanges({ includeReplacements = true } = {}) {
-    const hasPending = includeReplacements
-      ? hasPendingOnlineChanges.value
-      : isOnlineSession.value && hasPendingUpdates.value
-    if (!hasPending) return true
-    return globalThis.confirm(
-      t('onlineDiscardPendingConfirm', 'Unsaved online changes will be discarded. Continue?'),
-    )
+  function wouldDiscard(reason) {
+    if (REASONS_KEEPING_REPLACEMENTS.has(reason)) return isOnlineSession.value && hasPendingUpdates.value
+    return hasPendingOnlineChanges.value
   }
 
-  return { isOnlineSession, hasPendingOnlineChanges, confirmDiscardPendingOnlineChanges }
+  async function confirmDiscardPendingOnlineChanges(reason) {
+    if (!wouldDiscard(reason)) return true
+    return askToDiscard(reason)
+  }
+
+  return {
+    isOnlineSession,
+    hasPendingOnlineChanges,
+    confirmDiscardPendingOnlineChanges,
+    discardRequest,
+    answerDiscardRequest,
+  }
 }

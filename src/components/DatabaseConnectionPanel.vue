@@ -75,9 +75,9 @@ function isSameEndpoint(left, right) {
 }
 
 // Another base URL or config path reloads the online data and drops unsaved online changes.
-function confirmProfileChange(nextProfile = null) {
+async function confirmProfileChange(nextProfile = null) {
   if (nextProfile && isSameEndpoint(nextProfile, connectionProfile.value)) return true
-  return confirmDiscardPendingOnlineChanges()
+  return confirmDiscardPendingOnlineChanges('profile-change')
 }
 
 function hydrateFormFromStore() {
@@ -100,7 +100,7 @@ function triggerUpload() {
 
 // Saving runs the connection test first; a profile that fails it is not stored.
 async function onSave() {
-  if (!confirmProfileChange(form.value)) return
+  if (!(await confirmProfileChange(form.value))) return
   fieldErrors.value = {}
   isSaving.value = true
   const result = await saveConnectionProfile(form.value)
@@ -125,8 +125,8 @@ function onResetToSaved() {
   setStatus('neutral', t('dbConnectionResetForm', 'Form reset to saved profile.'))
 }
 
-function onClearSaved() {
-  if (!confirmProfileChange()) return
+async function onClearSaved() {
+  if (!(await confirmProfileChange())) return
   clearConnectionProfile()
   hydrateFormFromStore()
   fieldErrors.value = {}
@@ -157,7 +157,7 @@ async function onUploadFileChange(event) {
   event.target.value = ''
   if (!file) return
 
-  if (!confirmProfileChange()) return
+  if (!(await confirmProfileChange())) return
   const text = await file.text()
   isSaving.value = true
   const result = await importConnectionProfileFromJsonText(text)

@@ -232,6 +232,8 @@ Entscheidungen und Fallstricke:
 - `ReplacementsUnit.vue` - Inline-Eingabe für neue Ersetzungen (Sidebar und Tab)
 - `LightboxModal.vue` - Modal für die Scan-Vollansicht inkl. Fullscreen
 - `StartFromScratchModal.vue` - Modal für den "Neu beginnen"-Flow
+- `ConfirmDiscardModal.vue` - Rückfrage vor dem Verwerfen ungespeicherter Online-Änderungen; zeigt die
+  offene Frage aus `usePendingOnlineChangesGuard`
 - `DeriveItemDialog.vue` - Bestätigungsdialog für `Item ableiten`: Vorschau der Werte, Hinweis aufs
   Vorab-Speichern, Ergebnis bzw. Fehler (siehe [12.12](#1212-items-ableiten))
 - `DerivationRuleEditor.vue` - Editor der Ableitungsregel im Tab `Konfiguration` (unter der Feldkonfiguration)
@@ -963,6 +965,9 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
     `Änderungen speichern`-Flow per `PUT` schreibt (siehe [12.8](#128-update-flow-bestehende-items)).
   - Im Hierarchie-Modus sind Änderungen an nicht geladenen Items daher erst nach dem Speichern und
     erneutem Laden des jeweiligen Level-1-Buckets sichtbar; die Zusammenfassung nennt beide Zahlen.
+  - Vor einem Bucket-Wechsel muss gespeichert werden: der Wechsel ersetzt die geladenen Items und
+    verwirft dabei alle Pending-Updates, auch die des Laufs für nicht geladene Items. Stehen welche an,
+    fragt die App vorher nach (siehe [12.5](#125-hierarchie-und-level-1-buckets)).
   - `Configuration only` verhindert den Collection-Durchlauf **nicht**: der Schalter steuert das
     Startverhalten, ein ausgelöster Ersetzungslauf greift bewusst auf die Collection zu.
 - Status und Ergebnis des letzten Laufs (`applyStatus`, `lastApplySummary`, `lastApplyError`) liegen im
@@ -1078,7 +1083,11 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
 - **Rückfrage vor dem Verwerfen:** Logout, Wechsel auf `Offline`, der Toggle `Configuration only` und
   ein Verbindungsprofil mit anderer `baseUrl`/anderem `configPath` (Speichern, Import, Löschen) laden
   die Online-Daten neu. Stehen ungespeicherte Item-Änderungen oder geänderte Ersetzungsregeln an, fragt
-  `usePendingOnlineChangesGuard` vorher (`onlineDiscardPendingConfirm`).
+  `usePendingOnlineChangesGuard` vorher: `confirmDiscardPendingOnlineChanges(reason)` liefert ein
+  `Promise<boolean>` und öffnet dafür `ConfirmDiscardModal.vue` (in `App.vue` einmal eingebunden; Escape
+  und Klick neben den Dialog brechen ab). `reason` ist `mode-switch`, `config-only`, `logout`,
+  `profile-change`, `bucket-switch` oder `search`; die letzten beiden behalten die Ersetzungsregeln und
+  fragen deshalb nur bei ungespeicherten Item-Änderungen. Eine neue Frage bricht eine offene ab.
 
 ### 12.3 Initialisierungsfluss
 
@@ -1197,7 +1206,7 @@ Wikidata-Feld nicht als populierbare Relation/Komponente existiert.
   Collection ungefiltert geladen; clientseitig bleiben in beiden Fällen nur Items ohne Level-1-Wert
   (auch reine Leerzeichen zählen als leer).
 - **Wechsel des Level-1-Buckets** lädt die Items neu und verwirft dabei ausstehende Online-Änderungen
-  (`clearOnlineUpdates`). Gibt es welche, fragt die App vorher nach (`onlineDiscardPendingConfirm`);
+  (`clearOnlineUpdates`). Gibt es welche, fragt die App vorher nach (Dialog, siehe [12.2](#122-login-modal));
   bei Abbruch bleibt der aktuelle Bucket samt Änderungen stehen. Während ein Bucket lädt, sind die
   Level-1-Boxen gesperrt (`hierarchyLoading`); kommt trotzdem ein älteres Ergebnis nach einem neueren an,
   wird es verworfen (Request-Sequenz, siehe [12.3](#123-initialisierungsfluss)).
@@ -1805,7 +1814,7 @@ Formularzustand, nicht über Layout-Klassen:
 | Online-Start | Settings vor Items, Items erscheinen |
 | Online-Hierarchie | Mit Hierarchie laden nur die Boxen; ein Klick lädt die Items der Box mit `filters[<Feld>][$eq]` und öffnet die erste Level-2-Gruppe |
 | Online speichern | genau ein `PUT` mit nur dem geänderten Feld |
-| Abmelden mit Änderungen | fragt; Abbrechen behält Änderung und Sitzung, `beforeunload` warnt weiter |
+| Abmelden mit Änderungen | fragt im Dialog; Abbrechen behält Änderung und Sitzung, `beforeunload` warnt weiter |
 
 **Nicht getestet:** einzelne Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
 `missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab
