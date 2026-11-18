@@ -1720,30 +1720,50 @@ Zusatzfunktionen:
 
 Interne Aufteilung:
 
-- Die Tab-Liste (Key, Wording-Handle, Fallback) ist eine Konstante in `App.vue`, weil die Panels dort
-  liegen; `AppTabs.vue` rendert sie und übernimmt die Tastatursteuerung, `LanguageSwitch.vue` den
-  Sprachumschalter.
-- `ItemSidebar.vue` rendert den Editierbereich; Props und Events kommen aus `App.vue`, Texte,
-  `dataInspectionMode` und der Online-Save-Status aus den Stores. `isExtendedEditMode`, Lightbox und
-  `Escape` bleiben in `App.vue`, weil Grid-Klasse und Liste davon abhängen.
-- Reihenfolge der Composables: `useHierarchyNavigation` vor `useCollectionSearch`, das ihren Zustand liest;
-  `useOnlineSession` zuletzt, damit sein Session-Watcher wie bisher nach den Auswahl-Watchern läuft.
-  Rückrufe in später erzeugte Composables (`clearSelection`, `clearSearchResults`, `loadBucket`,
-  `runOnlineSearch`, `returnToCategories`) sind spät gebundene Pfeilfunktionen.
-- `useSelectionNavigation.js` kapselt `selectedFilteredIndex`, `canGoPrevious`, `canGoNext` sowie
-  Vor/Zurück und Auswahl aufheben - jeweils gegen die **aktuelle** gefilterte Reihenfolge.
-- `useDataImportExport.js` kapselt Dateityp-Checks, Importpfade, Beispieldaten, Start-from-Scratch,
-  Download und Reset.
-- `App.vue` bleibt Composition-Root und beschränkt sich auf Verdrahtung von Komponenten, Stores,
-  Watchern und Lifecycle-Events.
-- `useStickyHeaderMetrics.js`: Die Höhen von Topbar, Tab-Reihe und Edit-Header werden per `ResizeObserver` gemessen und als
-  CSS-Variablen (`--ve-header-offset`, `--ve-tabs-row-height`, `--ve-edit-sticky-stack-height`) auf
-  `.app-shell` für die Sticky-Offsets gesetzt. Beobachtet wird explizit die **Border-Box**, weil das
-  Ein-/Ausklappen der Topbar nur das Padding ändert und die Content-Box (Default des
-  `ResizeObserver`) dabei unverändert bleibt. `App.vue` ruft `attach()` als Erstes in `onMounted` auf
-  und `detach()` in `onBeforeUnmount`.
-- `onMounted` wartet auf keine Anfrage mehr: Grundkonfiguration und Wording sind bereits vor dem Mount
-  geladen (`main.js`), das Verbindungsprofil wird synchron initialisiert.
+**Regel (Composition-Root).** `App.vue` verdrahtet nur: Stores, Composables, Komponenten, die Watcher, die
+keinem Composable gehören, und die Lifecycle-Events. Neue Logik, die zwei oder mehr Stores koordiniert,
+kommt in ein `use*`-Composable mit injizierten Abhängigkeiten und eigenem Test (Muster:
+`useReplacementsApply.js`); ein neuer Markup-Block mit eigenem UI-State wird eine Komponente.
+
+Was wo liegt:
+
+| Verantwortung | Modul |
+| --- | --- |
+| Sticky-Header-Stack (Höhen als CSS-Variablen, Einklappen der Topbar) | `useStickyHeaderMetrics.js` |
+| Tab-Leiste und Tastatursteuerung; Sprachumschalter | `AppTabs.vue`, `LanguageSwitch.vue` |
+| Editierbereich des gewählten Items | `ItemSidebar.vue` |
+| Hierarchie-Ansicht (beide Modi) | `useHierarchyNavigation.js` |
+| Suchbereich, Trefferansicht, navigierbare Items | `useCollectionSearch.js` |
+| Online-Datenquelle öffnen/schließen, Items ersetzen (Gruppe, Suche) | `useOnlineSession.js` |
+| `Konfiguration anwenden` und Viewer-Einstellungen zurückschreiben | `useConfigApply.js` |
+| Feldänderungen, neues Item, Aussetzen, Kandidaten | `useItemEditing.js` |
+| Rückfrage vor dem Verwerfen und das Verwerfen selbst | `usePendingOnlineChangesGuard.js`, `ConfirmDiscardModal.vue` |
+| Speichern online | `useOnlineSave.js` |
+| Auswahl, Vor/Zurück, Auswahl aufheben (gegen die **aktuelle** gefilterte Reihenfolge) | `useSelectionNavigation.js` |
+| Import, Export, Beispieldaten, Start-from-Scratch, Reset | `useDataImportExport.js` |
+
+In `App.vue` bleiben: die Tab-Liste (Key, Wording-Handle, Fallback; die Panels liegen dort), `activeTab`,
+Lightbox, Start-from-Scratch-Modal, `isExtendedEditMode` (Grid-Klasse und Liste hängen daran), die
+gemeinsamen `ListPanel`-Props (`listPanelSharedProps`), die Watcher auf `primaryColor`, `datasetRevision`,
+`selectedRawItem` und `appliedMarkAsEditedBasis`, `beforeunload`/`Escape` und die Startsequenz in
+`onMounted`.
+
+**Reihenfolge ist verbindlich.** Watcher, die im selben Tick auslösen, laufen in Erzeugungsreihenfolge.
+`useHierarchyNavigation` kommt vor `useCollectionSearch`, das ihren Zustand liest; `useItemEditing` und
+`useOnlineSession` werden dort erzeugt, wo früher ihre Watcher standen, sodass der Session-Watcher
+weiterhin zuletzt (vor `appliedMarkAsEditedBasis`) läuft. Rückrufe in später erzeugte Composables
+(`clearSelection`, `clearSearchResults`, `loadBucket`, `runOnlineSearch`, `returnToCategories`) sind spät
+gebundene Pfeilfunktionen; kein Composable importiert ein anderes.
+
+**Sticky-Metriken.** `useStickyHeaderMetrics` misst Topbar, Tab-Reihe und Edit-Header per
+`ResizeObserver` und setzt `--ve-header-offset`, `--ve-tabs-row-height` und
+`--ve-edit-sticky-stack-height` auf `.app-shell`. Beobachtet wird die **Border-Box**, weil das
+Ein-/Ausklappen der Topbar nur das Padding ändert und die Content-Box (Default des `ResizeObserver`) dabei
+unverändert bleibt. `App.vue` ruft `attach()` als Erstes in `onMounted` auf und `detach()` in
+`onBeforeUnmount`.
+
+**Start.** `onMounted` wartet auf keine Anfrage: Grundkonfiguration und Wording sind vor dem Mount geladen
+(`main.js`), das Verbindungsprofil wird synchron initialisiert, und zwar vor dem gespeicherten App-Modus.
 
 ---
 
@@ -1841,7 +1861,12 @@ Formularzustand, nicht über Layout-Klassen:
 | Online speichern | genau ein `PUT` mit nur dem geänderten Feld |
 | Abmelden mit Änderungen | fragt im Dialog; Abbrechen behält Änderung und Sitzung, `beforeunload` warnt weiter |
 
-**Nicht getestet:** einzelne Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
+**Composables und Komponenten aus `App.vue`.** Jedes herausgelöste Composable hat einen eigenen Test in
+`node` mit injizierten Abhängigkeiten (`useHierarchyNavigation`, `useOnlineSession`, `useConfigApply`,
+`useItemEditing`; `useStickyHeaderMetrics` in `jsdom`); `AppTabs`, `ItemSidebar` und `ConfirmDiscardModal`
+(über `usePendingOnlineChangesGuard.test.js`) werden in `jsdom` montiert.
+
+**Nicht getestet:** die übrigen Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
 `missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab
 `Konfiguration` und das Layout (Sticky-Stack, Container Queries).
 
