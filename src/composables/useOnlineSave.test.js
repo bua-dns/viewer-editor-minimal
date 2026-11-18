@@ -11,6 +11,7 @@ const state = {
   hasPendingOnlineChanges: ref(false),
   saveOnlineUpdates: vi.fn(),
   persistOnlineReplacements: vi.fn(),
+  settingsForItemsPath: () => ({}),
   markReplacementsAsSaved: vi.fn(),
 }
 
@@ -22,7 +23,10 @@ vi.mock('../stores/useConnectionProfileStore', () => ({
   useConnectionProfileStore: () => ({ connectionProfile: state.connectionProfile }),
 }))
 vi.mock('../stores/useOnlineSettingsStore', () => ({
-  useOnlineSettingsStore: () => ({ persistOnlineReplacements: state.persistOnlineReplacements }),
+  useOnlineSettingsStore: () => ({
+    persistOnlineReplacements: state.persistOnlineReplacements,
+    settingsForItemsPath: state.settingsForItemsPath,
+  }),
 }))
 vi.mock('../stores/useOnlineUpdatesStore', () => ({
   useOnlineUpdatesStore: () => ({ hasPendingUpdates: state.hasPendingUpdates, saveOnlineUpdates: state.saveOnlineUpdates }),
@@ -84,7 +88,11 @@ describe('useOnlineSave', () => {
     const { saveOnlineChanges, viewerData } = setup()
 
     await expect(saveOnlineChanges()).resolves.toBe(true)
-    expect(state.saveOnlineUpdates).toHaveBeenCalledWith({ profile: state.connectionProfile.value, token: 't' })
+    expect(state.saveOnlineUpdates).toHaveBeenCalledWith({
+      profile: state.connectionProfile.value,
+      token: 't',
+      settingsForItemsPath: state.settingsForItemsPath,
+    })
     expect(state.persistOnlineReplacements).toHaveBeenCalledWith(
       { allFields: { a: 'b' } },
       { profile: state.connectionProfile.value, token: 't' },

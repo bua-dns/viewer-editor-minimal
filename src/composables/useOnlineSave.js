@@ -17,7 +17,7 @@ export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnaps
   const { appMode } = useOnlineModeStore()
   const { isAuthenticated, token } = useAuthStore()
   const { connectionProfile } = useConnectionProfileStore()
-  const { persistOnlineReplacements } = useOnlineSettingsStore()
+  const { persistOnlineReplacements, settingsForItemsPath } = useOnlineSettingsStore()
   const { hasPendingUpdates, saveOnlineUpdates, saveOnlineItem, hasPendingChangesForItem } = useOnlineUpdatesStore()
   const { hasReplacementsChanges, createReplacementsPayload, markReplacementsAsSaved } = useReplacementsStore()
   const { hasPendingOnlineChanges } = usePendingOnlineChangesGuard()
@@ -49,7 +49,7 @@ export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnaps
     if (!hasPendingOnlineChanges.value) return true
     if (!hasPendingUpdates.value) return persistReplacementRulesIfChanged()
 
-    const result = await saveOnlineUpdates({ profile: connectionProfile.value, token: token.value || '' })
+    const result = await saveOnlineUpdates({ ...onlineConnection(), settingsForItemsPath })
     const rulesSaved = await persistReplacementRulesIfChanged()
 
     if (result.ok) {
@@ -65,7 +65,7 @@ export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnaps
     if (!canWrite()) return false
     if (!hasPendingChangesForItem(item)) return true
 
-    const result = await saveOnlineItem({ profile: connectionProfile.value, token: token.value || '', item })
+    const result = await saveOnlineItem({ ...onlineConnection(), settingsForItemsPath, item })
     if (!result.ok) return false
 
     const itemIndex = rawItems.value.indexOf(item)
