@@ -430,12 +430,7 @@ describe('App.vue online', () => {
 
   test('saving sends one PUT with only the changed field', async () => {
     const requests = stubStrapi()
-    startOnlineSession()
-    await mountApp()
-    await waitForCaptions(['Eiche', 'Kiefer'])
-
-    await selectByCaption('Kiefer')
-    await wrapper.find('#field-title').setValue('Waldkiefer')
+    await openOnlineAndRenamePine()
     await buttonByText('Änderungen speichern', 'Save changes').trigger('click')
     await vi.waitFor(async () => {
       await flushPromises()
@@ -448,11 +443,7 @@ describe('App.vue online', () => {
 
   test('logging out with a pending change asks first; cancelling keeps the change (plan 0.2)', async () => {
     stubStrapi()
-    startOnlineSession()
-    await mountApp()
-    await waitForCaptions(['Eiche', 'Kiefer'])
-    await selectByCaption('Kiefer')
-    await wrapper.find('#field-title').setValue('Waldkiefer')
+    await openOnlineAndRenamePine()
 
     await buttonByText('Abmelden', 'Logout').trigger('click')
     await flushPromises()
@@ -492,12 +483,8 @@ describe('App.vue online data source', () => {
 
   test('switching offline asks, then clears the online wording and pending changes (scenario 6)', async () => {
     stubStrapi({ wording: { appTitle: { de: 'Online-Titel', en: 'Online title' } } })
-    startOnlineSession()
-    await mountApp()
-    await waitForCaptions(['Eiche', 'Kiefer'])
+    await openOnlineAndRenamePine()
     expect(wrapper.find('h1').text()).toBe('Online-Titel')
-    await selectByCaption('Kiefer')
-    await wrapper.find('#field-title').setValue('Waldkiefer')
 
     await buttonByText('Offline').trigger('click')
     await flushPromises()
@@ -572,6 +559,15 @@ describe('App.vue online hierarchy', () => {
 // The confirmation modal asked before unsaved online changes are discarded (plan 0.2).
 function discardDialogButton(...texts) {
   return wrapper.find('[role="alertdialog"]').findAll('button').find((button) => texts.includes(button.text()))
+}
+
+// Logs in with the stubbed Strapi and leaves one pending change: Kiefer renamed to Waldkiefer.
+async function openOnlineAndRenamePine() {
+  startOnlineSession()
+  await mountApp()
+  await waitForCaptions(['Eiche', 'Kiefer'])
+  await selectByCaption('Kiefer')
+  await wrapper.find('#field-title').setValue('Waldkiefer')
 }
 
 async function selectByCaption(caption) {

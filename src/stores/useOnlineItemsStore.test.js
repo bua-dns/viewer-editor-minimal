@@ -8,6 +8,11 @@ const connection = {
   token: 'token-1',
 }
 
+// A one-page Strapi list response with these rows.
+function rowsResponse(rows) {
+  return { ok: true, json: async () => ({ data: rows, meta: { pagination: { pageCount: 1 } } }) }
+}
+
 describe('useOnlineItemsStore', () => {
   beforeEach(() => {
     useOnlineItemsStore().clearOnlineItems()
@@ -22,28 +27,19 @@ describe('useOnlineItemsStore', () => {
   })
 
   test('loads and sanitizes online items using settings.itemsPath', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        data: [
-          {
-            id: 1,
-            documentId: 'abc',
-            label: '0_00571',
-            date_indicated: '1956-01-12',
-            scan: 'https://example.org/scan.jpg',
-          },
-        ],
-        meta: {
-          pagination: {
-            pageCount: 1,
-          },
-        },
-      }),
-    })
+    globalThis.fetch = vi.fn().mockResolvedValue(rowsResponse([
+      {
+        id: 1,
+        documentId: 'abc',
+        label: '0_00571',
+        date_indicated: '1956-01-12',
+        scan: 'https://example.org/scan.jpg',
+      },
+    ]))
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({ ...connection,
+    const result = await store.fetchOnlineItems({
+      ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         fields: {
@@ -70,29 +66,20 @@ describe('useOnlineItemsStore', () => {
   })
 
   test('supports Strapi attributes shape and falls back to numeric id', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        data: [
-          {
-            id: 5,
-            attributes: {
-              label: 'A-5',
-              scan: 'https://example.org/a5.jpg',
-              updatedAt: '2026-07-22T11:00:00.000Z',
-            },
-          },
-        ],
-        meta: {
-          pagination: {
-            pageCount: 1,
-          },
+    globalThis.fetch = vi.fn().mockResolvedValue(rowsResponse([
+      {
+        id: 5,
+        attributes: {
+          label: 'A-5',
+          scan: 'https://example.org/a5.jpg',
+          updatedAt: '2026-07-22T11:00:00.000Z',
         },
-      }),
-    })
+      },
+    ]))
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({ ...connection,
+    const result = await store.fetchOnlineItems({
+      ...connection,
       settings: {
         itemsPath: '/api/index-cards?foo=bar',
         fields: {
@@ -116,24 +103,15 @@ describe('useOnlineItemsStore', () => {
   })
 
   test('fails when online item has no stable identifier', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        data: [
-          {
-            label: 'Missing id',
-          },
-        ],
-        meta: {
-          pagination: {
-            pageCount: 1,
-          },
-        },
-      }),
-    })
+    globalThis.fetch = vi.fn().mockResolvedValue(rowsResponse([
+      {
+        label: 'Missing id',
+      },
+    ]))
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({ ...connection,
+    const result = await store.fetchOnlineItems({
+      ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         fields: {
@@ -148,25 +126,16 @@ describe('useOnlineItemsStore', () => {
   })
 
   test('loads hierarchy level-1 options without fetching full item payload', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        data: [
-          { id: 1, level_1: 'A' },
-          { id: 2, level_1: 'B' },
-          { id: 3, level_1: 'A' },
-          { id: 4, level_1: '' },
-        ],
-        meta: {
-          pagination: {
-            pageCount: 1,
-          },
-        },
-      }),
-    })
+    globalThis.fetch = vi.fn().mockResolvedValue(rowsResponse([
+      { id: 1, level_1: 'A' },
+      { id: 2, level_1: 'B' },
+      { id: 3, level_1: 'A' },
+      { id: 4, level_1: '' },
+    ]))
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({ ...connection,
+    const result = await store.fetchOnlineItems({
+      ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         hierarchyFields: ['level_1', 'level_2'],
@@ -193,7 +162,8 @@ describe('useOnlineItemsStore', () => {
     globalThis.fetch = vi.fn()
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({ ...connection,
+    const result = await store.fetchOnlineItems({
+      ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         hierarchyFields: ['level_1', 'level_2'],
@@ -216,23 +186,14 @@ describe('useOnlineItemsStore', () => {
   })
 
   test('detects hierarchy from legacy hierarchy_fields key', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        data: [
-          { id: 1, level_1: 'A' },
-          { id: 2, level_1: 'B' },
-        ],
-        meta: {
-          pagination: {
-            pageCount: 1,
-          },
-        },
-      }),
-    })
+    globalThis.fetch = vi.fn().mockResolvedValue(rowsResponse([
+      { id: 1, level_1: 'A' },
+      { id: 2, level_1: 'B' },
+    ]))
 
     const store = useOnlineItemsStore()
-    const result = await store.fetchOnlineItems({ ...connection,
+    const result = await store.fetchOnlineItems({
+      ...connection,
       settings: {
         itemsPath: '/api/index-cards',
         hierarchy_fields: ['level_1', 'level_2'],
@@ -433,7 +394,8 @@ describe('useOnlineItemsStore', () => {
       const loads = createRequestSequence()
 
       const loadOld = store.fetchOnlineItems({ ...connection, settings, isCurrent: loads.start() })
-      const loadNew = store.fetchOnlineItems({ ...connection,
+      const loadNew = store.fetchOnlineItems({
+        ...connection,
         settings: { ...settings, firstLevelStaticList: ['New'] },
         isCurrent: loads.start(),
       })
