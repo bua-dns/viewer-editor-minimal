@@ -7,6 +7,7 @@
 - Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`).
 - Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
 - Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).
+- Internal: the props both list panels share are passed as one object (`listPanelSharedProps`).
 
 ## 2026-11 - The open category stays open
 

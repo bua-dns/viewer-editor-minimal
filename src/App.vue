@@ -696,6 +696,35 @@ function hasListImageFailed(uid) {
   return failedListImages.value.has(uid)
 }
 
+// Props both ListPanel instances (sticky list head, list body) get alike.
+const listPanelSharedProps = computed(() => ({
+  itemLabel: t('itemsLabel', 'Items'),
+  importFileName: importFileName.value,
+  resultCountLabel: resultCountLabel.value,
+  searchQuery: searchQuery.value,
+  searchLabel: t('searchLabel', 'Suche'),
+  search: searchPanelState.value,
+  searchLabels: searchPanelLabels.value,
+  searchPlaceholder: t('searchPlaceholder', 'Volltext ueber alle Felder'),
+  hasData: hasData.value,
+  filteredViewItems: filteredViewItems.value,
+  selectedViewItem: selectedViewItem.value,
+  rawItems: rawItems.value,
+  suspendedItemIndices: suspendedItemIndices.value,
+  itemCaptionFieldKey: appliedItemLabelField.value,
+  markAsEditedBasisField: appliedMarkAsEditedBasis.value,
+  editedItemIconLabel: t('editedItemIconLabel', 'Als bearbeitet markiert'),
+  hasScanField: hasScanField.value,
+  suspendEditingLabel: t('suspendEditingLabel', 'Bearbeitung aussetzen'),
+  scanPreviewAlt: t('scanPreviewAlt', 'Scan Vorschau'),
+  scanUnavailableLabel: t('scanUnavailable', 'Scan nicht verfuegbar'),
+  listEmptyAfterUploadLabel: t('listEmptyAfterUpload', 'Nach dem Upload erscheinen hier die Eintraege.'),
+  noSearchResultsLabel: t('noSearchResults', 'Keine Treffer zur Suchanfrage.'),
+  newItemFallbackLabel: t('onlineNewItemFallback', 'New item'),
+  looksLikeImageUrl,
+  hasListImageFailed,
+}))
+
 function setActiveTab(tab) {
   activeTab.value = tab
 }
@@ -1082,26 +1111,12 @@ watch(
       </div>
 
       <section v-if="activeTab === 'edit'" ref="editStickyTopRef" class="edit-sticky-top">
-        <ListPanel :item-label="t('itemsLabel', 'Items')" :import-file-name="importFileName"
-          :result-count-label="resultCountLabel" :search-query="searchQuery" :search-label="t('searchLabel', 'Suche')"
-          :search="searchPanelState" :search-labels="searchPanelLabels"
-          :search-placeholder="t('searchPlaceholder', 'Volltext ueber alle Felder')" :has-data="hasData"
-          :filtered-view-items="filteredViewItems" :selected-view-item="selectedViewItem" :raw-items="rawItems"
-          :suspended-item-indices="suspendedItemIndices"
-          :item-caption-field-key="appliedItemLabelField" :mark-as-edited-basis-field="appliedMarkAsEditedBasis"
-          :edited-item-icon-label="t('editedItemIconLabel', 'Als bearbeitet markiert')" :has-scan-field="hasScanField"
-          :suspend-editing-label="t('suspendEditingLabel', 'Bearbeitung aussetzen')"
-          :scan-preview-alt="t('scanPreviewAlt', 'Scan Vorschau')"
-          :scan-unavailable-label="t('scanUnavailable', 'Scan nicht verfuegbar')"
-          :list-empty-after-upload-label="t('listEmptyAfterUpload', 'Nach dem Upload erscheinen hier die Eintraege.')"
-          :no-search-results-label="t('noSearchResults', 'Keine Treffer zur Suchanfrage.')"
+        <ListPanel v-bind="listPanelSharedProps" :render-header="true" :render-body="false"
           :show-edited-sort-toggle="showEditedSortToggle" :edited-items-first="editedItemsFirst"
           :edited-sort-toggle-label="t('editedSortToggleLabel', 'Bearbeitete zuerst')"
-          :looks-like-image-url="looksLikeImageUrl" :has-list-image-failed="hasListImageFailed" :render-header="true"
-          :render-body="false" :show-create-item-button="canCreateItem"
-          :create-item-label="t('onlineCreateItem', 'New item')"
-          :new-item-fallback-label="t('onlineNewItemFallback', 'New item')" @create-item="onCreateItem"
-          @update:search-query="searchQuery = $event" @submit-search="collectionSearch.submitSearch"
+          :show-create-item-button="canCreateItem" :create-item-label="t('onlineCreateItem', 'New item')"
+          @create-item="onCreateItem" @update:search-query="searchQuery = $event"
+          @submit-search="collectionSearch.submitSearch"
           @update:search-scope-override="collectionSearch.setScopeOverride"
           @update:edited-items-first="editedItemsFirst = $event" @toggle-suspend-editing="onSuspendEditingToggle" />
       </section>
@@ -1110,35 +1125,20 @@ watch(
         <section v-if="activeTab === 'edit'" id="panel-edit" class="content-grid tab-sheet-panel" role="tabpanel"
           aria-labelledby="tab-edit"
           :class="{ 'content-grid-selected': !!selectedRawItem, 'content-grid-extended': !!selectedRawItem && isExtendedEditMode }">
-          <ListPanel v-if="!isExtendedEditMode" :item-label="t('itemsLabel', 'Items')"
-            :import-file-name="importFileName" :result-count-label="resultCountLabel" :search-query="searchQuery"
-            :search="searchPanelState" :search-labels="searchPanelLabels"
-            :search-label="t('searchLabel', 'Suche')"
-            :search-placeholder="t('searchPlaceholder', 'Volltext ueber alle Felder')" :has-data="hasData"
-            :filtered-view-items="filteredViewItems" :selected-view-item="selectedViewItem" :raw-items="rawItems"
-            :suspended-item-indices="suspendedItemIndices"
-            :item-caption-field-key="appliedItemLabelField" :mark-as-edited-basis-field="appliedMarkAsEditedBasis"
-            :edited-item-icon-label="t('editedItemIconLabel', 'Als bearbeitet markiert')" :has-scan-field="hasScanField"
-            :suspend-editing-label="t('suspendEditingLabel', 'Bearbeitung aussetzen')"
-            :scan-preview-alt="t('scanPreviewAlt', 'Scan Vorschau')"
-             :scan-unavailable-label="t('scanUnavailable', 'Scan nicht verfuegbar')"
-             :list-empty-after-upload-label="t('listEmptyAfterUpload', 'Nach dem Upload erscheinen hier die Eintraege.')"
-             :no-search-results-label="t('noSearchResults', 'Keine Treffer zur Suchanfrage.')"
-             :new-item-fallback-label="t('onlineNewItemFallback', 'New item')"
-             :hierarchy-fields="hierarchicalFields"
-             :hierarchy-level1-options="hierarchyLevel1Options" :hierarchy-loading="isOnlineItemsLoading"
-             :selected-hierarchy-level1="selectedHierarchyLevel1"
-             :has-selected-hierarchy-level1="hasSelectedHierarchyLevel1"
-             :expanded-hierarchy-level2-values="expandedHierarchyLevel2Values"
-             :hierarchy-unassigned-label="t('hierarchyUnassignedLabel', 'Ohne Zuordnung')"
-             :hierarchy-select-level1-label="t('hierarchySelectLevel1Label', 'Bitte waehlen Sie zuerst eine Kategorie.')"
-             :hierarchy-collapse-all-label="t('hierarchyCollapseAllLabel', 'Alle Unterkategorien einklappen')"
-             :looks-like-image-url="looksLikeImageUrl" :has-list-image-failed="hasListImageFailed" :render-header="false"
-             :render-body="true" @clear-selection="clearSelection" @select-item="selectItem"
-             @update:search-query="searchQuery = $event" @list-image-failed="listImageFailed"
-             @toggle-suspend-editing="onSuspendEditingToggle" @hierarchy-select-level1="onSelectHierarchyLevel1"
-             @leave-search-results="collectionSearch.leaveSearchResults"
-             @hierarchy-toggle-level2="onToggleHierarchyLevel2" @hierarchy-collapse-all="onCollapseAllHierarchyLevel2" />
+          <ListPanel v-if="!isExtendedEditMode" v-bind="listPanelSharedProps" :render-header="false"
+            :render-body="true" :hierarchy-fields="hierarchicalFields"
+            :hierarchy-level1-options="hierarchyLevel1Options" :hierarchy-loading="isOnlineItemsLoading"
+            :selected-hierarchy-level1="selectedHierarchyLevel1"
+            :has-selected-hierarchy-level1="hasSelectedHierarchyLevel1"
+            :expanded-hierarchy-level2-values="expandedHierarchyLevel2Values"
+            :hierarchy-unassigned-label="t('hierarchyUnassignedLabel', 'Ohne Zuordnung')"
+            :hierarchy-select-level1-label="t('hierarchySelectLevel1Label', 'Bitte waehlen Sie zuerst eine Kategorie.')"
+            :hierarchy-collapse-all-label="t('hierarchyCollapseAllLabel', 'Alle Unterkategorien einklappen')"
+            @clear-selection="clearSelection" @select-item="selectItem"
+            @update:search-query="searchQuery = $event" @list-image-failed="listImageFailed"
+            @toggle-suspend-editing="onSuspendEditingToggle" @hierarchy-select-level1="onSelectHierarchyLevel1"
+            @leave-search-results="collectionSearch.leaveSearchResults"
+            @hierarchy-toggle-level2="onToggleHierarchyLevel2" @hierarchy-collapse-all="onCollapseAllHierarchyLevel2" />
 
           <aside v-if="selectedRawItem" class="sidebar-panel">
             <div class="sidebar-head">
