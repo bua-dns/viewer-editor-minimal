@@ -205,6 +205,9 @@ Entscheidungen und Fallstricke:
 
 ### Komponenten (`src/components/`)
 
+- `AppTabs.vue` - Tab-Leiste über eine Tab-Liste aus `App.vue` (`v-model` = aktiver Tab) inkl.
+  Tastatursteuerung
+- `LanguageSwitch.vue` - Sprachumschalter DE/EN neben den Tabs (liest `showLanguageSwitch` selbst)
 - `ListPanel.vue` - Karten-/Listenpanel inkl. trennbarem Kopf-/Body-Rendering, Hierarchie-UI
   (Level-1-Boxen, einklappbare Level-2-Gruppen), Suchfeld mit Bereichsschalter und Trefferansicht
   der bestandsweiten Suche, Create-Button
@@ -1672,6 +1675,9 @@ Zusatzfunktionen:
 
 Interne Aufteilung:
 
+- Die Tab-Liste (Key, Wording-Handle, Fallback) ist eine Konstante in `App.vue`, weil die Panels dort
+  liegen; `AppTabs.vue` rendert sie und übernimmt die Tastatursteuerung, `LanguageSwitch.vue` den
+  Sprachumschalter.
 - `useSelectionNavigation.js` kapselt `selectedFilteredIndex`, `canGoPrevious`, `canGoNext` sowie
   Vor/Zurück und Auswahl aufheben - jeweils gegen die **aktuelle** gefilterte Reihenfolge.
 - `useDataImportExport.js` kapselt Dateityp-Checks, Importpfade, Beispieldaten, Start-from-Scratch,

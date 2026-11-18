@@ -4,6 +4,7 @@
 
 - Internal: the app smoke test also covers the sidebar (prev/next, full width, lightbox, `Escape`).
 - Internal: the sticky header measurements live in `useStickyHeaderMetrics` (with tests).
+- Internal: tab bar and language switch are components of their own (`AppTabs`, `LanguageSwitch`).
 
 ## 2026-11 - The open category stays open
 

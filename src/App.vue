@@ -15,6 +15,8 @@ import StartFromScratchModal from './components/StartFromScratchModal.vue'
 import ItemFieldEditor from './components/ItemFieldEditor.vue'
 import LightboxModal from './components/LightboxModal.vue'
 import ListPanel from './components/ListPanel.vue'
+import AppTabs from './components/AppTabs.vue'
+import LanguageSwitch from './components/LanguageSwitch.vue'
 import Identity from './components/footer/Identity.vue'
 import ConfigurationPanel from './components/ConfigurationPanel.vue'
 import ReplacementsPanel from './components/ReplacementsPanel.vue'
@@ -51,7 +53,14 @@ import {
 // Loaded on first open: its Markdown renderer and highlighter are a quarter of the main chunk.
 const InfoPanel = defineAsyncComponent(() => import('./components/InfoPanel.vue'))
 
-const tabs =['edit', 'configuration', 'replacements', 'database-connection', 'info']
+// The tab bar; the panels it switches are rendered below in this file.
+const tabs = [
+  { key: 'edit', labelHandle: 'tabEdit', fallback: 'Edit' },
+  { key: 'configuration', labelHandle: 'tabConfig', fallback: 'Configuration' },
+  { key: 'replacements', labelHandle: 'tabReplacements', fallback: 'Replacements' },
+  { key: 'database-connection', labelHandle: 'tabDatabaseConnection', fallback: 'Settings' },
+  { key: 'info', labelHandle: 'tabInfo', fallback: 'Info' },
+]
 const activeTab = ref('edit')
 const appShellRef = ref(null)
 const topbarRef = ref(null)
@@ -76,9 +85,7 @@ const {
 const {
   primaryColor,
   dataInspectionMode,
-  showLanguageSwitch,
   language,
-  setLanguage,
   t,
   setOnlineWording,
   clearOnlineWording,
@@ -697,40 +704,6 @@ function openDatabaseConnectionTab() {
   setActiveTab('database-connection')
 }
 
-function onTabKeydown(event, tab) {
-  const currentIndex = tabs.indexOf(tab)
-  if (currentIndex === -1) return
-
-  if (event.key === 'ArrowRight') {
-    event.preventDefault()
-    setActiveTab(tabs[(currentIndex + 1) % tabs.length])
-    return
-  }
-
-  if (event.key === 'ArrowLeft') {
-    event.preventDefault()
-    setActiveTab(tabs[(currentIndex - 1 + tabs.length) % tabs.length])
-    return
-  }
-
-  if (event.key === 'Home') {
-    event.preventDefault()
-    setActiveTab(tabs[0])
-    return
-  }
-
-  if (event.key === 'End') {
-    event.preventDefault()
-    setActiveTab(tabs[tabs.length - 1])
-    return
-  }
-
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault()
-    setActiveTab(tab)
-  }
-}
-
 const {
   selectedFilteredIndex,
   canGoPrevious,
@@ -1104,47 +1077,8 @@ watch(
     </header>
     <section class="app-tab-sheet" :class="{ 'edit-active': activeTab === 'edit' }">
       <div ref="appTabsRowRef" class="app-tabs-row">
-        <nav class="app-tabs" role="tablist" :aria-label="t('appTabsAria', 'App sections')">
-          <button id="tab-edit" type="button" class="app-tab-btn" role="tab" aria-controls="panel-edit"
-            :aria-selected="activeTab === 'edit'" :tabindex="activeTab === 'edit' ? 0 : -1"
-            :class="{ active: activeTab === 'edit' }" @click="setActiveTab('edit')"
-            @keydown="onTabKeydown($event, 'edit')">
-            {{ t('tabEdit', 'Edit') }}
-          </button>
-          <button id="tab-configuration" type="button" class="app-tab-btn" role="tab"
-            aria-controls="panel-configuration" :aria-selected="activeTab === 'configuration'"
-            :tabindex="activeTab === 'configuration' ? 0 : -1" :class="{ active: activeTab === 'configuration' }"
-            @click="setActiveTab('configuration')" @keydown="onTabKeydown($event, 'configuration')">
-            {{ t('tabConfig', 'Configuration') }}
-          </button>
-          <button id="tab-replacements" type="button" class="app-tab-btn" role="tab" aria-controls="panel-replacements"
-            :aria-selected="activeTab === 'replacements'" :tabindex="activeTab === 'replacements' ? 0 : -1"
-            :class="{ active: activeTab === 'replacements' }" @click="setActiveTab('replacements')"
-            @keydown="onTabKeydown($event, 'replacements')">
-            {{ t('tabReplacements', 'Replacements') }}
-          </button>
-          <button id="tab-database-connection" type="button" class="app-tab-btn" role="tab"
-            aria-controls="panel-database-connection" :aria-selected="activeTab === 'database-connection'"
-            :tabindex="activeTab === 'database-connection' ? 0 : -1"
-            :class="{ active: activeTab === 'database-connection' }" @click="setActiveTab('database-connection')"
-            @keydown="onTabKeydown($event, 'database-connection')">
-            {{ t('tabDatabaseConnection', 'Settings') }}
-          </button>
-          <button id="tab-info" type="button" class="app-tab-btn" role="tab" aria-controls="panel-info"
-            :aria-selected="activeTab === 'info'" :tabindex="activeTab === 'info' ? 0 : -1"
-            :class="{ active: activeTab === 'info' }" @click="setActiveTab('info')"
-            @keydown="onTabKeydown($event, 'info')">
-            {{ t('tabInfo', 'Info') }}
-          </button>
-        </nav>
-        <div v-if="showLanguageSwitch" class="language-switch" :aria-label="t('languageSwitchAria', 'Sprache waehlen')">
-          <button type="button" class="lang-btn" :class="{ active: language === 'de' }" @click="setLanguage('de')">
-            {{ t('languageButtonDe', 'DE') }}
-          </button>
-          <button type="button" class="lang-btn" :class="{ active: language === 'en' }" @click="setLanguage('en')">
-            {{ t('languageButtonEn', 'EN') }}
-          </button>
-        </div>
+        <AppTabs v-model="activeTab" :tabs="tabs" />
+        <LanguageSwitch />
       </div>
 
       <section v-if="activeTab === 'edit'" ref="editStickyTopRef" class="edit-sticky-top">
