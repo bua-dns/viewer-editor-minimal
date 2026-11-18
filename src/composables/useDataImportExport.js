@@ -29,6 +29,7 @@ export function useDataImportExport({
   resetReplacements,
   dataSourceViewerSettings = { value: {} },
   setDataSourceViewerSettings = () => {},
+  onDataSourceOpened = () => {},
 }) {
   const baseUrl = import.meta.env.BASE_URL || '/'
 
@@ -135,11 +136,13 @@ export function useDataImportExport({
     return detectDataFileType(fileName) === dataMode.value
   }
 
+  // Opens the text as a new data source; `onDataSourceOpened` runs only when the import succeeded.
   function parseDataFileContent(text, fileName) {
-    if (dataMode.value === 'csv') {
-      return importFromCsvText(text, fileName)
-    }
-    return importFromJsonText(text, fileName)
+    const success = dataMode.value === 'csv'
+      ? importFromCsvText(text, fileName)
+      : importFromJsonText(text, fileName)
+    if (success) onDataSourceOpened()
+    return success
   }
 
   // Every import opens a new data source: its viewer settings replace the previous ones,
@@ -276,7 +279,7 @@ export function useDataImportExport({
     const fileName = createEditedFileName('dataset.viewer-ready.json', '.json')
 
     setModeErrorMessage('')
-    const success = importFromJsonText(payloadText, fileName)
+    const success = parseDataFileContent(payloadText, fileName)
     if (!success) {
       return { ok: false, error: errorMessage.value }
     }

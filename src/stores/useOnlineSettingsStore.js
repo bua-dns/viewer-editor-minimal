@@ -48,12 +48,15 @@ function describeError(error, fallback) {
   return message || fallback
 }
 
+// What a request returns when a newer one has taken over meanwhile.
+const STALE_REQUEST = Object.freeze({ ok: false, stale: true })
+
 /**
  * Runs one request against the viewer-settings record with the saved profile and token, and keeps
  * `settingsStatus` / `lastSettingsError` in step. Resolves to `{ ok: true, ...result }` or
- * `{ ok: false, error }`.
+ * `{ ok: false, error }`; once `isCurrent()` is false, to `STALE_REQUEST` without writing anything.
  */
-async function runSettingsRequest(fallbackError, request) {
+async function runSettingsRequest(fallbackError, request, isCurrent = () => true) {
   const { connectionProfile } = useConnectionProfileStore()
   const { token } = useAuthStore()
 
@@ -66,9 +69,11 @@ async function runSettingsRequest(fallbackError, request) {
   lastSettingsError.value = ''
   try {
     const result = await request({ profile: connectionProfile.value, token: token.value || '' })
+    if (!isCurrent()) return STALE_REQUEST
     settingsStatus.value = 'ready'
     return { ok: true, ...result }
   } catch (error) {
+    if (!isCurrent()) return STALE_REQUEST
     markOnlineSettingsInvalid(describeError(error, fallbackError))
     return { ok: false, error: lastSettingsError.value }
   }
@@ -83,7 +88,8 @@ function readLayoutOptions() {
   }
 }
 
-async function fetchOnlineSettings() {
+// `isCurrent` (from `requestSequence.start()`): a load overtaken by a newer one writes nothing.
+async function fetchOnlineSettings({ isCurrent } = {}) {
   const result = await runSettingsRequest('Could not load online settings.', async (connection) => {
     const record = await fetchViewerSettingsRecordFromStrapi(connection)
     const read = readViewerSettingsLayout(record, readLayoutOptions())
@@ -93,8 +99,9 @@ async function fetchOnlineSettings() {
       // Derivation rules: own JSON prop, raw here (see domain/derivationRules.js).
       mappings: record.mappings ?? null,
     }
-  })
+  }, isCurrent)
 
+  if (result.stale) return result
   if (!result.ok) {
     clearLoadedSettings()
     return result

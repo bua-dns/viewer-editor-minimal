@@ -78,6 +78,19 @@ function cardByCaption(caption) {
   return cards().find((card) => card.find('.card-caption span').text() === caption)
 }
 
+async function openFirstCategory() {
+  await wrapper.findAll('.hierarchy-level1-box')[0].trigger('click')
+  await flushPromises()
+}
+
+// A change that keeps the card in place, so there is something to download or discard.
+async function suspendCard(caption) {
+  const toggle = cardByCaption(caption).find('input[type="checkbox"]')
+  toggle.element.checked = true
+  await toggle.trigger('change')
+  await flushPromises()
+}
+
 function alerts() {
   return wrapper.findAll('[role="alert"]').map((node) => node.text())
 }
@@ -115,6 +128,55 @@ describe('App.vue offline', () => {
     await flushPromises()
     // The first level-2 group (Lebus) opens by itself.
     expect(cardCaptions()).toEqual(['Eiche', 'Kiefer'])
+  })
+
+  test('downloading under a timestamped name keeps the open category', async () => {
+    await mountApp()
+    await importFile(hierarchyFile, 'woods.json')
+    await openFirstCategory()
+    expect(cardCaptions()).toEqual(['Eiche', 'Kiefer'])
+    await suspendCard('Kiefer')
+
+    URL.createObjectURL = vi.fn(() => 'blob:download')
+    URL.revokeObjectURL = vi.fn()
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      const downloadButton = wrapper.findAll('button').find((button) => button.text().includes('herunterladen'))
+      await downloadButton.trigger('click')
+      await flushPromises()
+    } finally {
+      clickSpy.mockRestore()
+    }
+
+    expect(wrapper.text()).toContain('woods-edited-')
+    expect(cardCaptions()).toEqual(['Eiche', 'Kiefer'])
+  })
+
+  test('discarding changes keeps the open category', async () => {
+    await mountApp()
+    await importFile(hierarchyFile, 'woods.json')
+    await openFirstCategory()
+    await suspendCard('Kiefer')
+
+    const resetButton = wrapper.findAll('button').find((button) => button.text() === 'Reset')
+    await resetButton.trigger('click')
+    await flushPromises()
+
+    expect(globalThis.confirm).toHaveBeenCalled()
+    expect(cardCaptions()).toEqual(['Eiche', 'Kiefer'])
+    expect(cardByCaption('Kiefer').find('input[type="checkbox"]').element.checked).toBe(false)
+  })
+
+  test('importing a file with the same name again closes the open category', async () => {
+    await mountApp()
+    await importFile(hierarchyFile, 'woods.json')
+    await openFirstCategory()
+    expect(cardCaptions()).toEqual(['Eiche', 'Kiefer'])
+
+    await importFile(hierarchyFile, 'woods.json')
+
+    expect(wrapper.findAll('.hierarchy-level1-box')).toHaveLength(2)
+    expect(cards()).toHaveLength(0)
   })
 
   test('an import with an invalid config shows the error and keeps the loaded data (plan 0.1)', async () => {

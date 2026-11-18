@@ -84,6 +84,10 @@ function resolveItemsLoadContext(settings) {
   }
 }
 
+// What a load returns when a newer load has taken over meanwhile: it wrote nothing to the store.
+const STALE_LOAD = Object.freeze({ ok: false, stale: true })
+const alwaysCurrent = () => true
+
 function startItemsLoad(itemsPath, normalizedHierarchyFields) {
   itemsStatus.value = 'loading'
   lastItemsError.value = ''
@@ -105,7 +109,11 @@ async function loadHierarchyLevel1Options(context, normalizedHierarchyFields, fi
   return buildHierarchyLevel1OptionsFromValues(level1Values)
 }
 
-async function fetchOnlineItems({ settings }) {
+/**
+ * The fetch actions take `isCurrent` (from `requestSequence.start()`). They write the store only
+ * while it returns true; a load overtaken by a newer one returns `STALE_LOAD` and changes nothing.
+ */
+async function fetchOnlineItems({ settings, isCurrent = alwaysCurrent }) {
   const context = resolveItemsLoadContext(settings)
   if (context.error) return failItemsLoad(context.error)
 
@@ -119,11 +127,13 @@ async function fetchOnlineItems({ settings }) {
   try {
     if (normalizedHierarchyFields.length >= 2) {
       // With a hierarchy only the level-1 boxes are loaded; the items follow per box.
-      hierarchyLevel1Options.value = await loadHierarchyLevel1Options(
+      const level1Options = await loadHierarchyLevel1Options(
         context,
         normalizedHierarchyFields,
         resolveFirstLevelStaticList(settings),
       )
+      if (!isCurrent()) return STALE_LOAD
+      hierarchyLevel1Options.value = level1Options
       items.value = []
       itemsStatus.value = 'ready'
 
@@ -138,6 +148,7 @@ async function fetchOnlineItems({ settings }) {
     }
 
     const fetchedRows = await fetchAllCollectionItemsFromStrapi(context.fetchRequest)
+    if (!isCurrent()) return STALE_LOAD
     items.value = fetchedRows.map(context.normalizeRow)
     itemsStatus.value = 'ready'
     return {
@@ -149,6 +160,7 @@ async function fetchOnlineItems({ settings }) {
       hierarchyLevel1Options: [],
     }
   } catch (error) {
+    if (!isCurrent()) return STALE_LOAD
     return failItemsLoadWithError(error)
   }
 }
@@ -172,13 +184,13 @@ function fetchLevel1Rows(fetchRequest, level1FieldKey, level1Value) {
   return fetchAllCollectionItemsFromStrapi({ ...fetchRequest, filtersEq: { [level1FieldKey]: level1Value } })
 }
 
-async function fetchOnlineItemsForHierarchyLevel1({ settings, level1Value }) {
+async function fetchOnlineItemsForHierarchyLevel1({ settings, level1Value, isCurrent = alwaysCurrent }) {
   const context = resolveItemsLoadContext(settings)
   if (context.error) return failItemsLoad(context.error)
 
   const normalizedHierarchyFields = resolveHierarchyFieldsFromSettings(settings)
   if (normalizedHierarchyFields.length < 2) {
-    return fetchOnlineItems({ settings })
+    return fetchOnlineItems({ settings, isCurrent })
   }
 
   const { itemsPath } = context
@@ -189,6 +201,7 @@ async function fetchOnlineItemsForHierarchyLevel1({ settings, level1Value }) {
 
   try {
     const fetchedRows = await fetchLevel1Rows(context.fetchRequest, level1FieldKey, normalizedLevel1Value)
+    if (!isCurrent()) return STALE_LOAD
 
     // The client filter stays as a safety net (e.g. whitespace-only values count as unassigned).
     items.value = fetchedRows
@@ -207,6 +220,7 @@ async function fetchOnlineItemsForHierarchyLevel1({ settings, level1Value }) {
       hierarchyLevel1Options: hierarchyLevel1Options.value,
     }
   } catch (error) {
+    if (!isCurrent()) return STALE_LOAD
     return failItemsLoadWithError(error)
   }
 }
@@ -218,7 +232,7 @@ async function fetchOnlineItemsForHierarchyLevel1({ settings, level1Value }) {
  * model, which take no text filter); it runs only for a valid query. These fields are reported in
  * `droppedFieldKeys` together with the fields Strapi refused.
  */
-async function searchOnlineItems({ settings, query, loadExcludedFieldKeys = async () => [] }) {
+async function searchOnlineItems({ settings, query, loadExcludedFieldKeys = async () => [], isCurrent = alwaysCurrent }) {
   const tokens = tokenizeSearchQuery(query)
   if (!tokens.length) return failItemsLoad('The search needs at least three characters.')
 
@@ -238,6 +252,7 @@ async function searchOnlineItems({ settings, query, loadExcludedFieldKeys = asyn
       tokens,
       fieldKeys: candidateFieldKeys.filter((fieldKey) => !excluded.has(fieldKey)),
     })
+    if (!isCurrent()) return STALE_LOAD
     items.value = rows.map(context.normalizeRow)
     itemsStatus.value = 'ready'
     return {
@@ -247,6 +262,7 @@ async function searchOnlineItems({ settings, query, loadExcludedFieldKeys = asyn
       droppedFieldKeys: [...skippedFieldKeys, ...droppedFieldKeys],
     }
   } catch (error) {
+    if (!isCurrent()) return STALE_LOAD
     return failItemsLoadWithError(error)
   }
 }

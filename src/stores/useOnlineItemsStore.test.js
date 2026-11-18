@@ -3,6 +3,7 @@ import { useConnectionProfileStore } from './useConnectionProfileStore'
 import { useAuthStore } from './useAuthStore'
 import { useOnlineItemsStore } from './useOnlineItemsStore'
 import { createLocalStorageMock } from '../../test/helpers/storageMock.js'
+import { createRequestSequence } from '../domain/requestSequence'
 
 describe('useOnlineItemsStore', () => {
   beforeEach(() => {
@@ -373,6 +374,90 @@ describe('useOnlineItemsStore', () => {
       expect(result).toEqual({ ok: false, error: 'Server down' })
       expect(store.items.value).toEqual([])
       expect(store.itemsStatus.value).toBe('error')
+    })
+  })
+  describe('a load overtaken by a newer one', () => {
+    const settings = {
+      itemsPath: '/api/index-cards',
+      hierarchyFields: ['level_1', 'level_2'],
+      fields: { level_1: { type: 'normal' }, label: { type: 'normal' } },
+    }
+
+    function itemsResponse(data) {
+      return { ok: true, status: 200, json: async () => ({ data, meta: { pagination: { pageCount: 1 } } }) }
+    }
+
+    // Each fetch call waits until the test releases it, so the answer order can be chosen.
+    function deferredFetch() {
+      const pending = []
+      globalThis.fetch = vi.fn(() => new Promise((resolve, reject) => pending.push({ resolve, reject })))
+      return pending
+    }
+
+    // Loads group A, then group B; both wait until the test answers them.
+    function startTwoLevel1Loads() {
+      const pending = deferredFetch()
+      const store = useOnlineItemsStore()
+      const loads = createRequestSequence()
+      const loadA = store.fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: 'A', isCurrent: loads.start() })
+      const loadB = store.fetchOnlineItemsForHierarchyLevel1({ settings, level1Value: 'B', isCurrent: loads.start() })
+      return { pending, store, loadA, loadB }
+    }
+
+    test('a slower earlier level-1 load does not overwrite the newer group or its selection', async () => {
+      const { pending, store, loadA, loadB } = startTwoLevel1Loads()
+
+      pending[1].resolve(itemsResponse([{ documentId: 'b', level_1: 'B', label: 'from B' }]))
+      expect((await loadB).ok).toBe(true)
+      pending[0].resolve(itemsResponse([{ documentId: 'a', level_1: 'A', label: 'from A' }]))
+      const resultA = await loadA
+
+      expect(resultA).toEqual({ ok: false, stale: true })
+      expect(store.selectedHierarchyLevel1Value.value).toBe('B')
+      expect(store.items.value.map((item) => item.label)).toEqual(['from B'])
+      expect(store.itemsStatus.value).toBe('ready')
+    })
+
+    test('a stale failure leaves status and error alone', async () => {
+      const { pending, store, loadA, loadB } = startTwoLevel1Loads()
+
+      pending[1].resolve(itemsResponse([{ documentId: 'b', level_1: 'B', label: 'from B' }]))
+      await loadB
+      pending[0].reject(new Error('network down'))
+
+      expect(await loadA).toEqual({ ok: false, stale: true })
+      expect(store.itemsStatus.value).toBe('ready')
+      expect(store.lastItemsError.value).toBe('')
+    })
+
+    test('stale level-1 options from an earlier data-source load are dropped', async () => {
+      const pending = deferredFetch()
+      const store = useOnlineItemsStore()
+      const loads = createRequestSequence()
+
+      const loadOld = store.fetchOnlineItems({ settings, isCurrent: loads.start() })
+      const loadNew = store.fetchOnlineItems({
+        settings: { ...settings, firstLevelStaticList: ['New'] },
+        isCurrent: loads.start(),
+      })
+
+      expect((await loadNew).ok).toBe(true)
+      pending[0].resolve(itemsResponse([{ level_1: 'Old' }]))
+
+      expect(await loadOld).toEqual({ ok: false, stale: true })
+      expect(store.hierarchyLevel1Options.value.map((entry) => entry.value)).toEqual(['New'])
+    })
+
+    test('stale search hits do not replace the items', async () => {
+      globalThis.fetch = vi.fn().mockResolvedValue(itemsResponse([{ documentId: 'x', level_1: 'A', label: 'oak' }]))
+      const store = useOnlineItemsStore()
+      const loads = createRequestSequence()
+
+      const search = store.searchOnlineItems({ settings, query: 'oak', isCurrent: loads.start() })
+      loads.invalidate()
+
+      expect(await search).toEqual({ ok: false, stale: true })
+      expect(store.items.value).toEqual([])
     })
   })
 })

@@ -254,3 +254,68 @@ describe('useDataImportExport viewer settings on import', () => {
     expect(setDataSourceViewerSettings).toHaveBeenLastCalledWith({})
   })
 })
+
+describe('useDataImportExport opening a new data source', () => {
+  function createSourceModel({ importSucceeds = true, log = [], overrides = {} } = {}) {
+    return createModel({
+      log,
+      overrides: {
+        importFromJsonText: vi.fn(() => importSucceeds),
+        importedConfig: ref({ version: 1, fields: {} }),
+        applyImportedConfigPayload: vi.fn(() => {
+          log.push('config')
+          return { ok: true }
+        }),
+        onDataSourceOpened: vi.fn(() => log.push('opened')),
+        ...overrides,
+      },
+    })
+  }
+
+  test('a file import reports the new data source before its config is applied', async () => {
+    const log = []
+    const model = createSourceModel({ log })
+
+    await model.onDataFileSelected(createFile('cards.json'))
+
+    expect(log.indexOf('opened')).toBeGreaterThanOrEqual(0)
+    expect(log.indexOf('opened')).toBeLessThan(log.indexOf('config'))
+  })
+
+  test('a rejected file does not count as a new data source', async () => {
+    const onDataSourceOpened = vi.fn()
+    const model = createSourceModel({ importSucceeds: false, overrides: { onDataSourceOpened } })
+
+    await model.onDataFileSelected(createFile('broken.json'))
+
+    expect(onDataSourceOpened).not.toHaveBeenCalled()
+  })
+
+  test('start from scratch opens a new data source', async () => {
+    const onDataSourceOpened = vi.fn()
+    const model = createSourceModel({ overrides: { onDataSourceOpened } })
+
+    await model.onStartFromScratch({ singleUrl: 'https://example.org/card.jpg' })
+
+    expect(onDataSourceOpened).toHaveBeenCalledTimes(1)
+  })
+
+  test('a download under a new file name is not a new data source', () => {
+    const originalDocument = globalThis.document
+    createBrowserMock()
+    try {
+      const onDataSourceOpened = vi.fn()
+      const markAsSaved = vi.fn()
+      const model = createSourceModel({
+        overrides: { onDataSourceOpened, markAsSaved, appendEditedTimestamp: ref(true) },
+      })
+
+      model.onDownload()
+
+      expect(markAsSaved).toHaveBeenCalled()
+      expect(onDataSourceOpened).not.toHaveBeenCalled()
+    } finally {
+      globalThis.document = originalDocument
+    }
+  })
+})
