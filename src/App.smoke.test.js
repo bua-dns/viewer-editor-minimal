@@ -3,7 +3,8 @@
 // Characterization test of App.vue (plan-composition-root phase 1.2): mounts the whole app and pins
 // the top-level flows that live in the composition root. Assertions check requests, rendered text
 // and form state, never class-based layout, so the extraction phases can move code without
-// touching this file. Covered so far: the offline scenarios; the online ones need a Strapi stub.
+// touching this file. Offline scenarios import JSON files and must send no request; online
+// scenarios run against a Strapi stub that records every request (see stubStrapi below).
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { chooseFile, installDomStubs } from '../test/helpers/domStubs'
