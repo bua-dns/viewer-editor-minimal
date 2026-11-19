@@ -86,12 +86,13 @@ function closeLoginModal() {
   loginError.value = ''
 }
 
+// Leaving online mode closes the modal. Not only through this panel's switch: clearing the connection
+// profile in the Settings tab (reachable by keyboard, the modal has no focus trap) switches to
+// offline in useOnlineModeStore. A successful login closes the modal in `onLogin`.
 watch(
-  () => [appMode.value, isAuthenticated.value],
-  ([nextMode, nextAuthenticated]) => {
-    if (nextMode !== 'online' || nextAuthenticated) {
-      closeLoginModal()
-    }
+  () => appMode.value,
+  (nextMode) => {
+    if (nextMode !== 'online') closeLoginModal()
   },
 )
 
