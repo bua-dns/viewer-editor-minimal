@@ -142,25 +142,19 @@ describe('useViewerData flow', () => {
     expect(model.isDirty.value).toBe(false)
   })
 
-  test('datasetRevision counts replacements of the items, not saves', () => {
+  // The image-failure marks in App.vue are kept per uid and never cleared: they rely on this.
+  test('replacing the items gives every item a new uid', () => {
     const model = useViewerData()
-    const start = model.datasetRevision.value
-
-    model.initializeFromJsonArray([{ a: 1 }], 'cards.json')
-    expect(model.datasetRevision.value).toBe(start + 1)
-
-    model.importFromJsonText('[{"a":2}]', 'cards.json')
-    expect(model.datasetRevision.value).toBe(start + 2)
-
-    model.markAsSaved('cards-edited-2026-11-18_10-00-00.json')
-    expect(model.datasetRevision.value).toBe(start + 2)
-
-    model.importFromJsonText('not json', 'broken.json')
-    expect(model.datasetRevision.value).toBe(start + 2)
+    model.initializeFromJsonArray([{ a: 1 }, { a: 2 }], 'cards.json')
+    const firstUids = model.viewItems.value.map((item) => item._uid)
 
     model.updateField('a', 3)
     model.resetToImportedSnapshot()
-    expect(model.datasetRevision.value).toBe(start + 3)
+    model.importFromJsonText('[{"a":1},{"a":2}]', 'cards.json')
+
+    const lastUids = model.viewItems.value.map((item) => item._uid)
+    expect(lastUids).toHaveLength(2)
+    expect(lastUids.filter((uid) => firstUids.includes(uid))).toEqual([])
   })
 
   test('a file with an invalid embedded config is rejected and leaves the loaded data unchanged', () => {

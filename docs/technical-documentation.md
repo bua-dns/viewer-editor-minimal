@@ -1708,10 +1708,11 @@ Aufbau der Seite:
 Zusatzfunktionen:
 
 - Lightbox für das `scan`-Bild mit Fullscreen-Umschaltung; Fallback-UI bei Bildladefehlern
-  (Liste, Sidebar, Lightbox). Die Fehlermarken der Liste und der Lightbox gelten pro Item-UID und werden
-  zurückgesetzt, sobald `datasetRevision` aus `useViewerData` steigt, also bei jedem Ersetzen der Items
-  (Import, Reset, Online-Ladevorgang), nicht beim Speichern. Die Marke der Sidebar hält `ItemSidebar.vue`
-  selbst und setzt sie zurück, sobald ein anderes Item oder ein anderer Scan angezeigt wird.
+  (Liste, Sidebar, Lightbox). Die Fehlermarken der Liste gelten pro Item-UID und werden nie gelöscht:
+  Jedes Ersetzen der Items (Import, Reset, Online-Ladevorgang) vergibt neue UIDs (`crypto.randomUUID`),
+  alte Marken treffen also kein Item mehr. Die Marke der Lightbox setzt `openLightbox` bei jedem Öffnen
+  zurück. Die Marke der Sidebar hält `ItemSidebar.vue` selbst und setzt sie zurück, sobald ein anderes
+  Item oder ein anderer Scan angezeigt wird.
 - `beforeunload`-Warnung bei `isDirty`, geänderten Ersetzungsregeln, nicht angewendeten User-Config-Änderungen
   und ungespeicherten Online-Änderungen (`hasPendingOnlineChanges`, auch für nicht geladene Items nach einem
   bestandsweiten Ersetzungslauf).
@@ -1746,7 +1747,7 @@ Was wo liegt:
 
 In `App.vue` bleiben: die Tab-Liste (Key, Wording-Handle, Fallback; die Panels liegen dort), `activeTab`,
 Lightbox, Start-from-Scratch-Modal, `isExtendedEditMode` (Grid-Klasse und Liste hängen daran), die
-gemeinsamen `ListPanel`-Props (`listPanelSharedProps`), die Watcher auf `primaryColor`, `datasetRevision`,
+gemeinsamen `ListPanel`-Props (`listPanelSharedProps`), die Watcher auf `primaryColor`,
 `selectedRawItem` und `appliedMarkAsEditedBasis`, `beforeunload`/`Escape` und die Startsequenz in
 `onMounted`.
 

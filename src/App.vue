@@ -148,7 +148,6 @@ const {
   importedConfig,
   errorMessage,
   hasData,
-  datasetRevision,
   initializeFromJsonArray,
   importFromJsonText,
   importFromCsvText,
@@ -516,13 +515,6 @@ onBeforeUnmount(() => {
 // On :root, not on the app shell: the base styles read the color at body level.
 watch(primaryColor, (nextColor) => document.documentElement.style.setProperty('--color-primary', nextColor), {
   immediate: true,
-})
-
-// New items bring new UIDs, so old image failures no longer apply. The hierarchy is reset by the
-// handlers that open a new data source (`onDataSourceOpened`, online loads), not by this watcher.
-watch(datasetRevision, () => {
-  failedListImages.value = new Set()
-  lightboxImageLoadFailed.value = false
 })
 
 watch(
