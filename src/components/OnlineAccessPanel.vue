@@ -7,6 +7,8 @@ import { useOnlineModeStore } from '../stores/useOnlineModeStore'
 import { useOnlineSettingsStore } from '../stores/useOnlineSettingsStore'
 import { useOnlineItemsStore } from '../stores/useOnlineItemsStore'
 import { usePendingOnlineChangesGuard } from '../composables/usePendingOnlineChangesGuard'
+import { useModalFocus } from '../composables/useModalFocus'
+import { useModalKeyboard } from '../composables/useModalKeyboard'
 
 const props = defineProps({
   hasPendingOnlineUpdates: { type: Boolean, default: false },
@@ -31,6 +33,11 @@ const { authStatus, isAuthenticated, hasOnlineSession, lastAuthError, login, log
 const { settingsStatus, lastSettingsError } = useOnlineSettingsStore()
 const { itemsStatus, lastItemsError } = useOnlineItemsStore()
 const { requestDiscard } = usePendingOnlineChangesGuard()
+
+// The modal covers the page and keeps Tab inside, so nothing else (mode switch, Settings tab) can change
+// while it is open: it closes only by itself (login, Abbrechen, Escape, a click on the backdrop).
+const { modalRef: loginModalRef, trapFocus } = useModalFocus({ isOpen: () => isLoginModalOpen.value })
+useModalKeyboard({ isOpen: () => isLoginModalOpen.value, onClose: closeLoginModal })
 
 async function onModeChange(nextMode) {
   if (nextMode !== appMode.value && !(await requestDiscard('mode-switch'))) return
@@ -85,16 +92,6 @@ function closeLoginModal() {
   showPassword.value = false
   loginError.value = ''
 }
-
-// Leaving online mode closes the modal. Not only through this panel's switch: clearing the connection
-// profile in the Settings tab (reachable by keyboard, the modal has no focus trap) switches to
-// offline in useOnlineModeStore. A successful login closes the modal in `onLogin`.
-watch(
-  () => appMode.value,
-  (nextMode) => {
-    if (nextMode !== 'online') closeLoginModal()
-  },
-)
 
 watch(
   () => props.saveStatus,
@@ -213,8 +210,9 @@ onBeforeUnmount(() => {
     </template>
 
     <div v-if="isLoginModalOpen" class="login-modal-backdrop" @click.self="closeLoginModal">
-      <div class="login-modal" role="dialog" aria-modal="true">
-        <h2>{{ t('authLogin', 'Login') }}</h2>
+      <div ref="loginModalRef" class="login-modal" role="dialog" aria-modal="true"
+        aria-labelledby="login-modal-title" tabindex="-1" @keydown="trapFocus">
+        <h2 id="login-modal-title">{{ t('authLogin', 'Login') }}</h2>
         <label>
           <span>{{ t('authIdentifier', 'Identifier (email or username)') }}</span>
           <input v-model="identifier" type="text" autocomplete="username" />

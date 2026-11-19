@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { ref } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 const auth = {
   authStatus: ref('idle'),
@@ -30,8 +30,10 @@ vi.mock('../composables/usePendingOnlineChangesGuard', () => ({
 
 const { default: OnlineAccessPanel } = await import('./OnlineAccessPanel.vue')
 
+enableAutoUnmount(afterEach)
+
 async function mountWithOpenModal() {
-  const wrapper = mount(OnlineAccessPanel)
+  const wrapper = mount(OnlineAccessPanel, { attachTo: document.body })
   await wrapper.find('.auth-user-card button').trigger('click')
   expect(wrapper.find('.login-modal').exists()).toBe(true)
   return wrapper
@@ -68,9 +70,21 @@ describe('OnlineAccessPanel: login modal', () => {
     expect(wrapper.find('.login-modal').exists()).toBe(true)
   })
 
-  test('leaving online mode from elsewhere closes the modal', async () => {
+  test('focus moves into the modal and Tab cannot leave it', async () => {
     const wrapper = await mountWithOpenModal()
-    mode.appMode.value = 'offline'
+    await flushPromises()
+    const modal = wrapper.find('.login-modal').element
+    expect(modal.contains(document.activeElement)).toBe(true)
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    document.activeElement.dispatchEvent(tab)
+    expect(modal.contains(document.activeElement)).toBe(true)
+  })
+
+  test('Escape closes the modal', async () => {
+    const wrapper = await mountWithOpenModal()
+    await flushPromises()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
 
     expect(wrapper.find('.login-modal').exists()).toBe(false)

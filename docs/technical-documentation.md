@@ -226,7 +226,9 @@ Entscheidungen und Fallstricke:
 - `DataTransferControls.vue` - Upload/Download/Reset/Datenmodus/Beispieldaten im Header
 - `DatabaseConnectionPanel.vue` - Tab `Einstellungen`: Verbindungsprofil, Verbindungstest,
   Datenmodell-Prüfung, Viewer-Einstellungen der Datenquelle und Anzeige/Download der Grundkonfiguration
-- `OnlineAccessPanel.vue` - Offline/Online-Umschalter, Login/Logout, Status- und Save-Controls
+- `OnlineAccessPanel.vue` - Offline/Online-Umschalter, Login/Logout, Status- und Save-Controls; der
+  Login-Dialog hält den Fokus (`useModalFocus`, `Escape` über `useModalKeyboard`), daher kann sich während
+  er offen ist nichts anderes ändern, und er schließt sich nur selbst
 - `ReplacementsPanel.vue` - Tab-Panel mit Ersetzungstabellen je Feld, Entfernen-Button je Regel,
   `Ersetzungen anwenden` und Statuszeile des letzten Laufs
 - `ReplacementsUnit.vue` - Inline-Eingabe für neue Ersetzungen (Sidebar und Tab)

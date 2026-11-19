@@ -58,7 +58,8 @@ Konfiguration wieder mit.
    Pfad zum Konfig-Endpunkt; beides erhalten Sie von der Betreuung des Projekts), `Verbindung testen`,
    dann `Profil speichern`. In manchen Installationen ist die Verbindung fest vorgegeben; dann entfällt
    dieser Schritt.
-2. Oben `Online` wählen und mit E-Mail bzw. Username und Passwort `Anmelden`.
+2. Oben `Online` wählen und mit E-Mail bzw. Username und Passwort `Anmelden`. `Escape` schließt den
+   Anmeldedialog ohne Anmeldung.
 3. Die App lädt die Konfiguration und die Objekte. Bei großen Beständen erscheinen zuerst Kategorien
    (siehe [Kategorien](#kategorien-hierarchie)).
 4. Bearbeiten wie offline. Geänderte Objekte werden gezählt (`Ungespeicherte Online-Änderungen in
