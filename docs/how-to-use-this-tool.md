@@ -79,6 +79,9 @@ Wechsel in eine andere Kategorie würden ungespeicherte Online-Änderungen verwe
 vorher in einem Dialog `Ungespeicherte Änderungen verwerfen?`. Mit *Abbrechen* (oder `Escape`) bleibt
 alles, wie es ist; *Änderungen verwerfen* führt die Aktion aus. Speichern Sie im Zweifel vorher.
 
+Nach dem Abmelden oder dem Wechsel nach `Offline` ist die Liste leer: die Objekte aus der Datenbank
+werden nicht offline weitergezeigt.
+
 ### Wenn jemand anderes gleichzeitig arbeitet
 
 Vor dem Schreiben prüft die App jedes Objekt: Hat jemand anderes **dasselbe Feld** seit Ihrem Laden

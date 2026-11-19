@@ -16,7 +16,7 @@ import { createRequestSequence } from '../domain/requestSequence'
  * - `appConfig`: `setOnlineWording`, `clearOnlineWording`, `setDataSourceViewerSettings`,
  *   `clearDataSourceViewerSettings`
  * - `userConfig`: `applyImportedConfigPayload`, `applyUserConfigToRawItems`
- * - `viewerData`: `rawItems`, `searchQuery`, `initializeFromJsonArray`
+ * - `viewerData`: `rawItems`, `searchQuery`, `importFileName`, `initializeFromJsonArray`
  * - `initializeReplacements(replacements)`
  * - callbacks: `confirmDiscard(reason) → Promise<boolean>`, `clearSelection()`, `hierarchy`
  *   (`hasSelectedLevel1`, `selectedLevel1`, `expandInitial()`, `resetSelection()`),
@@ -40,7 +40,7 @@ export function useOnlineSession({
   onConfigApplied,
   onDataSourceClosed,
 }) {
-  const { rawItems, searchQuery, initializeFromJsonArray } = viewerData
+  const { rawItems, searchQuery, importFileName, initializeFromJsonArray } = viewerData
   const { applyImportedConfigPayload, applyUserConfigToRawItems } = userConfig
   // Loads that replace the online items (data source, level-1 group): only the latest may write.
   const onlineItemsLoads = createRequestSequence()
@@ -129,7 +129,14 @@ export function useOnlineSession({
     settingsStore.clearOnlineSettings()
     itemsStore.clearOnlineItems()
     discardPendingChanges({ reason: 'teardown' })
+    clearOnlineItemsFromList()
     hierarchy.resetSelection()
+  }
+
+  // Online items (and edits the user just agreed to discard) must not stay in the list once the
+  // session is closed. A file loaded offline stays: a profile change while offline also closes.
+  function clearOnlineItemsFromList() {
+    if (importFileName.value.startsWith('online:')) initializeFromJsonArray([], '')
   }
 
   // A stale load may already have written the online stores; once the session is closed, clear them again.

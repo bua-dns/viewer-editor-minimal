@@ -481,7 +481,7 @@ describe('App.vue online data source', () => {
     await waitForCaptions(['Eiche', 'Kiefer'])
   })
 
-  test('switching offline asks, then clears the online wording and pending changes (scenario 6)', async () => {
+  test('switching offline asks, then clears the online wording, items and pending changes (scenario 6)', async () => {
     stubStrapi({ wording: { appTitle: { de: 'Online-Titel', en: 'Online title' } } })
     await openOnlineAndRenamePine()
     expect(wrapper.find('h1').text()).toBe('Online-Titel')
@@ -492,8 +492,9 @@ describe('App.vue online data source', () => {
     await flushPromises()
 
     expect(wrapper.find('h1').text()).toBe('Viewer Editor')
-    // The list keeps showing the last loaded items (still dirty locally); the online stores are cleared,
-    // so going online again loads the server state with nothing pending.
+    // The online items and the discarded edit leave the list; going online again loads the server
+    // state with nothing pending.
+    expect(cardCaptionsOrRows()).toEqual([])
     await buttonByText('Online').trigger('click')
     await waitForCaptions(['Eiche', 'Kiefer'])
     expect(wrapper.find('h1').text()).toBe('Online-Titel')
