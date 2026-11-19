@@ -18,7 +18,9 @@ const { hasConnectionProfile } = useConnectionProfileStore()
 const connectionMode = computed(() => normalizeConnectionMode(appConnectionMode.value))
 const fixedAppMode = computed(() => (connectionMode.value === 'switchable' ? '' : connectionMode.value))
 
-const appMode = ref(fixedAppMode.value || 'offline')
+// The user's choice; a connection mode fixed in the basic config overrides it.
+const chosenAppMode = ref('offline')
+const appMode = computed(() => fixedAppMode.value || chosenAppMode.value)
 const onlineConfigOnly = ref(false)
 // Set when the user chose `online` without a connection profile. Once a profile is saved,
 // the mode switches to online by itself.
@@ -41,21 +43,18 @@ function writeAppModeToStorage(nextMode) {
 
 // Reads the connection profile state, so it must run after the profile is initialized.
 function loadAppModeFromStorage() {
-  if (fixedAppMode.value) {
-    appMode.value = fixedAppMode.value
-    return
-  }
+  if (fixedAppMode.value) return
 
   const storage = getLocalStorageSafe()
   if (!storage) return
 
   const stored = storage.getItem(APP_MODE_STORAGE_KEY)
   if (stored === 'online' && !hasConnectionProfile.value) {
-    appMode.value = 'offline'
+    chosenAppMode.value = 'offline'
     return
   }
   if (APP_MODES.has(stored)) {
-    appMode.value = stored
+    chosenAppMode.value = stored
   }
 }
 
@@ -71,10 +70,7 @@ function loadOnlineConfigOnlyFromStorage() {
 // the mode and marks the switch as pending; the caller then opens the Einstellungen tab.
 function setAppMode(nextMode) {
   if (!APP_MODES.has(nextMode)) return false
-  if (fixedAppMode.value) {
-    appMode.value = fixedAppMode.value
-    return false
-  }
+  if (fixedAppMode.value) return false
 
   if (nextMode === 'online' && !hasConnectionProfile.value) {
     isOnlineSwitchPending.value = true
@@ -82,26 +78,12 @@ function setAppMode(nextMode) {
   }
 
   isOnlineSwitchPending.value = false
-  if (appMode.value === nextMode) return false
+  if (chosenAppMode.value === nextMode) return false
 
-  appMode.value = nextMode
+  chosenAppMode.value = nextMode
   writeAppModeToStorage(nextMode)
   return true
 }
-
-watch(
-  () => fixedAppMode.value,
-  (nextFixedMode) => {
-    if (nextFixedMode) {
-      appMode.value = nextFixedMode
-      return
-    }
-
-    if (!APP_MODES.has(appMode.value)) {
-      appMode.value = 'offline'
-    }
-  },
-)
 
 watch(
   () => hasConnectionProfile.value,
@@ -111,8 +93,8 @@ watch(
       setAppMode('online')
       return
     }
-    if (!nextHasProfile && appMode.value === 'online') {
-      appMode.value = 'offline'
+    if (!nextHasProfile && chosenAppMode.value === 'online') {
+      chosenAppMode.value = 'offline'
       writeAppModeToStorage('offline')
     }
   },

@@ -1033,6 +1033,8 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
 
 - Der App-Modus wird in `useOnlineModeStore.js` verwaltet (`offline`/`online`) und in `localStorage`
   persistiert. `connectionMode` aus der App-Config kann ihn fixieren; dann wird kein Umschalter angeboten.
+  `appMode` ist abgeleitet (`computed`): der fixierte Modus, sonst die Wahl des Nutzers (`chosenAppMode`).
+  Er gilt damit auch, wenn die Grundkonfiguration erst nach dem Import des Stores geladen ist (`main.js`).
 - Login/Logout für Strapi-FE-Users laufen über `useAuthStore.js` + `strapiApi.js` (JWT +
   Session-Restore beim App-Start).
 - Strapi-Requests laufen über `strapiFetchJson(...)` in `src/services/strapiApi.js`; die übrigen

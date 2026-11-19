@@ -74,7 +74,7 @@ describe('useSecondaryItems', () => {
     }
     useAuthStore().token.value = 't'
     useAuthStore().authStatus.value = 'authenticated'
-    useOnlineModeStore().appMode.value = 'online'
+    useOnlineModeStore().setAppMode('online')
     useAppConfigStore().applyBasicConfig({ primaryCollection: 'index_cards', secondaryCollections: ['collection_items'] })
     useOnlineUpdatesStore().clearOnlineUpdates()
   })
