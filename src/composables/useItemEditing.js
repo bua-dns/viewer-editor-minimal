@@ -164,17 +164,13 @@ export function useItemEditing({
     onFieldChange(normalizedTargetField, normalizedCandidateValue, targetConfiguredType)
   }
 
-  // Selecting a suspended item resumes it. Only a new selection counts: watching the suspend list too
-  // would resume the last item right after suspending it, since it stays selected.
+  // Accepted candidates belong to the item they were accepted on. Not keyed by uid: selecting the same
+  // item again must not bring them back, they would start the Wikidata search again. Resuming a
+  // suspended item on selection happens in useViewerData.selectItem.
   watch(
     () => selectedViewItem.value?._uid || null,
-    (nextSelectedUid) => {
+    () => {
       candidateAutosuggestPrefills.value = {}
-      if (!nextSelectedUid) return
-      const nextSelectedIndex = selectedViewItem.value?._index
-      if (!Number.isInteger(nextSelectedIndex)) return
-      if (!suspendedItemIndices.value.includes(nextSelectedIndex)) return
-      toggleSuspendEditingByUid(nextSelectedUid, false)
     },
   )
 

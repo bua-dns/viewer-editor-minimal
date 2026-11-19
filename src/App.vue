@@ -528,7 +528,8 @@ watch(
   },
 )
 
-// Item editing; created here so its selection watcher keeps its place before the session watcher (plan R2).
+// Item editing. Its selection watcher only clears the accepted candidates, so its place in the watcher
+// order (plan R2) no longer matters.
 const {
   availableFieldKeys,
   hasScanField,
@@ -559,7 +560,7 @@ const {
   trackOnlineDraftCreate,
 })
 
-// Opens and closes the online data source; its session watcher must stay the last but one (plan R2).
+// Opens and closes the online data source; its session watcher must stay the last one (plan R2).
 const onlineSession = useOnlineSession({
   session: {
     appMode,

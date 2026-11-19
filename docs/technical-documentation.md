@@ -246,13 +246,14 @@ Entscheidungen und Fallstricke:
 
 Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 
-- `useViewerData.js` - Datenmodell, Import/Parsing, Validierung, Suche, Sortierung, Edit-Logik
+- `useViewerData.js` - Datenmodell, Import/Parsing, Validierung, Suche, Sortierung, Edit-Logik;
+  `selectItem` nimmt ein ausgesetztes Item bei der Auswahl wieder auf (nicht beim erneuten Wählen desselben)
 - `useDataImportExport.js` - Datei-Import/Export-Flow, Beispieldaten, Start-from-Scratch, Reset
 - `useFieldMapping.js` - Label-/Placeholder-/Hint-/Sortier-Mapping und Binding an die Feld-Registry
 - `useSelectionNavigation.js` - Auswahlindex, Vor/Zurück-Navigation, Auswahl aufheben
 - `useItemEditing.js` - Items bearbeiten: Feldänderungen (online mit Delta-Tracking), neues Item online und
-  offline, Aussetzen mit Weiterschalten, Kandidaten übernehmen; Auswahl-Watcher (Prefills leeren,
-  ausgesetztes Item wieder aufnehmen)
+  offline, Aussetzen mit Weiterschalten, Kandidaten übernehmen; ein Auswahl-Watcher leert die
+  übernommenen Kandidaten (Prefills)
 - `useModalKeyboard.js` - gemeinsames Escape-Handling für Modals
 - `useModalFocus.js` - Fokus in Modals: erstes Element fokussieren, Tab im Dialog halten, Fokus zurückgeben
 - `useReplacementsApply.js` - Orchestrierung eines Ersetzungslaufs (lokal bzw. über die ganze Collection)
@@ -1759,9 +1760,9 @@ gemeinsamen `ListPanel`-Props (`listPanelSharedProps`), die Watcher auf `primary
 `onMounted`.
 
 **Reihenfolge ist verbindlich.** Watcher, die im selben Tick auslösen, laufen in Erzeugungsreihenfolge.
-`useHierarchyNavigation` kommt vor `useCollectionSearch`, das ihren Zustand liest; `useItemEditing` und
-`useOnlineSession` werden dort erzeugt, wo früher ihre Watcher standen, sodass der Session-Watcher
-weiterhin zuletzt (vor `appliedMarkAsEditedBasis`) läuft. Rückrufe in später erzeugte Composables
+`useHierarchyNavigation` kommt vor `useCollectionSearch`, das ihren Zustand liest; `useOnlineSession`
+wird zuletzt erzeugt, sodass der Session-Watcher zuletzt läuft. Der Auswahl-Watcher von `useItemEditing`
+leert nur dessen Prefills; seine Stelle ist gleichgültig. Rückrufe in später erzeugte Composables
 (`clearSelection`, `clearSearchResults`, `loadBucket`, `runOnlineSearch`, `returnToCategories`) sind spät
 gebundene Pfeilfunktionen; kein Composable importiert ein anderes.
 

@@ -323,8 +323,18 @@ export function useViewerData(options = {}) {
     return true
   }
 
+  // Selecting a suspended item resumes it. Only a new selection counts: the item stays selected
+  // after being suspended, so re-selecting it must not resume it.
   function selectItem(uidValue) {
+    if (uidValue === selectedUid.value) return
     selectedUid.value = uidValue
+    resumeSelectedItemIfSuspended()
+  }
+
+  function resumeSelectedItemIfSuspended() {
+    const selected = selectedViewItem.value
+    if (!selected || !suspendedItemIndices.value.includes(selected._index)) return
+    toggleSuspendEditingByUid(selected._uid, false)
   }
 
   function updateField(key, nextRawValue, configuredType = null) {

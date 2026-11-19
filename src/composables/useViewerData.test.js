@@ -560,3 +560,35 @@ describe('useViewerData flow', () => {
     expect(model.syncSnapshotItemAtIndex('1')).toBe(false)
   })
 })
+
+describe('useViewerData: selecting a suspended item', () => {
+  function modelWithSuspendedSecondItem() {
+    const model = useViewerData()
+    model.initializeFromJsonArray([{ a: 1 }, { a: 2 }, { a: 3 }], 'cards.json', [1])
+    return { model, uids: model.viewItems.value.map((item) => item._uid) }
+  }
+
+  test('resumes it at once', () => {
+    const { model, uids } = modelWithSuspendedSecondItem()
+    model.selectItem(uids[1])
+    expect(model.suspendedItemIndices.value).toEqual([])
+    expect(model.isDirty.value).toBe(true)
+  })
+
+  test('selecting the already selected item does not resume it', () => {
+    const { model, uids } = modelWithSuspendedSecondItem()
+    model.selectItem(uids[0])
+    model.selectItem(uids[1])
+    model.toggleSuspendEditingByUid(uids[1], true)
+    model.selectItem(uids[1])
+    expect(model.suspendedItemIndices.value).toEqual([1])
+  })
+
+  test('other items and clearing the selection leave it suspended', () => {
+    const { model, uids } = modelWithSuspendedSecondItem()
+    model.selectItem(uids[2])
+    model.selectItem(null)
+    expect(model.suspendedItemIndices.value).toEqual([1])
+    expect(model.isDirty.value).toBe(false)
+  })
+})
