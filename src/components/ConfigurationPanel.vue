@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { useOnlineSettingsStore } from '../stores/useOnlineSettingsStore'
 import { pickLanguageText } from '../domain/linkedItems'
@@ -24,18 +24,16 @@ const emit = defineEmits(['apply', 'reload-remote-field-model'])
 const { t, language } = useAppConfigStore()
 const { settings, primaryCollectionId } = useOnlineSettingsStore()
 
-// '' = the primary collection, else the id of a secondary one.
-const activeCollectionId = ref('')
+// The tab the user picked: '' = the primary collection, else the id of a secondary one. It stays while
+// its section is missing (data source closed), so the tab comes back with the section.
+const selectedCollectionId = ref('')
 
 const secondarySections = computed(() => (props.linked?.sections || []).filter((section) => section.settings))
-const activeSection = computed(() => secondarySections.value.find((section) => section.id === activeCollectionId.value))
+const activeSection = computed(() => secondarySections.value.find((section) => section.id === selectedCollectionId.value))
+const activeCollectionId = computed(() => activeSection.value?.id || '')
 const primaryTitle = computed(
   () => pickLanguageText(settings.value?.label, language.value) || primaryCollectionId.value,
 )
-
-watch(secondarySections, (sections) => {
-  if (!sections.some((section) => section.id === activeCollectionId.value)) activeCollectionId.value = ''
-})
 
 function sectionTitle(section) {
   return pickLanguageText(section.label, language.value) || section.id
@@ -47,12 +45,12 @@ function sectionTitle(section) {
     <div v-if="secondarySections.length" class="configuration-collection-tabs" role="tablist"
       :aria-label="t('configCollectionTabsAria', 'Collections')">
       <button type="button" role="tab" :aria-selected="activeCollectionId === ''"
-        :class="{ active: activeCollectionId === '' }" @click="activeCollectionId = ''">
+        :class="{ active: activeCollectionId === '' }" @click="selectedCollectionId = ''">
         {{ primaryTitle }}
       </button>
       <button v-for="section in secondarySections" :key="section.id" type="button" role="tab"
         :aria-selected="activeCollectionId === section.id" :class="{ active: activeCollectionId === section.id }"
-        @click="activeCollectionId = section.id">
+        @click="selectedCollectionId = section.id">
         {{ sectionTitle(section) }}
       </button>
     </div>

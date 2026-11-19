@@ -1606,7 +1606,9 @@ Item gewählt (gespeichert, kein Entwurf)
   das Objekt bleibt in der Liste.
 - Höchstens 100 verknüpfte Items je Collection und Item (`LINKED_ITEMS_PAGE_SIZE`).
 
-**Konfiguration:** Im Tab `Konfiguration` gibt es dann je Collection einen Unter-Tab. Die primäre zeigt
+**Konfiguration:** Im Tab `Konfiguration` gibt es dann je Collection einen Unter-Tab. Fehlt die gewählte
+Collection (Datenquelle geschlossen), zeigt das Panel die primäre; kommt sie zurück, ist ihr Unter-Tab wieder
+aktiv. Die primäre zeigt
 das bisherige Panel samt Ableitungsregel-Editor; eine sekundäre (`SecondaryCollectionConfig.vue`) zeigt
 die Feldkonfiguration ohne Hierarchie und Bearbeitungsstand-Sortierung, mit dem Datenmodell ihrer
 Collection. `Konfiguration anwenden` schreibt nur das Prop dieser Collection (Lesen, Zusammenführen,
