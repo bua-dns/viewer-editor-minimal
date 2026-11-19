@@ -57,9 +57,11 @@ function createHarness({ configOnly = false } = {}) {
   const viewerData = {
     rawItems: ref([]),
     searchQuery: ref(''),
-    initializeFromJsonArray: vi.fn((items) => {
+    importFileName: ref(''),
+    initializeFromJsonArray: vi.fn((items, fileName = '') => {
       viewerData.rawItems.value = items
       viewerData.searchQuery.value = ''
+      viewerData.importFileName.value = fileName
     }),
   }
   const deps = {
@@ -176,6 +178,18 @@ describe('useOnlineSession: opening and closing the data source', () => {
     expect(deps.settingsStore.clearOnlineSettings).toHaveBeenCalled()
     expect(deps.itemsStore.clearOnlineItems).toHaveBeenCalled()
     expect(deps.discardPendingChanges).toHaveBeenCalledWith({ reason: 'teardown' })
+    expect(titles(deps)).toEqual([])
+    expect(deps.viewerData.importFileName.value).toBe('')
+  })
+
+  test('closing keeps a file loaded offline', async () => {
+    const { deps } = createHarness()
+    deps.viewerData.initializeFromJsonArray([{ title: 'Datei' }], 'local.json')
+    deps.session.connectionProfile.value = { ...deps.session.connectionProfile.value, baseUrl: 'http://other' }
+    await flush()
+
+    expect(deps.settingsStore.clearOnlineSettings).toHaveBeenCalled()
+    expect(titles(deps)).toEqual(['Datei'])
   })
 
   test('a load overtaken by a mode switch writes nothing and clears what was written', async () => {
