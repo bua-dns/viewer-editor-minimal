@@ -217,7 +217,8 @@ export function useSecondaryItems({ selectedItem, saveItem, confirmAction = (mes
     })
   }
 
-  // A saved item's current values are its new server state.
+  // A saved item's current values are its new server state. Called by the caller after every save
+  // (useOnlineSave `onSaved`); items that still have pending changes keep their snapshot.
   function syncSavedSnapshots() {
     sections.value.forEach((section) => {
       section.items.forEach((item) => {
@@ -316,7 +317,6 @@ ${t('linkedItemDiscardEdits', 'Its unsaved changes will be discarded.')}`
   }
 
   watch(() => resolveLinkTarget(selectedItem.value)?.id || '', () => loadForSelection())
-  watch(() => updatesStore.pendingUpdateCount.value, syncSavedSnapshots)
 
   return {
     sections,
@@ -327,6 +327,7 @@ ${t('linkedItemDiscardEdits', 'Its unsaved changes will be discarded.')}`
     reloadAfterCreate,
     changeField,
     saveLinkedItem,
+    syncSavedSnapshots,
     applyCollectionConfig,
     reloadCollectionConfig: (section) =>
       reloadSectionConfig(section, { settingsStore, connection: onlineConnection(), confirmAction, t }),

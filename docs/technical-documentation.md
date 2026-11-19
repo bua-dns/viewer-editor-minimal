@@ -266,13 +266,15 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useOnlineSave.js` - `Änderungen speichern` online (Items, dann Ersetzungsregeln); liefert `true`, wenn
   alles gespeichert wurde. `saveOnlineItemChanges(item)` ist `Item speichern` im Kopf des Editierbereichs:
   nur das offene Item (Update oder neues Item), alle anderen Änderungen und die Ersetzungsregeln bleiben
-  pending
+  pending. Nach jedem Speichern, das den Server erreicht haben kann (auch teilweise gescheitert), ruft es
+  `onSaved`; `App.vue` übergibt dort `useSecondaryItems().syncSavedSnapshots`
 - `useItemDerivation.js` - Ablauf von `Item ableiten` (Vorschau, Vorab-Speichern, Anlegen) und die
   Verdrahtung in `App.vue` (Button-Beschriftung, Sichtbarkeit des Regel-Editors)
 - `useDerivationRuleDraft.js` - Entwurfszustand des Regel-Editors: Ziel-Collections, Datenmodell des Ziels,
   Fehler, Speichern
 - `useSecondaryItems.js` - verknüpfte Items je sekundärer Collection laden, bearbeiten, speichern, lösen,
-  löschen; Konfiguration der Collection anwenden bzw. neu laden (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
+  löschen; Konfiguration der Collection anwenden bzw. neu laden. Nach einem Speichern übernimmt
+  `syncSavedSnapshots` die Werte der Items ohne offene Änderungen als neuen Vergleichsstand (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
 - `useHierarchyNavigation.js` - Hierarchie-Ansicht in beiden Modi: Felder, Level-1-Boxen, gewählte Box,
   aufgeklappte Level-2-Gruppen (siehe [12.5](#125-hierarchie-und-level-1-buckets))
 - `useConfigApply.js` - `Konfiguration anwenden` und die Viewer-Einstellungen in die Datenquelle

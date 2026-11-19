@@ -287,6 +287,8 @@ const hasPendingChanges = computed(() => {
 
 const { saveOnlineChanges: onSaveOnlineChanges, saveOnlineItemChanges } = useOnlineSave({
   rawItems, importFileName, markAsSaved, syncSnapshotItemAtIndex,
+  // Declared below; called only after a save.
+  onSaved: () => secondaryItems.syncSavedSnapshots(),
 })
 
 // "Save item" in the sidebar head: online only, saves just the open item's pending changes.

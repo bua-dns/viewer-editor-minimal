@@ -9,10 +9,11 @@ import { useReplacementsStore } from '../stores/useReplacementsStore'
 import { usePendingOnlineChangesGuard } from './usePendingOnlineChangesGuard'
 
 /**
- * @param {object} viewerData From useViewerData: `rawItems`, `importFileName`, `markAsSaved`,
- *   `syncSnapshotItemAtIndex`.
+ * @param {object} deps From useViewerData: `rawItems`, `importFileName`, `markAsSaved`,
+ *   `syncSnapshotItemAtIndex`. `onSaved()` runs after every save that may have reached the server
+ *   (also a partly failed one), so other views can take the saved values as their new baseline.
  */
-export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnapshotItemAtIndex }) {
+export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnapshotItemAtIndex, onSaved = () => {} }) {
   const { token } = useAuthStore()
   const { connectionProfile } = useConnectionProfileStore()
   const { persistOnlineReplacements, settingsForItemsPath } = useOnlineSettingsStore()
@@ -44,6 +45,7 @@ export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnaps
     if (!hasPendingUpdates.value) return persistReplacementRulesIfChanged()
 
     const result = await saveOnlineUpdates({ ...onlineConnection(), settingsForItemsPath })
+    onSaved()
     const rulesSaved = await persistReplacementRulesIfChanged()
 
     if (result.ok) {
@@ -61,6 +63,7 @@ export function useOnlineSave({ rawItems, importFileName, markAsSaved, syncSnaps
 
     const result = await saveOnlineItem({ ...onlineConnection(), settingsForItemsPath, item })
     if (!result.ok) return false
+    onSaved()
 
     const itemIndex = rawItems.value.indexOf(item)
     if (itemIndex !== -1) syncSnapshotItemAtIndex(itemIndex)

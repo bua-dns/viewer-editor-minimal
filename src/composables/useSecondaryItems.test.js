@@ -136,6 +136,23 @@ describe('useSecondaryItems', () => {
     expect(useOnlineUpdatesStore().pendingUpdateCount.value).toBe(0)
   })
 
+  test('a saved item takes its current values as the new baseline; an edit alone does not', async () => {
+    const { secondary, selectedItem } = await setup()
+    selectedItem.value = cardItem('card-1')
+    await flush()
+    const updates = useOnlineUpdatesStore()
+    const item = secondary.sections.value[0].items[1]
+
+    secondary.changeField(item, 'remarks', 'changed', 'text')
+    await flush()
+    // Saved: the store drops the pending entry, the caller reports the save.
+    updates.discardPendingChangesForItem(item)
+    secondary.syncSavedSnapshots()
+
+    secondary.changeField(item, 'remarks', 'r', 'text')
+    expect(updates.hasPendingChangesForItem(item)).toBe(true)
+  })
+
   test('after deriving, the new item is opened', async () => {
     const { secondary, selectedItem } = await setup()
     selectedItem.value = cardItem('card-1')
