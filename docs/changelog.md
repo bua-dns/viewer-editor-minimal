@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11 - Info tab brought up to date
+
+- The Info tab (German and English) now covers categories and the collection-wide search, `Neues Item`,
+  `Item speichern`, the conflict check, the discard dialog, `Item ableiten` and the viewer settings. It
+  says that `Konfiguration anwenden` online writes to the database for everyone, names the field types as
+  the dropdown shows them, and mentions that the browser asks before closing with unsaved changes.
+
 ## 2026-11 - App.vue split into tested parts
 
 - Online: before unsaved changes are discarded (logout, switching to offline, `Nur Konfiguration laden`,
