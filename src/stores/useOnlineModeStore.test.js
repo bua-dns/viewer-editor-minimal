@@ -33,7 +33,10 @@ describe('useOnlineModeStore', () => {
     expect(store.setAppMode('online')).toBe(true)
     expect(store.appMode.value).toBe('online')
 
-    store.appMode.value = 'offline'
+    expect(globalThis.localStorage.getItem('viewerEditor.appMode.v1')).toBe('online')
+
+    store.setAppMode('offline')
+    globalThis.localStorage.setItem('viewerEditor.appMode.v1', 'online')
     store.loadAppModeFromStorage()
     expect(store.appMode.value).toBe('online')
   })
@@ -89,5 +92,31 @@ describe('useOnlineModeStore', () => {
     expect(store.isConnectionModeSwitchable.value).toBe(false)
     expect(store.setAppMode('online')).toBe(false)
     expect(store.appMode.value).toBe('offline')
+  })
+
+  // The basic config loads after this module is imported (main.js), so the fixed mode arrives late.
+  test('a fixed connection mode loaded later overrides the chosen mode at once', () => {
+    const store = useOnlineModeStore()
+    expect(store.appMode.value).toBe('offline')
+
+    useAppConfigStore().applyBasicConfig({ connectionMode: 'online' })
+
+    expect(store.appMode.value).toBe('online')
+    expect(store.setAppMode('offline')).toBe(false)
+    expect(store.appMode.value).toBe('online')
+  })
+
+  test('a fixed connection mode ignores the stored mode and a removed profile', async () => {
+    useAppConfigStore().applyBasicConfig({ connectionMode: 'online' })
+    const store = useOnlineModeStore()
+    globalThis.localStorage.setItem('viewerEditor.appMode.v1', 'offline')
+
+    store.loadAppModeFromStorage()
+    useConnectionProfileStore().connectionProfile.value = { ...sampleProfile }
+    await nextTick()
+    useConnectionProfileStore().connectionProfile.value = null
+    await nextTick()
+
+    expect(store.appMode.value).toBe('online')
   })
 })

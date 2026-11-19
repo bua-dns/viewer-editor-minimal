@@ -338,3 +338,48 @@ describe('useUserConfigStore autosuggest gui config', () => {
     expect(store.itemLabelField.value).toBe('')
   })
 })
+
+describe('useUserConfigStore: edited items first', () => {
+  // Applies `edited_note` as the mark-as-edited basis and switches the list toggle on.
+  function storeWithEditedItemsFirst() {
+    const store = useUserConfigStore()
+    initializeWithDataKeys(store, ['inventory_number', 'edited_note'])
+    store.setMarkAsEditedBasis('edited_note')
+    store.applyUserConfigToRawItems([])
+    store.editedItemsFirst.value = true
+    return store
+  }
+
+  test('removing the basis field switches it off', () => {
+    const store = storeWithEditedItemsFirst()
+    store.removeUserConfigField('edited_note')
+    expect(store.editedItemsFirst.value).toBe(false)
+  })
+
+  test('applying a config without a basis switches it off', () => {
+    const store = storeWithEditedItemsFirst()
+    store.setMarkAsEditedBasis('')
+    store.applyUserConfigToRawItems([])
+    expect(store.editedItemsFirst.value).toBe(false)
+  })
+
+  test('importing a config without a basis or opening a new data source switches it off', () => {
+    const store = storeWithEditedItemsFirst()
+    store.applyImportedConfigPayload({ fields: { inventory_number: { type: 'normal' } } })
+    expect(store.editedItemsFirst.value).toBe(false)
+
+    const reopened = storeWithEditedItemsFirst()
+    reopened.initializeUserConfig()
+    expect(reopened.editedItemsFirst.value).toBe(false)
+  })
+
+  test('applying a config that keeps a basis leaves it on', () => {
+    const store = storeWithEditedItemsFirst()
+    store.applyUserConfigToRawItems([])
+    store.applyImportedConfigPayload({
+      fields: { inventory_number: { type: 'normal' }, edited_note: { type: 'normal' } },
+      markAsEditedBasis: 'edited_note',
+    })
+    expect(store.editedItemsFirst.value).toBe(true)
+  })
+})

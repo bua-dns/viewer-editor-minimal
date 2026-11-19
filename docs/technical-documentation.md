@@ -226,7 +226,9 @@ Entscheidungen und Fallstricke:
 - `DataTransferControls.vue` - Upload/Download/Reset/Datenmodus/Beispieldaten im Header
 - `DatabaseConnectionPanel.vue` - Tab `Einstellungen`: Verbindungsprofil, Verbindungstest,
   Datenmodell-Prüfung, Viewer-Einstellungen der Datenquelle und Anzeige/Download der Grundkonfiguration
-- `OnlineAccessPanel.vue` - Offline/Online-Umschalter, Login/Logout, Status- und Save-Controls
+- `OnlineAccessPanel.vue` - Offline/Online-Umschalter, Login/Logout, Status- und Save-Controls; der
+  Login-Dialog hält den Fokus (`useModalFocus`, `Escape` über `useModalKeyboard`), daher kann sich während
+  er offen ist nichts anderes ändern, und er schließt sich nur selbst
 - `ReplacementsPanel.vue` - Tab-Panel mit Ersetzungstabellen je Feld, Entfernen-Button je Regel,
   `Ersetzungen anwenden` und Statuszeile des letzten Laufs
 - `ReplacementsUnit.vue` - Inline-Eingabe für neue Ersetzungen (Sidebar und Tab)
@@ -246,13 +248,14 @@ Entscheidungen und Fallstricke:
 
 Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 
-- `useViewerData.js` - Datenmodell, Import/Parsing, Validierung, Suche, Sortierung, Edit-Logik
+- `useViewerData.js` - Datenmodell, Import/Parsing, Validierung, Suche, Sortierung, Edit-Logik;
+  `selectItem` nimmt ein ausgesetztes Item bei der Auswahl wieder auf (nicht beim erneuten Wählen desselben)
 - `useDataImportExport.js` - Datei-Import/Export-Flow, Beispieldaten, Start-from-Scratch, Reset
 - `useFieldMapping.js` - Label-/Placeholder-/Hint-/Sortier-Mapping und Binding an die Feld-Registry
 - `useSelectionNavigation.js` - Auswahlindex, Vor/Zurück-Navigation, Auswahl aufheben
 - `useItemEditing.js` - Items bearbeiten: Feldänderungen (online mit Delta-Tracking), neues Item online und
-  offline, Aussetzen mit Weiterschalten, Kandidaten übernehmen; Auswahl-Watcher (Prefills leeren,
-  ausgesetztes Item wieder aufnehmen)
+  offline, Aussetzen mit Weiterschalten, Kandidaten übernehmen; ein Auswahl-Watcher leert die
+  übernommenen Kandidaten (Prefills)
 - `useModalKeyboard.js` - gemeinsames Escape-Handling für Modals
 - `useModalFocus.js` - Fokus in Modals: erstes Element fokussieren, Tab im Dialog halten, Fokus zurückgeben
 - `useReplacementsApply.js` - Orchestrierung eines Ersetzungslaufs (lokal bzw. über die ganze Collection)
@@ -266,13 +269,15 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useOnlineSave.js` - `Änderungen speichern` online (Items, dann Ersetzungsregeln); liefert `true`, wenn
   alles gespeichert wurde. `saveOnlineItemChanges(item)` ist `Item speichern` im Kopf des Editierbereichs:
   nur das offene Item (Update oder neues Item), alle anderen Änderungen und die Ersetzungsregeln bleiben
-  pending
+  pending. Nach jedem Speichern, das den Server erreicht haben kann (auch teilweise gescheitert), ruft es
+  `onSaved`; `App.vue` übergibt dort `useSecondaryItems().syncSavedSnapshots`
 - `useItemDerivation.js` - Ablauf von `Item ableiten` (Vorschau, Vorab-Speichern, Anlegen) und die
   Verdrahtung in `App.vue` (Button-Beschriftung, Sichtbarkeit des Regel-Editors)
 - `useDerivationRuleDraft.js` - Entwurfszustand des Regel-Editors: Ziel-Collections, Datenmodell des Ziels,
   Fehler, Speichern
 - `useSecondaryItems.js` - verknüpfte Items je sekundärer Collection laden, bearbeiten, speichern, lösen,
-  löschen; Konfiguration der Collection anwenden bzw. neu laden (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
+  löschen; Konfiguration der Collection anwenden bzw. neu laden. Nach einem Speichern übernimmt
+  `syncSavedSnapshots` die Werte der Items ohne offene Änderungen als neuen Vergleichsstand (siehe [12.13](#1213-collection-layout-und-verknüpfte-items))
 - `useHierarchyNavigation.js` - Hierarchie-Ansicht in beiden Modi: Felder, Level-1-Boxen, gewählte Box,
   aufgeklappte Level-2-Gruppen (siehe [12.5](#125-hierarchie-und-level-1-buckets))
 - `useConfigApply.js` - `Konfiguration anwenden` und die Viewer-Einstellungen in die Datenquelle
@@ -318,7 +323,7 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `useAppConfigStore.js` - Grundkonfiguration (Laden, Normalisieren, Download), Viewer-Einstellungen der
   Datenquelle als Überlagerung, Sprache und Wording-Auflösung inkl. Backend-Merge
 - `useUserConfigStore.js` - Feldkonfiguration und Aktionen (Add/Remove, Hinzufügen aus Datenschlüsseln,
-  Reorder, Apply)
+  Reorder, Apply), dazu der Listen-Umschalter `editedItemsFirst`, der an der angewendeten Basis hängt
 - `useDataTransferStore.js` - Datenmodus (JSON/CSV), Session-Persistenz, Dateinamenslogik
 - `useReplacementsStore.js` - Ersetzungsregeln inkl. Snapshot, Change-Tracking, Export-Payload und
   Status des letzten Anwendungslaufs
@@ -702,7 +707,8 @@ Zusätzlich können Felder manuell angelegt und wieder entfernt werden.
     der Listenkopf zusätzlich den Umschalter "bearbeitete zuerst" (`editedItemsFirst`) ein, der die
     Prioritätsgruppen invertiert.
   - Leerer Wert = keine Sortierung nach Bearbeitungsstand; `editedItemsFirst` wird dann automatisch
-    zurückgesetzt.
+    zurückgesetzt. Beides liegt in `useUserConfigStore`: jede Stelle, die die angewendete Basis setzt
+    (Anwenden, Import, Feld entfernen, neue Datenquelle), geht über `setAppliedMarkAsEditedBasis`.
   - Der Validator verlangt einen String, der ein vorhandenes Feld in `config.fields` benennt.
 - `showOnlyNonEmptyFields` - blendet in der Sidebar pro Item alle leeren Felder aus. Ausnahme:
   leere `wikidata-autosuggest`-Felder und Felder von Online-Entwürfen bleiben sichtbar, damit sie
@@ -1032,6 +1038,8 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
 
 - Der App-Modus wird in `useOnlineModeStore.js` verwaltet (`offline`/`online`) und in `localStorage`
   persistiert. `connectionMode` aus der App-Config kann ihn fixieren; dann wird kein Umschalter angeboten.
+  `appMode` ist abgeleitet (`computed`): der fixierte Modus, sonst die Wahl des Nutzers (`chosenAppMode`).
+  Er gilt damit auch, wenn die Grundkonfiguration erst nach dem Import des Stores geladen ist (`main.js`).
 - Login/Logout für Strapi-FE-Users laufen über `useAuthStore.js` + `strapiApi.js` (JWT +
   Session-Restore beim App-Start).
 - Strapi-Requests laufen über `strapiFetchJson(...)` in `src/services/strapiApi.js`; die übrigen
@@ -1606,7 +1614,9 @@ Item gewählt (gespeichert, kein Entwurf)
   das Objekt bleibt in der Liste.
 - Höchstens 100 verknüpfte Items je Collection und Item (`LINKED_ITEMS_PAGE_SIZE`).
 
-**Konfiguration:** Im Tab `Konfiguration` gibt es dann je Collection einen Unter-Tab. Die primäre zeigt
+**Konfiguration:** Im Tab `Konfiguration` gibt es dann je Collection einen Unter-Tab. Fehlt die gewählte
+Collection (Datenquelle geschlossen), zeigt das Panel die primäre; kommt sie zurück, ist ihr Unter-Tab wieder
+aktiv. Die primäre zeigt
 das bisherige Panel samt Ableitungsregel-Editor; eine sekundäre (`SecondaryCollectionConfig.vue`) zeigt
 die Feldkonfiguration ohne Hierarchie und Bearbeitungsstand-Sortierung, mit dem Datenmodell ihrer
 Collection. `Konfiguration anwenden` schreibt nur das Prop dieser Collection (Lesen, Zusammenführen,
@@ -1708,10 +1718,11 @@ Aufbau der Seite:
 Zusatzfunktionen:
 
 - Lightbox für das `scan`-Bild mit Fullscreen-Umschaltung; Fallback-UI bei Bildladefehlern
-  (Liste, Sidebar, Lightbox). Die Fehlermarken der Liste und der Lightbox gelten pro Item-UID und werden
-  zurückgesetzt, sobald `datasetRevision` aus `useViewerData` steigt, also bei jedem Ersetzen der Items
-  (Import, Reset, Online-Ladevorgang), nicht beim Speichern. Die Marke der Sidebar hält `ItemSidebar.vue`
-  selbst und setzt sie zurück, sobald ein anderes Item oder ein anderer Scan angezeigt wird.
+  (Liste, Sidebar, Lightbox). Die Fehlermarken der Liste gelten pro Item-UID und werden nie gelöscht:
+  Jedes Ersetzen der Items (Import, Reset, Online-Ladevorgang) vergibt neue UIDs (`crypto.randomUUID`),
+  alte Marken treffen also kein Item mehr. Die Marke der Lightbox setzt `openLightbox` bei jedem Öffnen
+  zurück. Die Marke der Sidebar hält `ItemSidebar.vue` selbst und setzt sie zurück, sobald ein anderes
+  Item oder ein anderer Scan angezeigt wird.
 - `beforeunload`-Warnung bei `isDirty`, geänderten Ersetzungsregeln, nicht angewendeten User-Config-Änderungen
   und ungespeicherten Online-Änderungen (`hasPendingOnlineChanges`, auch für nicht geladene Items nach einem
   bestandsweiten Ersetzungslauf).
@@ -1746,14 +1757,14 @@ Was wo liegt:
 
 In `App.vue` bleiben: die Tab-Liste (Key, Wording-Handle, Fallback; die Panels liegen dort), `activeTab`,
 Lightbox, Start-from-Scratch-Modal, `isExtendedEditMode` (Grid-Klasse und Liste hängen daran), die
-gemeinsamen `ListPanel`-Props (`listPanelSharedProps`), die Watcher auf `primaryColor`, `datasetRevision`,
-`selectedRawItem` und `appliedMarkAsEditedBasis`, `beforeunload`/`Escape` und die Startsequenz in
+gemeinsamen `ListPanel`-Props (`listPanelSharedProps`), die Watcher auf `primaryColor`,
+`selectedRawItem`, `beforeunload`/`Escape` und die Startsequenz in
 `onMounted`.
 
 **Reihenfolge ist verbindlich.** Watcher, die im selben Tick auslösen, laufen in Erzeugungsreihenfolge.
-`useHierarchyNavigation` kommt vor `useCollectionSearch`, das ihren Zustand liest; `useItemEditing` und
-`useOnlineSession` werden dort erzeugt, wo früher ihre Watcher standen, sodass der Session-Watcher
-weiterhin zuletzt (vor `appliedMarkAsEditedBasis`) läuft. Rückrufe in später erzeugte Composables
+`useHierarchyNavigation` kommt vor `useCollectionSearch`, das ihren Zustand liest; `useOnlineSession`
+wird zuletzt erzeugt, sodass der Session-Watcher zuletzt läuft. Der Auswahl-Watcher von `useItemEditing`
+leert nur dessen Prefills; seine Stelle ist gleichgültig. Rückrufe in später erzeugte Composables
 (`clearSelection`, `clearSearchResults`, `loadBucket`, `runOnlineSearch`, `returnToCategories`) sind spät
 gebundene Pfeilfunktionen; kein Composable importiert ein anderes.
 

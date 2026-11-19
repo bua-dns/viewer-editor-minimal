@@ -149,11 +149,11 @@ function onAcceptCandidate(payload) {
           <div v-else class="scan-fallback">{{ t('scanUnavailable', 'Scan nicht verfuegbar') }}</div>
           <ItemFieldEditor v-if="hierarchyFields.length" :key="`hierarchy-${selectedViewItem?._uid}`"
             class="sidebar-hierarchy-fields" :selected-raw-item="selectedRawItem"
-            :selected-view-item="selectedViewItem" :include-keys="hierarchyFields"
+            :include-keys="hierarchyFields"
             :is-editable-simple-value="isEditableSimpleValue" @field-change="onFieldChange"
             @accept-candidate="onAcceptCandidate" />
           <ItemFieldEditor :key="selectedViewItem?._uid" class="sidebar-checkbox-fields" :selected-raw-item="selectedRawItem"
-            :selected-view-item="selectedViewItem" :include-configured-types="['checkbox']"
+            :include-configured-types="['checkbox']"
             :exclude-keys="hierarchyFields"
             :is-editable-simple-value="isEditableSimpleValue" @field-change="onFieldChange"
             @accept-candidate="onAcceptCandidate" />
@@ -162,7 +162,7 @@ function onAcceptCandidate(payload) {
         <!-- Keyed per item: leaving an item unmounts its editors, so a pending Wikidata pick is
           aborted instead of being written to the next item. -->
         <div class="sidebar-field-column">
-          <ItemFieldEditor :key="selectedViewItem?._uid" :selected-raw-item="selectedRawItem" :selected-view-item="selectedViewItem"
+          <ItemFieldEditor :key="selectedViewItem?._uid" :selected-raw-item="selectedRawItem"
             :exclude-configured-types="hasScanField ? ['checkbox'] : []"
             :exclude-keys="hasScanField ? hierarchyFields : []"
             :show-raw-data-dev-preview="dataInspectionMode"

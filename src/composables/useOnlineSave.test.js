@@ -10,6 +10,8 @@ const state = {
   hasReplacementsChanges: ref(false),
   hasPendingOnlineChanges: ref(false),
   saveOnlineUpdates: vi.fn(),
+  saveOnlineItem: vi.fn(),
+  hasPendingChangesForItem: vi.fn(() => true),
   persistOnlineReplacements: vi.fn(),
   settingsForItemsPath: () => ({}),
   markReplacementsAsSaved: vi.fn(),
@@ -29,7 +31,12 @@ vi.mock('../stores/useOnlineSettingsStore', () => ({
   }),
 }))
 vi.mock('../stores/useOnlineUpdatesStore', () => ({
-  useOnlineUpdatesStore: () => ({ hasPendingUpdates: state.hasPendingUpdates, saveOnlineUpdates: state.saveOnlineUpdates }),
+  useOnlineUpdatesStore: () => ({
+    hasPendingUpdates: state.hasPendingUpdates,
+    saveOnlineUpdates: state.saveOnlineUpdates,
+    saveOnlineItem: state.saveOnlineItem,
+    hasPendingChangesForItem: state.hasPendingChangesForItem,
+  }),
 }))
 vi.mock('../stores/useReplacementsStore', () => ({
   useReplacementsStore: () => ({
@@ -56,6 +63,7 @@ function setup() {
     importFileName: ref('online:/api/index-cards'),
     markAsSaved: vi.fn(),
     syncSnapshotItemAtIndex: vi.fn(),
+    onSaved: vi.fn(),
   }
   return { ...useOnlineSave(viewerData), viewerData, createdItem }
 }
@@ -139,5 +147,35 @@ describe('useOnlineSave', () => {
     await expect(saveOnlineChanges()).resolves.toBe(false)
     expect(viewerData.syncSnapshotItemAtIndex).toHaveBeenCalledTimes(1)
     expect(viewerData.syncSnapshotItemAtIndex).toHaveBeenCalledWith(0)
+  })
+
+  describe('onSaved', () => {
+    test('runs after a complete and after a partly failed save', async () => {
+      pending({ updates: true })
+      const { saveOnlineChanges, viewerData } = setup()
+      await saveOnlineChanges()
+      state.saveOnlineUpdates.mockResolvedValue({ ok: false, updatedItems: [] })
+      await saveOnlineChanges()
+      expect(viewerData.onSaved).toHaveBeenCalledTimes(2)
+    })
+
+    test('runs after a successful item save, not after a failed one', async () => {
+      const { saveOnlineItemChanges, viewerData } = setup()
+      state.saveOnlineItem.mockResolvedValueOnce({ ok: false })
+      await saveOnlineItemChanges(viewerData.rawItems.value[0])
+      expect(viewerData.onSaved).not.toHaveBeenCalled()
+
+      state.saveOnlineItem.mockResolvedValueOnce({ ok: true })
+      await saveOnlineItemChanges(viewerData.rawItems.value[0])
+      expect(viewerData.onSaved).toHaveBeenCalledTimes(1)
+    })
+
+    test('does not run when nothing could be sent', async () => {
+      pending({ updates: true })
+      state.isAuthenticated.value = false
+      const { saveOnlineChanges, viewerData } = setup()
+      await saveOnlineChanges()
+      expect(viewerData.onSaved).not.toHaveBeenCalled()
+    })
   })
 })

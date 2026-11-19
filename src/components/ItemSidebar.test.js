@@ -88,6 +88,14 @@ describe('ItemSidebar', () => {
     expect(wrapper.emitted('accept-candidate')).toEqual([[{ targetField: 'title', candidateValue: 'X' }]])
   })
 
+  // ItemFieldEditor keeps per-item UI state (the raw-data preview) and relies on this remount.
+  test('another selected item mounts new field editors', async () => {
+    const wrapper = mountSidebar({ hasScanField: false })
+    const before = wrapper.findComponent({ name: 'ItemFieldEditor' }).vm
+    await wrapper.setProps({ selectedRawItem: pine, selectedViewItem: { _uid: 'u-pine', _index: 1 } })
+    expect(wrapper.findComponent({ name: 'ItemFieldEditor' }).vm).not.toBe(before)
+  })
+
   test('a failed scan image shows the fallback until another item is selected', async () => {
     const wrapper = mountSidebar()
     await wrapper.find('img.scan-preview').trigger('error')

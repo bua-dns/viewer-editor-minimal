@@ -199,8 +199,6 @@ export function useViewerData(options = {}) {
   const searchQuery = ref('')
   const isDirty = ref(false)
   const importFileName = ref('')
-  // Counts replacements of the item list (import, reset, online loads); saving does not count.
-  const datasetRevision = ref(0)
   const importedConfig = ref(null)
 
   const { initializeReplacements, clearReplacements } = useReplacementsStore()
@@ -289,7 +287,6 @@ export function useViewerData(options = {}) {
     errorMessage.value = ''
     importFileName.value = fileName
     importedConfig.value = null
-    datasetRevision.value += 1
   }
 
   // A rejected file changes nothing but the error message: the loaded data, its config and its
@@ -326,8 +323,18 @@ export function useViewerData(options = {}) {
     return true
   }
 
+  // Selecting a suspended item resumes it. Only a new selection counts: the item stays selected
+  // after being suspended, so re-selecting it must not resume it.
   function selectItem(uidValue) {
+    if (uidValue === selectedUid.value) return
     selectedUid.value = uidValue
+    resumeSelectedItemIfSuspended()
+  }
+
+  function resumeSelectedItemIfSuspended() {
+    const selected = selectedViewItem.value
+    if (!selected || !suspendedItemIndices.value.includes(selected._index)) return
+    toggleSuspendEditingByUid(selected._uid, false)
   }
 
   function updateField(key, nextRawValue, configuredType = null) {
@@ -492,7 +499,6 @@ export function useViewerData(options = {}) {
     searchQuery,
     isDirty,
     importFileName,
-    datasetRevision,
     importedConfig,
     errorMessage,
     hasData,

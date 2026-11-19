@@ -142,25 +142,19 @@ describe('useViewerData flow', () => {
     expect(model.isDirty.value).toBe(false)
   })
 
-  test('datasetRevision counts replacements of the items, not saves', () => {
+  // The image-failure marks in App.vue are kept per uid and never cleared: they rely on this.
+  test('replacing the items gives every item a new uid', () => {
     const model = useViewerData()
-    const start = model.datasetRevision.value
-
-    model.initializeFromJsonArray([{ a: 1 }], 'cards.json')
-    expect(model.datasetRevision.value).toBe(start + 1)
-
-    model.importFromJsonText('[{"a":2}]', 'cards.json')
-    expect(model.datasetRevision.value).toBe(start + 2)
-
-    model.markAsSaved('cards-edited-2026-11-18_10-00-00.json')
-    expect(model.datasetRevision.value).toBe(start + 2)
-
-    model.importFromJsonText('not json', 'broken.json')
-    expect(model.datasetRevision.value).toBe(start + 2)
+    model.initializeFromJsonArray([{ a: 1 }, { a: 2 }], 'cards.json')
+    const firstUids = model.viewItems.value.map((item) => item._uid)
 
     model.updateField('a', 3)
     model.resetToImportedSnapshot()
-    expect(model.datasetRevision.value).toBe(start + 3)
+    model.importFromJsonText('[{"a":1},{"a":2}]', 'cards.json')
+
+    const lastUids = model.viewItems.value.map((item) => item._uid)
+    expect(lastUids).toHaveLength(2)
+    expect(lastUids.filter((uid) => firstUids.includes(uid))).toEqual([])
   })
 
   test('a file with an invalid embedded config is rejected and leaves the loaded data unchanged', () => {
@@ -564,5 +558,37 @@ describe('useViewerData flow', () => {
     expect(model.syncSnapshotItemAtIndex(-1)).toBe(false)
     expect(model.syncSnapshotItemAtIndex(5)).toBe(false)
     expect(model.syncSnapshotItemAtIndex('1')).toBe(false)
+  })
+})
+
+describe('useViewerData: selecting a suspended item', () => {
+  function modelWithSuspendedSecondItem() {
+    const model = useViewerData()
+    model.initializeFromJsonArray([{ a: 1 }, { a: 2 }, { a: 3 }], 'cards.json', [1])
+    return { model, uids: model.viewItems.value.map((item) => item._uid) }
+  }
+
+  test('resumes it at once', () => {
+    const { model, uids } = modelWithSuspendedSecondItem()
+    model.selectItem(uids[1])
+    expect(model.suspendedItemIndices.value).toEqual([])
+    expect(model.isDirty.value).toBe(true)
+  })
+
+  test('selecting the already selected item does not resume it', () => {
+    const { model, uids } = modelWithSuspendedSecondItem()
+    model.selectItem(uids[0])
+    model.selectItem(uids[1])
+    model.toggleSuspendEditingByUid(uids[1], true)
+    model.selectItem(uids[1])
+    expect(model.suspendedItemIndices.value).toEqual([1])
+  })
+
+  test('other items and clearing the selection leave it suspended', () => {
+    const { model, uids } = modelWithSuspendedSecondItem()
+    model.selectItem(uids[2])
+    model.selectItem(null)
+    expect(model.suspendedItemIndices.value).toEqual([1])
+    expect(model.isDirty.value).toBe(false)
   })
 })

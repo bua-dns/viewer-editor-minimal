@@ -128,11 +128,11 @@ const {
   userConfigFields,
   appliedItemLabelField,
   appliedMarkAsEditedBasis,
+  editedItemsFirst,
   appliedHierarchyFields,
   appliedFirstLevelStaticList,
 } = useUserConfigStore()
 
-const editedItemsFirst = ref(false)
 const showEditedSortToggle = computed(() => Boolean(appliedMarkAsEditedBasis.value))
 
 const {
@@ -148,7 +148,6 @@ const {
   importedConfig,
   errorMessage,
   hasData,
-  datasetRevision,
   initializeFromJsonArray,
   importFromJsonText,
   importFromCsvText,
@@ -288,6 +287,8 @@ const hasPendingChanges = computed(() => {
 
 const { saveOnlineChanges: onSaveOnlineChanges, saveOnlineItemChanges } = useOnlineSave({
   rawItems, importFileName, markAsSaved, syncSnapshotItemAtIndex,
+  // Declared below; called only after a save.
+  onSaved: () => secondaryItems.syncSavedSnapshots(),
 })
 
 // "Save item" in the sidebar head: online only, saves just the open item's pending changes.
@@ -518,13 +519,6 @@ watch(primaryColor, (nextColor) => document.documentElement.style.setProperty('-
   immediate: true,
 })
 
-// New items bring new UIDs, so old image failures no longer apply. The hierarchy is reset by the
-// handlers that open a new data source (`onDataSourceOpened`, online loads), not by this watcher.
-watch(datasetRevision, () => {
-  failedListImages.value = new Set()
-  lightboxImageLoadFailed.value = false
-})
-
 watch(
   () => selectedRawItem.value,
   (nextSelectedRawItem) => {
@@ -534,7 +528,8 @@ watch(
   },
 )
 
-// Item editing; created here so its selection watcher keeps its place before the session watcher (plan R2).
+// Item editing. Its selection watcher only clears the accepted candidates, so its place in the watcher
+// order (plan R2) no longer matters.
 const {
   availableFieldKeys,
   hasScanField,
@@ -565,7 +560,7 @@ const {
   trackOnlineDraftCreate,
 })
 
-// Opens and closes the online data source; its session watcher must stay the last but one (plan R2).
+// Opens and closes the online data source; its session watcher must stay the last one (plan R2).
 const onlineSession = useOnlineSession({
   session: {
     appMode,
@@ -597,15 +592,6 @@ const onlineSession = useOnlineSession({
   },
 })
 const { isOnlineItemsLoading } = onlineSession
-
-watch(
-  () => appliedMarkAsEditedBasis.value,
-  (nextMarkAsEditedBasis) => {
-    if (!nextMarkAsEditedBasis) {
-      editedItemsFirst.value = false
-    }
-  },
-)
 </script>
 
 <template>

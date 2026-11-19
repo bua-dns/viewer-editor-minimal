@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11 - Fewer watchers
+
+- Login dialog: the keyboard focus now stays inside the dialog (Tab no longer reaches the page behind
+  it), `Escape` closes it, and the focus goes back where it was, as in the other dialogs.
+- Configuration: when the online data source is opened again, the collection sub-tab that was open
+  before is active again. Before, the tab always went back to the primary collection.
+
 ## 2026-11 - Info tab brought up to date
 
 - The Info tab (German and English) now covers categories and the collection-wide search, `Neues Item`,
