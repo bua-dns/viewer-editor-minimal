@@ -1,11 +1,10 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useFieldMapping } from '../composables/useFieldMapping'
 import FieldEditorControl from './FieldEditorControl.vue'
 
 const props = defineProps({
   selectedRawItem: { type: Object, required: true },
-  selectedViewItem: { type: Object, default: null },
   includeConfiguredTypes: { type: Array, default: () => [] },
   excludeConfiguredTypes: { type: Array, default: () => [] },
   showRawDataDevPreview: { type: Boolean, default: false },
@@ -138,16 +137,8 @@ function onAcceptCandidate(row) {
   })
 }
 
+// Starts hidden for every item: ItemSidebar mounts the editor anew per selection (`:key` = item uid).
 const isRawDataPreviewVisible = ref(false)
-
-const selectedItemUid = computed(() => props.selectedViewItem?._uid || null)
-
-watch(
-  () => selectedItemUid.value,
-  () => {
-    isRawDataPreviewVisible.value = false
-  },
-)
 
 const rawDataPreviewText = computed(() => JSON.stringify(props.selectedRawItem || {}, null, 2))
 
