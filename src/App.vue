@@ -128,11 +128,11 @@ const {
   userConfigFields,
   appliedItemLabelField,
   appliedMarkAsEditedBasis,
+  editedItemsFirst,
   appliedHierarchyFields,
   appliedFirstLevelStaticList,
 } = useUserConfigStore()
 
-const editedItemsFirst = ref(false)
 const showEditedSortToggle = computed(() => Boolean(appliedMarkAsEditedBasis.value))
 
 const {
@@ -589,15 +589,6 @@ const onlineSession = useOnlineSession({
   },
 })
 const { isOnlineItemsLoading } = onlineSession
-
-watch(
-  () => appliedMarkAsEditedBasis.value,
-  (nextMarkAsEditedBasis) => {
-    if (!nextMarkAsEditedBasis) {
-      editedItemsFirst.value = false
-    }
-  },
-)
 </script>
 
 <template>

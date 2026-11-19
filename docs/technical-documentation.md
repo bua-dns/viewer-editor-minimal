@@ -318,7 +318,7 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `useAppConfigStore.js` - Grundkonfiguration (Laden, Normalisieren, Download), Viewer-Einstellungen der
   Datenquelle als Überlagerung, Sprache und Wording-Auflösung inkl. Backend-Merge
 - `useUserConfigStore.js` - Feldkonfiguration und Aktionen (Add/Remove, Hinzufügen aus Datenschlüsseln,
-  Reorder, Apply)
+  Reorder, Apply), dazu der Listen-Umschalter `editedItemsFirst`, der an der angewendeten Basis hängt
 - `useDataTransferStore.js` - Datenmodus (JSON/CSV), Session-Persistenz, Dateinamenslogik
 - `useReplacementsStore.js` - Ersetzungsregeln inkl. Snapshot, Change-Tracking, Export-Payload und
   Status des letzten Anwendungslaufs
@@ -702,7 +702,8 @@ Zusätzlich können Felder manuell angelegt und wieder entfernt werden.
     der Listenkopf zusätzlich den Umschalter "bearbeitete zuerst" (`editedItemsFirst`) ein, der die
     Prioritätsgruppen invertiert.
   - Leerer Wert = keine Sortierung nach Bearbeitungsstand; `editedItemsFirst` wird dann automatisch
-    zurückgesetzt.
+    zurückgesetzt. Beides liegt in `useUserConfigStore`: jede Stelle, die die angewendete Basis setzt
+    (Anwenden, Import, Feld entfernen, neue Datenquelle), geht über `setAppliedMarkAsEditedBasis`.
   - Der Validator verlangt einen String, der ein vorhandenes Feld in `config.fields` benennt.
 - `showOnlyNonEmptyFields` - blendet in der Sidebar pro Item alle leeren Felder aus. Ausnahme:
   leere `wikidata-autosuggest`-Felder und Felder von Online-Entwürfen bleiben sichtbar, damit sie
@@ -1750,7 +1751,7 @@ Was wo liegt:
 In `App.vue` bleiben: die Tab-Liste (Key, Wording-Handle, Fallback; die Panels liegen dort), `activeTab`,
 Lightbox, Start-from-Scratch-Modal, `isExtendedEditMode` (Grid-Klasse und Liste hängen daran), die
 gemeinsamen `ListPanel`-Props (`listPanelSharedProps`), die Watcher auf `primaryColor`,
-`selectedRawItem` und `appliedMarkAsEditedBasis`, `beforeunload`/`Escape` und die Startsequenz in
+`selectedRawItem`, `beforeunload`/`Escape` und die Startsequenz in
 `onMounted`.
 
 **Reihenfolge ist verbindlich.** Watcher, die im selben Tick auslösen, laufen in Erzeugungsreihenfolge.

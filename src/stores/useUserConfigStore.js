@@ -176,6 +176,9 @@ function createUserConfigState() {
   const appliedItemLabelField = ref('')
   const markAsEditedBasis = ref('')
   const appliedMarkAsEditedBasis = ref('')
+  // The list toggle "edited items first". It only means something while a basis is applied, so
+  // clearing the basis switches it off (setAppliedMarkAsEditedBasis).
+  const editedItemsFirst = ref(false)
   const showOnlyNonEmptyFields = ref(false)
   const appliedShowOnlyNonEmptyFields = ref(false)
   const hierarchyFields = ref([])
@@ -214,6 +217,11 @@ function createUserConfigState() {
     Object.entries(userConfigFields.value).sort((a, b) => (a[1].order || 0) - (b[1].order || 0)),
   )
 
+  function setAppliedMarkAsEditedBasis(fieldKey) {
+    appliedMarkAsEditedBasis.value = fieldKey
+    if (!fieldKey) editedItemsFirst.value = false
+  }
+
   const hasUnappliedUserConfigChanges = computed(() => serializeDraftState() !== appliedUserConfigSnapshot.value)
 
   // Field config has no default: it always comes from the data source. Every newly opened
@@ -224,7 +232,7 @@ function createUserConfigState() {
     itemLabelField.value = ''
     appliedItemLabelField.value = ''
     markAsEditedBasis.value = ''
-    appliedMarkAsEditedBasis.value = ''
+    setAppliedMarkAsEditedBasis('')
     showOnlyNonEmptyFields.value = false
     appliedShowOnlyNonEmptyFields.value = false
     hierarchyFields.value = []
@@ -288,7 +296,7 @@ function createUserConfigState() {
 
     appliedUserConfigFields.value = JSON.parse(JSON.stringify(userConfigFields.value))
     appliedItemLabelField.value = itemLabelField.value
-    appliedMarkAsEditedBasis.value = markAsEditedBasis.value
+    setAppliedMarkAsEditedBasis(markAsEditedBasis.value)
     appliedShowOnlyNonEmptyFields.value = showOnlyNonEmptyFields.value
     appliedHierarchyFields.value = normalizeStringArrayUnique(hierarchyFields.value)
     appliedFirstLevelStaticList.value = normalizeStringArrayUnique(firstLevelStaticList.value)
@@ -367,7 +375,7 @@ function createUserConfigState() {
       markAsEditedBasis.value = ''
     }
     if (appliedMarkAsEditedBasis.value === fieldKey) {
-      appliedMarkAsEditedBasis.value = ''
+      setAppliedMarkAsEditedBasis('')
     }
     normalizeCandidateTargets(userConfigFields.value)
   }
@@ -554,7 +562,7 @@ function createUserConfigState() {
     itemLabelField.value = normalizedItemLabelField
     appliedItemLabelField.value = normalizedItemLabelField
     markAsEditedBasis.value = normalizedMarkAsEditedBasis
-    appliedMarkAsEditedBasis.value = normalizedMarkAsEditedBasis
+    setAppliedMarkAsEditedBasis(normalizedMarkAsEditedBasis)
     showOnlyNonEmptyFields.value = normalizedShowOnlyNonEmptyFields
     appliedShowOnlyNonEmptyFields.value = normalizedShowOnlyNonEmptyFields
     hierarchyFields.value = normalizedHierarchyFields
@@ -574,6 +582,7 @@ function createUserConfigState() {
     appliedItemLabelField,
     markAsEditedBasis,
     appliedMarkAsEditedBasis,
+    editedItemsFirst,
     showOnlyNonEmptyFields,
     appliedShowOnlyNonEmptyFields,
     hierarchyFields,
