@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "viewer-editor-minimal-version",
+  "name": "Viewer-Editor",
+  "summary": "Vue 3 web app for viewing and editing object lists with scan preview, offline from JSON/CSV files or online against Strapi, one build per project.",
+  "kind": "gui",
+  "status": "development",
+  "stack": [
+    "Vue 3",
+    "Vite",
+    "Vitest",
+    "Strapi",
+    "pnpm"
+  ],
+  "context": "BUA",
+  "tags": [],
+  "howToRun": "pnpm dev --mode <project>",
+  "deployedAt": null,
+  "docs": [
+    "README.md",
+    "docs/how-to-use-this-tool.md",
+    "docs/technical-documentation.md",
+    "docs/conventions.md",
+    "docs/changelog.md"
+  ],
+  "openItems": [],
+  "health": null,
+  "created": "2026-11-25",
+  "updated": "2026-11-25",
+  "sessions": [
+    {
+      "date": "2026-11-25",
+      "branch": "session/2026-11-25-registry",
+      "kind": "other",
+      "summary": "Diagnosed a 404 on the dev server (vite started without --mode, project not in viewer-editor-projects); no code changes.",
+      "statusChange": {
+        "from": null,
+        "to": "development",
+        "rule": "R1"
+      }
+    }
+  ]
+}
