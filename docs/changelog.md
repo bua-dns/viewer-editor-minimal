@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11 - No stale field config after leaving online mode
+
+- Offline: a JSON file without a `config` (or a CSV file) opened after logging out or switching from
+  online to offline now starts without fields. Before, it took over the field config of the Strapi
+  project, which made no sense for unrelated data. A file loaded offline keeps its config as before.
+
 ## 2026-11 - Fewer watchers
 
 - Login dialog: the keyboard focus now stays inside the dialog (Tab no longer reaches the page behind

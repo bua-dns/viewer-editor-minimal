@@ -78,6 +78,7 @@ function createHarness({ configOnly = false } = {}) {
     userConfig: {
       applyImportedConfigPayload: vi.fn(() => ({ ok: true })),
       applyUserConfigToRawItems: vi.fn(),
+      initializeUserConfig: vi.fn(),
     },
     viewerData,
     initializeReplacements: vi.fn(),
@@ -182,6 +183,17 @@ describe('useOnlineSession: opening and closing the data source', () => {
     expect(deps.viewerData.importFileName.value).toBe('')
   })
 
+  // Otherwise a file without a config, opened next, would inherit the fields of the Strapi project.
+  test('leaving online mode also drops the field config of the online data source', async () => {
+    const { deps } = createHarness()
+    await goOnline(deps)
+    deps.userConfig.initializeUserConfig.mockClear()
+    deps.session.appMode.value = 'offline'
+    await flush()
+
+    expect(deps.userConfig.initializeUserConfig).toHaveBeenCalledTimes(1)
+  })
+
   test('closing keeps a file loaded offline', async () => {
     const { deps } = createHarness()
     deps.viewerData.initializeFromJsonArray([{ title: 'Datei' }], 'local.json')
@@ -190,6 +202,7 @@ describe('useOnlineSession: opening and closing the data source', () => {
 
     expect(deps.settingsStore.clearOnlineSettings).toHaveBeenCalled()
     expect(titles(deps)).toEqual(['Datei'])
+    expect(deps.userConfig.initializeUserConfig).not.toHaveBeenCalled()
   })
 
   test('a load overtaken by a mode switch writes nothing and clears what was written', async () => {

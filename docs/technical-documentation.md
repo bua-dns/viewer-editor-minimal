@@ -1122,8 +1122,11 @@ Der Watcher in `src/composables/useOnlineSession.js` ist die einzige Stelle, die
 (`sessionUserId`), `Configuration only` sowie `baseUrl`/`configPath` des Profils. Ist der Modus nicht
 `online` oder keine Sitzung offen, werden Online-Wording, Settings, Items und Updates geleert
 (`closeOnlineDataSource`). Stammt die geladene Liste aus der Datenbank (`importFileName` beginnt mit
-`online:`), wird auch sie geleert, samt der gerade verworfenen Änderungen; eine offline geladene Datei
-bleibt stehen (ein geändertes Profil schließt die Datenquelle auch im Offline-Modus). Andernfalls läuft `loadOnlineDataSource` strikt sequenziell.
+`online:`), wird auch sie geleert, samt der gerade verworfenen Änderungen, und mit ihr die
+Feldkonfiguration aus Strapi (`initializeUserConfig`). Sonst würde der nächste Import ohne `config` sie
+übernehmen, denn bei leerer Liste bleibt eine vorhandene Feldkonfiguration für die neuen Daten stehen
+(`prepareFieldConfigForNewData`). Eine offline geladene Datei bleibt samt ihrer Konfiguration stehen (ein
+geändertes Profil schließt die Datenquelle auch im Offline-Modus). Andernfalls läuft `loadOnlineDataSource` strikt sequenziell.
 
 **Nur der neueste Lauf schreibt:** Datenquellen-Ladevorgänge und Level-1-Ladevorgänge
 ([12.5](#125-hierarchie-und-level-1-buckets)) teilen eine Request-Sequenz

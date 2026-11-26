@@ -15,7 +15,7 @@ import { createRequestSequence } from '../domain/requestSequence'
  *   `bucket-switch`, `search`, `teardown` or `reinit`
  * - `appConfig`: `setOnlineWording`, `clearOnlineWording`, `setDataSourceViewerSettings`,
  *   `clearDataSourceViewerSettings`
- * - `userConfig`: `applyImportedConfigPayload`, `applyUserConfigToRawItems`
+ * - `userConfig`: `applyImportedConfigPayload`, `applyUserConfigToRawItems`, `initializeUserConfig`
  * - `viewerData`: `rawItems`, `searchQuery`, `importFileName`, `initializeFromJsonArray`
  * - `initializeReplacements(replacements)`
  * - callbacks: `confirmDiscard(reason) → Promise<boolean>`, `clearSelection()`, `hierarchy`
@@ -41,7 +41,7 @@ export function useOnlineSession({
   onDataSourceClosed,
 }) {
   const { rawItems, searchQuery, importFileName, initializeFromJsonArray } = viewerData
-  const { applyImportedConfigPayload, applyUserConfigToRawItems } = userConfig
+  const { applyImportedConfigPayload, applyUserConfigToRawItems, initializeUserConfig } = userConfig
   // Loads that replace the online items (data source, level-1 group): only the latest may write.
   const onlineItemsLoads = createRequestSequence()
 
@@ -134,9 +134,13 @@ export function useOnlineSession({
   }
 
   // Online items (and edits the user just agreed to discard) must not stay in the list once the
-  // session is closed. A file loaded offline stays: a profile change while offline also closes.
+  // session is closed, and neither does their field config: an empty list keeps the config for the
+  // next import, so a file without a config would inherit the online project's fields. A file
+  // loaded offline stays with its config: a profile change while offline also closes.
   function clearOnlineItemsFromList() {
-    if (importFileName.value.startsWith('online:')) initializeFromJsonArray([], '')
+    if (!importFileName.value.startsWith('online:')) return
+    initializeFromJsonArray([], '')
+    initializeUserConfig()
   }
 
   // A stale load may already have written the online stores; once the session is closed, clear them again.
