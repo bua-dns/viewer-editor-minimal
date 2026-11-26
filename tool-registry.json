@@ -4,7 +4,7 @@
   "name": "Viewer-Editor",
   "summary": "Vue 3 web app for viewing and editing object lists with scan preview, offline from JSON/CSV files or online against Strapi, one build per project.",
   "kind": "gui",
-  "status": "development",
+  "status": "testing",
   "stack": [
     "Vue 3",
     "Vite",
@@ -23,10 +23,15 @@
     "docs/conventions.md",
     "docs/changelog.md"
   ],
-  "openItems": [],
-  "health": null,
+  "openItems": [
+    "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)"
+  ],
+  "health": {
+    "date": "2026-11-26",
+    "result": "pass"
+  },
   "created": "2026-11-25",
-  "updated": "2026-11-25",
+  "updated": "2026-11-26",
   "sessions": [
     {
       "date": "2026-11-25",
@@ -37,6 +42,17 @@
         "from": null,
         "to": "development",
         "rule": "R1"
+      }
+    },
+    {
+      "date": "2026-11-26",
+      "branch": "session/2026-11-26-clear-local-config",
+      "kind": "fixes",
+      "summary": "A file without config opened after leaving online mode no longer inherits the Strapi project's field config.",
+      "statusChange": {
+        "from": "development",
+        "to": "testing",
+        "rule": "R3"
       }
     }
   ]
