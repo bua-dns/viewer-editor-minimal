@@ -81,7 +81,8 @@ vorher in einem Dialog `Ungespeicherte Änderungen verwerfen?`. Mit *Abbrechen* 
 alles, wie es ist; *Änderungen verwerfen* führt die Aktion aus. Speichern Sie im Zweifel vorher.
 
 Nach dem Abmelden oder dem Wechsel nach `Offline` ist die Liste leer: die Objekte aus der Datenbank
-werden nicht offline weitergezeigt.
+werden nicht offline weitergezeigt. Auch die Feldkonfiguration aus der Datenbank wird verworfen; eine
+danach geladene Datei ohne eigene Konfiguration beginnt ohne Felder.
 
 ### Wenn jemand anderes gleichzeitig arbeitet
 

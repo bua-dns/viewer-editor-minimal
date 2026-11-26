@@ -577,7 +577,7 @@ const onlineSession = useOnlineSession({
   itemsStore: onlineItemsStore,
   discardPendingChanges,
   appConfig: { setOnlineWording, clearOnlineWording, setDataSourceViewerSettings, clearDataSourceViewerSettings },
-  userConfig: { applyImportedConfigPayload, applyUserConfigToRawItems },
+  userConfig: { applyImportedConfigPayload, applyUserConfigToRawItems, initializeUserConfig },
   viewerData: { rawItems, searchQuery, importFileName, initializeFromJsonArray },
   initializeReplacements,
   confirmDiscard: requestDiscard,
