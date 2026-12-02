@@ -107,6 +107,9 @@ Prüfen Sie das Feld und speichern Sie noch einmal, wenn Ihr Wert gelten soll; d
 - **Bearbeitet-Markierung:** Ist in der Konfiguration ein Feld als `Mark-as-edited Basis` gewählt, gelten
   Objekte mit einem Wert in diesem Feld als bearbeitet und bekommen ein Stift-Symbol. `Bearbeitete
   zuerst` dreht die Sortierung um.
+- **Fortschritt im Blick:** Sobald Daten geladen sind, zeigt die Kopfzeile neben dem Titel, wie viele
+  Objekte ausgesetzt sind und – wenn eine `Mark-as-edited Basis` gewählt ist – wie viele von allen
+  bearbeitet sind (`Bearbeitet 12/240`). Gezählt werden alle geladenen Objekte, nicht nur die Suchtreffer.
 - **Vorschläge übernehmen:** Ein Feld mit Vorschlag (aus einem anderen Feld oder einem Kandidat-Feld)
   zeigt den Wert grau; mit dem Haken oder Enter übernehmen, oder einfach selbst tippen.
 - **Wikidata-Felder:** Tippen startet die Suche in Wikidata; einen Treffer auswählen.

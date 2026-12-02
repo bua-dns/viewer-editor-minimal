@@ -5,6 +5,7 @@ import { useViewerData } from './composables/useViewerData'
 import { useDataImportExport } from './composables/useDataImportExport'
 import { useReplacementsApply } from './composables/useReplacementsApply'
 import { collectReplaceableFieldKeys } from './domain/replacementRules'
+import { countItemProgress } from './domain/itemProgress'
 import { useSelectionNavigation } from './composables/useSelectionNavigation'
 import { useAppConfigStore } from './stores/useAppConfigStore'
 import { useUserConfigStore } from './stores/useUserConfigStore'
@@ -170,6 +171,10 @@ const {
   markAsEditedBasis: appliedMarkAsEditedBasis,
   markAsEditedItemsFirst: editedItemsFirst,
 })
+
+const itemProgress = computed(() =>
+  countItemProgress(rawItems.value, appliedMarkAsEditedBasis.value, suspendedItemIndices.value),
+)
 
 const isLightboxOpen = ref(false)
 const lightboxImageSrc = ref('')
@@ -598,7 +603,19 @@ const { isOnlineItemsLoading } = onlineSession
   <div ref="appShellRef" class="app-shell">
     <header ref="topbarRef" class="topbar content-grid-topbar content-grid-full"
       :class="{ 'topbar-condensed': isTopbarCondensed }">
-      <h1>{{ t('appTitle', 'Viewer Editor') }}</h1>
+      <div class="topbar-title">
+        <h1>{{ t('appTitle', 'Viewer Editor') }}</h1>
+        <p v-if="hasData" class="item-progress" data-testid="item-progress">
+          <span v-if="itemProgress.edited !== null">
+            {{ t('itemProgressEdited', 'Bearbeitet') }}
+            <strong>{{ itemProgress.edited }}</strong>/{{ itemProgress.total }}
+          </span>
+          <span>
+            {{ t('itemProgressSuspended', 'Ausgesetzt') }}
+            <strong>{{ itemProgress.suspended }}</strong>
+          </span>
+        </p>
+      </div>
       <div class="actions">
         <OnlineAccessPanel
           :has-pending-online-updates="hasPendingOnlineChanges"
