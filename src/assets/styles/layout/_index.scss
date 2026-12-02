@@ -19,6 +19,28 @@
   font-size: 1.15rem;
 }
 
+.topbar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--ve-space-4);
+  row-gap: var(--ve-space-1);
+}
+
+// Bearbeitungsstand ueber alle geladenen Objekte; bleibt auch in der kondensierten Kopfzeile sichtbar.
+.item-progress {
+  display: flex;
+  gap: var(--ve-space-3);
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ve-color-text-muted);
+  white-space: nowrap;
+}
+
+.item-progress strong {
+  color: var(--ve-color-text-strong);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

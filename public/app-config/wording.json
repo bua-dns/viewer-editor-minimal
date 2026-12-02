@@ -715,6 +715,14 @@
     "de": "Keine Sortierung nach Bearbeitungsstand",
     "en": "No edited-state sorting"
   },
+  "itemProgressEdited": {
+    "de": "Bearbeitet",
+    "en": "Edited"
+  },
+  "itemProgressSuspended": {
+    "de": "Ausgesetzt",
+    "en": "Suspended"
+  },
   "suspendEditingLabel": {
     "de": "Bearbeitung aussetzen",
     "en": "Suspend editing"

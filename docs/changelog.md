@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12 - Progress counts in the header
+
+- Once data is loaded, the header shows how many items are suspended and, when a mark-as-edited basis
+  is set, how many of all items are edited (`Bearbeitet 12/240 · Ausgesetzt 3`). The counts cover all
+  loaded items, not only the search hits, and stay visible when the header condenses on scroll.
+
 ## 2026-11 - No stale field config after leaving online mode
 
 - Offline: a JSON file without a `config` (or a CSV file) opened after logging out or switching from

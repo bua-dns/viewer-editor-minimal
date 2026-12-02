@@ -302,6 +302,8 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `derivationRules.js` - reine Logik der Ableitungsregeln: Normalisieren, Regel je Quell-Collection,
   Validierung, Zielwerte (Kopie, Präfix, fester Wert) und Relation (`connect`)
 - `hierarchyConfig.js` - reine Hierarchie-Helfer: Feldlisten normalisieren, Hierarchie-Felder aus Settings auflösen, Level-1-/Level-2-Optionen aus Items zählen
+- `itemProgress.js` - `countItemProgress`: Zahl der bearbeiteten und ausgesetzten Objekte über alle
+  geladenen Objekte (nicht die gefilterte Liste) für die Anzeige in der Kopfzeile
 - `linkedItems.js` - reine Helfer für verknüpfte Items einer sekundären Collection: Konfigurations-Scope,
   Verknüpfungsziel, Schlüssel, Felder mit Defaults, Kopfzeile, Sprach-Fallback
 - `objects.js` - `isPlainObject`, auch von `build-tools/` genutzt
