@@ -3,6 +3,11 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { createWikidataClient } from '../services/wikidataApi'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { isPlainObject } from '../domain/objects'
+import {
+  collectPrioritizePropertyIds,
+  collectPrioritizePropertyLabels,
+  normalizeAlsoGetDataFromDefs,
+} from '../domain/wikidataPrioritize'
 
 const props = defineProps({
   config: { type: Object, default: null },
@@ -99,126 +104,22 @@ const effectiveLimit = computed(() => {
   return Math.min(Math.floor(parsed), 50)
 })
 
-function getPropertyIdsForPrioritizeRule(ruleName, defs) {
-  if (!Array.isArray(defs)) {
-    return []
-  }
-
-  if (ruleName === 'claimPresence') {
-    return defs
-      .map((definition) => {
-        if (typeof definition === 'string') return definition
-        if (typeof definition?.propertyId === 'string') return definition.propertyId
-        if (typeof definition?.property === 'string') return definition.property
-        return ''
-      })
-      .map((propertyId) => String(propertyId || '').trim())
-      .filter(Boolean)
-  }
-
-  if (ruleName === 'claimValueMatch') {
-    return defs
-      .map((definition) => definition?.property)
-      .map((propertyId) => String(propertyId || '').trim())
-      .filter(Boolean)
-  }
-
-  return []
-}
-
 function normalizePrefillValue(value) {
   return String(value || '').trim()
 }
 
-function getPropertyLabelForPrioritizeRule(ruleName, definition) {
-  if (!definition || typeof definition !== 'object') {
-    return ''
-  }
-
-  if (ruleName === 'claimPresence') {
-    if (typeof definition.propertyLabel === 'string' && definition.propertyLabel.trim()) {
-      return definition.propertyLabel.trim()
-    }
-    if (typeof definition.label === 'string' && definition.label.trim()) {
-      return definition.label.trim()
-    }
-    return ''
-  }
-
-  if (ruleName === 'claimValueMatch') {
-    if (typeof definition.label === 'string' && definition.label.trim()) {
-      return definition.label.trim()
-    }
-    return ''
-  }
-
-  return ''
-}
-
-function collectPropertyIdsByFlag(flagName) {
-  const prioritizeConfig = mergedConfig.value.prioritize || {}
-  const propertyIds = new Set()
-
-  for (const [ruleName, ruleConfig] of Object.entries(prioritizeConfig)) {
-    if (!ruleConfig?.[flagName]) {
-      continue
-    }
-
-    for (const propertyId of getPropertyIdsForPrioritizeRule(ruleName, ruleConfig.defs)) {
-      propertyIds.add(propertyId)
-    }
-  }
-
-  return Array.from(propertyIds)
-}
-
-const suggestionPropertyIds = computed(() => collectPropertyIdsByFlag('showInSuggestion'))
-const emitPropertyIds = computed(() => collectPropertyIdsByFlag('includeInEmitData'))
+const suggestionPropertyIds = computed(() =>
+  collectPrioritizePropertyIds(mergedConfig.value.prioritize, 'showInSuggestion'),
+)
+const emitPropertyIds = computed(() =>
+  collectPrioritizePropertyIds(mergedConfig.value.prioritize, 'includeInEmitData'),
+)
 const persistedClaimPropertyIds = computed(() =>
   Array.from(new Set([...emitPropertyIds.value, ...suggestionPropertyIds.value])),
 )
 const showSuggestionMetadata = computed(() => suggestionPropertyIds.value.length > 0)
-function normalizeAlsoGetDataFromPropertyDefs(value) {
-  if (typeof value === 'string') {
-    return [
-      {
-        propertyId: value,
-        label: '',
-      },
-    ]
-  }
-
-  if (!Array.isArray(value)) {
-    return []
-  }
-
-  return value.map((entry) => {
-    if (typeof entry === 'string') {
-      return {
-        propertyId: entry,
-        label: '',
-      }
-    }
-
-    return {
-      propertyId:
-        typeof entry?.propertyId === 'string'
-          ? entry.propertyId
-          : typeof entry?.property === 'string'
-            ? entry.property
-            : '',
-      label:
-        typeof entry?.label === 'string'
-          ? entry.label
-          : typeof entry?.propertyLabel === 'string'
-            ? entry.propertyLabel
-            : '',
-    }
-  })
-}
-
 const alsoGetDataFromProperties = computed(() => {
-  const defs = normalizeAlsoGetDataFromPropertyDefs(mergedConfig.value.alsoGetDataFrom)
+  const defs = normalizeAlsoGetDataFromDefs(mergedConfig.value.alsoGetDataFrom)
   const seen = new Set()
   const normalizedDefs = []
 
@@ -238,35 +139,9 @@ const alsoGetDataFromProperties = computed(() => {
   return normalizedDefs
 })
 
-const suggestionPropertyLabels = computed(() => {
-  const prioritizeConfig = mergedConfig.value.prioritize || {}
-  const labelsByPropertyId = {}
-
-  for (const [ruleName, ruleConfig] of Object.entries(prioritizeConfig)) {
-    if (!ruleConfig?.showInSuggestion || !Array.isArray(ruleConfig.defs)) {
-      continue
-    }
-
-    for (const definition of ruleConfig.defs) {
-      const propertyIds = getPropertyIdsForPrioritizeRule(ruleName, [definition])
-      if (!propertyIds.length) {
-        continue
-      }
-
-      const label = getPropertyLabelForPrioritizeRule(ruleName, definition)
-      if (!label) {
-        continue
-      }
-
-      const propertyId = propertyIds[0]
-      if (!labelsByPropertyId[propertyId]) {
-        labelsByPropertyId[propertyId] = label
-      }
-    }
-  }
-
-  return labelsByPropertyId
-})
+const suggestionPropertyLabels = computed(() =>
+  collectPrioritizePropertyLabels(mergedConfig.value.prioritize, { flagName: 'showInSuggestion' }),
+)
 
 const parsedManualEntity = computed(() => {
   const normalized = query.value.trim()

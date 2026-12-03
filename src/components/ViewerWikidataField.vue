@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import WikidataAutosuggestInput from './WikidataAutosuggestInput.vue'
 import { normalizeWikidataAutosuggestValue } from '../fields/wikidataAutosuggestField'
 import { isPlainObject } from '../domain/objects'
+import { collectPrioritizePropertyLabels } from '../domain/wikidataPrioritize'
 
 const props = defineProps({
   modelValue: { type: [Array, Object, String, Number, Boolean], default: () => [] },
@@ -51,91 +52,9 @@ function getStatementDataText(entity) {
   return JSON.stringify(Object.fromEntries(getStatementDataEntries(entity)), null, 2)
 }
 
-function getPropertyIdsForRule(ruleName, defs) {
-  if (!Array.isArray(defs)) {
-    return []
-  }
-
-  if (ruleName === 'claimPresence') {
-    return defs
-      .map((definition) => {
-        if (typeof definition === 'string') return definition
-        if (typeof definition?.propertyId === 'string') return definition.propertyId
-        if (typeof definition?.property === 'string') return definition.property
-        return ''
-      })
-      .map((propertyId) => String(propertyId || '').trim())
-      .filter(Boolean)
-  }
-
-  if (ruleName === 'claimValueMatch') {
-    return defs
-      .map((definition) => definition?.property)
-      .map((propertyId) => String(propertyId || '').trim())
-      .filter(Boolean)
-  }
-
-  return []
-}
-
-function getPropertyLabelForRule(ruleName, definition) {
-  if (!definition || typeof definition !== 'object') {
-    return ''
-  }
-
-  if (ruleName === 'claimPresence') {
-    if (typeof definition.propertyLabel === 'string' && definition.propertyLabel.trim()) {
-      return definition.propertyLabel.trim()
-    }
-    if (typeof definition.label === 'string' && definition.label.trim()) {
-      return definition.label.trim()
-    }
-    return ''
-  }
-
-  if (ruleName === 'claimValueMatch') {
-    if (typeof definition.label === 'string' && definition.label.trim()) {
-      return definition.label.trim()
-    }
-    return ''
-  }
-
-  return ''
-}
-
-const prioritizationPropertyLabels = computed(() => {
-  const prioritizeConfig = props.autosuggestConfig?.prioritize
-  if (!prioritizeConfig || typeof prioritizeConfig !== 'object') {
-    return {}
-  }
-
-  const labelsByPropertyId = {}
-
-  for (const [ruleName, ruleConfig] of Object.entries(prioritizeConfig)) {
-    if (!ruleConfig || typeof ruleConfig !== 'object' || !Array.isArray(ruleConfig.defs)) {
-      continue
-    }
-
-    for (const definition of ruleConfig.defs) {
-      const propertyIds = getPropertyIdsForRule(ruleName, [definition])
-      if (!propertyIds.length) {
-        continue
-      }
-
-      const label = getPropertyLabelForRule(ruleName, definition)
-      if (!label) {
-        continue
-      }
-
-      const propertyId = propertyIds[0]
-      if (!labelsByPropertyId[propertyId]) {
-        labelsByPropertyId[propertyId] = label
-      }
-    }
-  }
-
-  return labelsByPropertyId
-})
+const prioritizationPropertyLabels = computed(() =>
+  collectPrioritizePropertyLabels(props.autosuggestConfig?.prioritize),
+)
 
 function getPrioritizationValuesText(entity) {
   if (!entity?.prioritizationValues || typeof entity.prioritizationValues !== 'object') return ''

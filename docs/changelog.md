@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12 - Only one spelling of the Wikidata field type
+
+- A field type is recognised as Wikidata only when spelled `wikidata-autosuggest`. The undocumented
+  spelling `wikidata_autosuggest` is no longer accepted; the config validator rejected it already, and no
+  project uses it.
+
 ## 2026-12 - Login bound to its database, data-model check per collection
 
 - The login now belongs to the database (Strapi base URL) it was made for. After saving a profile with

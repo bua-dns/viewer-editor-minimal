@@ -312,9 +312,18 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `replacementRules.js` - reine Regel-Logik der Ersetzungen (ersetzbare Felder, Matching, Diff-Berechnung)
 - `requestSequence.js` - "neuester Request gewinnt" für Ladevorgänge, die gemeinsamen State schreiben
 - `searchQuery.js` - gemeinsame Suchregeln: Tokenisierung, Mindestlänge drei Zeichen
+- `strapiQuery.js` - Strapi-Query-Aufbau: Listenpfad mit Pagination/Populate/Fields/Filtern
+  (`buildItemsPathWithPopulate`), Query-Parameter an einen Pfad hängen, abgelehnten Query-Schlüssel aus
+  einer Strapi-Fehlermeldung lesen (`parseInvalidStrapiQueryKey`)
 - `userConfigValidation.js` - zentraler Validator für importierte bzw. geladene JSON-Config
 - `valueChecks.js` - `hasNonEmptyValue`: Grundlage für "bearbeitet", für die online gesendeten Felder und den
   Konfliktvergleich beim Speichern
+- `wikidataEntityMapping.js` - Wikidata-Felder zwischen Viewer (flaches Objekt mit `id`) und Strapi
+  (Komponente mit `wikidata_id` und `additional_data`) in beide Richtungen; Typprüfung
+  `isWikidataAutosuggestType` und die Schlüssel der Wikidata-Felder (für `populate`)
+- `wikidataPrioritize.js` - liest die `autosuggest`-Konfiguration eines Wikidata-Felds: Property-IDs und
+  Labels der Priorisierungsregeln (`claimPresence`, `claimValueMatch`) und `alsoGetDataFrom`; genutzt von
+  `WikidataAutosuggestInput`, `ViewerWikidataField` und `config/AutosuggestFieldConfig`
 
 ### Stores (`src/stores/`)
 
@@ -352,9 +361,9 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 ### Services (`src/services/`)
 
 - `strapiApi.js` - Basis des Strapi-HTTP-Zugriffs (`strapiFetchJson` mit Timeout und Fehlerform), Login,
-  `/api/users/me`, v1-Settings schreiben,
-  Query-Aufbau (Pagination/Populate/Fields/Filter), paginiertes Item-Fetching, Item-Create/Update,
-  Item- und Wikidata-Normalisierung
+  `/api/users/me`, v1-Settings schreiben, paginiertes Item-Fetching, Item-Create/Update,
+  Item-Normalisierung; Query-Aufbau und Wikidata-Abbildung kommen aus `domain/` (`strapiQuery.js`,
+  `wikidataEntityMapping.js`)
 - `strapiDataModelCheck.js` - Datenmodell-Prüfung je Collection (siehe [12.10](#1210-datenmodell-prüfung-tab-einstellungen))
 - `strapiSearch.js` - bestandsweite Textsuche mit Strapi-Filtern (`$containsi`): durchsuchbare Felder,
   Filteraufbau, Wiederholung ohne abgelehnte Felder, Trefferobergrenze (`MAX_SEARCH_HITS`)
@@ -526,8 +535,6 @@ verwenden` entfernt sie.
 - **Geschützte Handles:** `tabDatabaseConnection` und `dbConnectionOpenTab` sind in
   `localWordingOverrideKeys` gelistet und werden vom Backend-Wording **nie** überschrieben, damit die
   Tab-Benennung `Einstellungen` / `Settings` stabil bleibt.
-- `supportedLanguages` wird dynamisch aus allen Sprachschlüsseln des gemergten Wordings abgeleitet;
-  ist das Dictionary leer, enthält die Liste nur die aktive Sprache.
 
 ---
 
@@ -1183,7 +1190,7 @@ Alle Item-Requests werden über `buildItemsPathWithPopulate(itemsPath, options)`
 | Option | Erzeugte Parameter | Zweck |
 | --- | --- | --- |
 | `page`, `pageSize` | `pagination[page]`, `pagination[pageSize]` | Paginierung (Default `pageSize: 100`, bei Feldwert-Abfragen 250) |
-| `populateFields` | `populate[0]`, `populate[1]`, … | Nachladen komplexer Felder. Befüllt aus `getWikidataAutosuggestFieldKeysFromSettings(settings)`, also allen Feldern mit Typ `wikidata-autosuggest` bzw. `wikidata_autosuggest`. |
+| `populateFields` | `populate[0]`, `populate[1]`, … | Nachladen komplexer Felder. Befüllt aus `getWikidataAutosuggestFieldKeysFromSettings(settings)`, also allen Feldern mit Typ `wikidata-autosuggest`. |
 | `fieldKeys` | `fields[0]`, `fields[1]`, … | Projektion auf einzelne Felder (genutzt für Level-1-Werte, um keine Voll-Items zu laden) |
 | `filtersEq` | `filters[<key>][$eq]=<value>` | Serverseitige Filterung, genutzt für das Nachladen eines Level-1-Wertes |
 | `filterEmptyField` | `filters[$or][0][<key>][$null]=true`, `filters[$or][1][<key>][$eq]=` | Items ohne Wert im Feld (null oder leer), genutzt für den `isUnassigned`-Bucket |

@@ -2,13 +2,13 @@ import { ref } from 'vue'
 import {
   fetchCollectionFieldValuesFromStrapi,
   fetchAllCollectionItemsFromStrapi,
-  getWikidataAutosuggestFieldKeysFromSettings,
   normalizeStrapiItem,
   resolveItemsPathFromSettings,
   resolveScanFieldFromSettings,
 } from '../services/strapiApi'
 import { resolveSearchableFieldKeys, searchCollectionItemsInStrapi } from '../services/strapiSearch'
 import { tokenizeSearchQuery } from '../domain/searchQuery'
+import { getWikidataAutosuggestFieldKeysFromSettings } from '../domain/wikidataEntityMapping'
 import {
   buildHierarchyLevel1OptionsFromValues,
   normalizeHierarchyValue,

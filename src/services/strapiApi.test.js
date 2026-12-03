@@ -2,12 +2,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   setUnauthorizedHandler,
   strapiFetchJson,
-  buildItemsPathWithPopulate,
   buildStrapiUpdatePayload,
   fetchAllCollectionItemsFromStrapi,
   fetchCollectionItemFromStrapi,
-  getWikidataAutosuggestFieldKeysFromSettings,
-  normalizeOnlineChangedFieldsForStrapi,
   normalizeStrapiItem,
   resolveScanFieldFromSettings,
   updateViewerReplacementsInStrapi,
@@ -150,32 +147,6 @@ describe('strapiApi helpers', () => {
     })
   })
 
-  test('builds items path with populate[n] for complex fields', () => {
-    const path = buildItemsPathWithPopulate('/api/index-cards?sort=label:asc', {
-      page: 2,
-      pageSize: 25,
-      populateFields: ['locations', 'collectors'],
-      fieldKeys: ['level_1'],
-      filtersEq: { level_1: 'A' },
-    })
-
-    expect(path).toContain('sort=label%3Aasc')
-    expect(path).toContain('pagination%5Bpage%5D=2')
-    expect(path).toContain('pagination%5BpageSize%5D=25')
-    expect(path).toContain('populate%5B0%5D=locations')
-    expect(path).toContain('populate%5B1%5D=collectors')
-    expect(path).toContain('fields%5B0%5D=level_1')
-    expect(path).toContain('filters%5Blevel_1%5D%5B%24eq%5D=A')
-  })
-
-  test('builds a null-or-empty filter for filterEmptyField', () => {
-    const path = buildItemsPathWithPopulate('/api/index-cards', { filterEmptyField: 'level_1' })
-    const query = new URLSearchParams(path.split('?')[1])
-
-    expect(query.get('filters[$or][0][level_1][$null]')).toBe('true')
-    expect(query.get('filters[$or][1][level_1][$eq]')).toBe('')
-  })
-
   test('fetches a single item by id with populate for the given fields', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -206,18 +177,6 @@ describe('strapiApi helpers', () => {
     })).rejects.toThrow('object at data')
   })
 
-  test('extracts wikidata autosuggest field keys from settings', () => {
-    const keys = getWikidataAutosuggestFieldKeysFromSettings({
-      fields: {
-        label: { type: 'normal' },
-        location: { type: 'wikidata-autosuggest' },
-        collector: { type: 'wikidata_autosuggest' },
-      },
-    })
-
-    expect(keys).toEqual(['location', 'collector'])
-  })
-
   test('normalizes Strapi wikidata component into viewer shape on load', () => {
     const item = normalizeStrapiItem(
       {
@@ -244,33 +203,6 @@ describe('strapiApi helpers', () => {
       label: 'Liberec',
       description: 'city',
       geoNames: ['3071961'],
-    })
-  })
-
-  test('normalizes viewer wikidata entities into Strapi component shape on save', () => {
-    const changedFields = normalizeOnlineChangedFieldsForStrapi(
-      {
-        locations: [
-          {
-            id: 'Q146351',
-            label: 'Liberec',
-            description: 'city',
-            geoNames: ['3071961'],
-          },
-        ],
-      },
-      {
-        locations: { type: 'wikidata-autosuggest' },
-      },
-    )
-
-    expect(changedFields.locations[0]).toEqual({
-      wikidata_id: 'Q146351',
-      label: 'Liberec',
-      description: 'city',
-      additional_data: {
-        geoNames: ['3071961'],
-      },
     })
   })
 
