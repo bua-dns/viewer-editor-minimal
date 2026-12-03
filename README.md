@@ -105,33 +105,10 @@ Bedienung: [Bedienungsanleitung, Admin-Skripte](docs/how-to-use-this-tool.md#pro
 Welche JSON- und CSV-Dateien die App liest und schreibt (mit Beispielen), steht in den
 [Konventionen](docs/conventions.md#datenformate).
 
-## Projektstruktur (Überblick)
+## Projektstruktur und Styling
 
-- `src/App.vue` – UI-Composition-Root (Verdrahtung von Komponenten, Stores und Composables)
-- `src/components/` – SFCs für Liste, Sidebar-Editor, Konfiguration, Ersetzungen, Einstellungen, Modals
-- `src/composables/` – Vue-Composables und Abläufe: Datenmodell, Import/Export, Feld-Mapping, Navigation, Speichern, Wikidata-Suche
-- `src/domain/` – reine Logik ohne Vue und Netzwerk: Validierung, Hierarchie, Ersetzungs- und Ableitungsregeln, CSV, Suchregeln
-- `src/stores/` – App-Config, User-Config, Datenmodus, Ersetzungen, Auth, Online-Modus/-Settings/-Items/-Updates
-- `src/fields/` – zentrale Feldtypen-Registry
-- `src/services/` – Strapi-HTTP-Zugriff (`strapiApi.js` als Basis, dazu Suche, Datenmodell, Ableitungsregeln, Collection-Layout)
-- `build-tools/` – Projekt-Modi (Vite) und Admin-Skripte (Node)
-- `src/assets/` – Styles (Tokens/Base/Layout/Components/Legacy), Info-Texte, Icons, Logos
-- `public/app-config/` – Grundkonfiguration (`viewer-editor-app-config.v1.json`) und Wording (`wording.json`), beide zur Laufzeit geladen
-- `public/` – Beispieldaten, Beispielscans
-- Tests liegen als `*.test.js` neben ihrem jeweiligen Modul
-
-Die vollständige Dateiliste mit Verantwortlichkeiten steht in der
-[Technischen Dokumentation, Kapitel 3](docs/technical-documentation.md#3-projektstruktur).
-
-## Styling-Architektur
-
-- Zentral in `src/assets/styles/`: Tokens, Base, Layout, Components und ein Legacy-Layer.
-- Das Farbthema basiert auf semantischen Root-Tokens (`--color-*`), die auf die bestehenden `--ve-*` Tokens gemappt werden.
-- `--color-primary` wird zur Laufzeit aus `primaryColor` überschrieben (Grundkonfiguration bzw. Datenquelle).
-- Komponenten-spezifische Styles gehören in die jeweiligen SFCs (`<style scoped lang="scss">`);
-  `components/_index.scss` nur für Ausnahmen mit notwendiger globaler Wirkung.
-
-Details: [Technische Dokumentation, Kapitel 15](docs/technical-documentation.md#15-styling-und-responsiveness).
+- Ordner und Module mit ihren Verantwortlichkeiten: [Technische Dokumentation, Kapitel 3](docs/technical-documentation.md#3-projektstruktur).
+- Styling-Architektur (Tokens, Farbthema, scoped Styles): [Technische Dokumentation, Kapitel 15](docs/technical-documentation.md#15-styling-und-responsiveness).
 
 ## Lizenz
 
