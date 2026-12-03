@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Characterization test of App.vue (plan-composition-root phase 1.2): mounts the whole app and pins
+// Characterization test of App.vue (composition-root extraction, phase 1.2; merged in bb3fd92): mounts the whole app and pins
 // the top-level flows that live in the composition root. Assertions check requests, rendered text
 // and form state, never class-based layout, so the extraction phases can move code without
 // touching this file. Offline scenarios import JSON files and must send no request; online

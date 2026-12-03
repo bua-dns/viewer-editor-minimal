@@ -72,8 +72,8 @@ Deploy-Hinweis:
 Projekt-Builds (Konfiguration aus dem Config-Repo `../viewer-editor-projects/<project>/`):
 
 ```bash
-pnpm dev --mode xylothek        # http://localhost:5173/xylothek/
-pnpm build --mode xylothek      # Ausgabe: dist-projects/xylothek/ -> auf dem Server nach <server>/xylothek/
+pnpm dev --mode xylothek-index-cards  # http://localhost:5173/xylothek-index-cards/
+pnpm build --mode xylothek-index-cards  # Ausgabe: dist-projects/xylothek-index-cards/ -> auf dem Server nach <server>/xylothek-index-cards/
 ```
 
 Details: [technische Dokumentation, Projekt-Modi](docs/technical-documentation.md#projekt-modi---mode-project).
