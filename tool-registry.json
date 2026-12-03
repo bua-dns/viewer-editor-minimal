@@ -24,7 +24,8 @@
     "docs/changelog.md"
   ],
   "openItems": [
-    "Review 2026-12-03 suite: F5 wording for errors, F7 component tests (incl. the Wikidata input), F8 audit, F9 package name, F12 README duplication",
+    "Review 2026-12-03 suite: F5 wording for errors, F7 component tests (incl. the Wikidata input), F8 rest: 3 moderate dev-only advisories via js-beautify (need major upgrades)",
+    "App.smoke.test.js timed out once on a cold first run (5 s); watch for flakiness",
     "Check the three Wikidata components (suggestion labels, config editor) by hand after the prioritize-rule move",
     "Try the login binding and the per-collection data-model check against a real Strapi",
     "Test the online flow against a real Strapi instance (never done)",
@@ -76,6 +77,12 @@
       "branch": "session/2026-12-03-strapi-domain-moves",
       "kind": "fixes",
       "summary": "Strapi query building, the Wikidata entity mapping and the Wikidata prioritize rules moved into tested domain modules; the undocumented 'wikidata_autosuggest' type spelling is no longer accepted."
+    },
+    {
+      "date": "2026-12-03",
+      "branch": "session/2026-12-03-review-small-fixes",
+      "kind": "fixes",
+      "summary": "Dependencies updated (critical dev-tool advisory fixed), package renamed to viewer-editor, README links the structure and styling chapters instead of repeating them."
     }
   ]
 }
