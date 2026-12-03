@@ -146,33 +146,6 @@ export async function fetchCurrentUserFromStrapi({ profile, token }) {
   })
 }
 
-export async function fetchViewerSettingsFromStrapi({ profile, token = '' }) {
-  const payload = await strapiFetchJson({
-    profile,
-    path: profile.configPath,
-    method: 'GET',
-    token,
-  })
-
-  const settings = payload?.data?.settings
-  if (!isPlainObject(settings)) {
-    throw createHttpError('Config response must contain an object at data.settings.', 500, payload)
-  }
-
-  const wording = isPlainObject(payload?.data?.wording) ? payload.data.wording : {}
-  const replacements = resolveReplacementsFromConfigPayload(payload)
-  // Derivation rules: own JSON prop, raw here (see domain/derivationRules.js).
-  const mappings = payload?.data?.mappings ?? null
-
-  return {
-    payload,
-    settings,
-    wording,
-    replacements,
-    mappings,
-  }
-}
-
 /**
  * Replacement rules live in their own prop of the viewer-settings singleton
  * (`data.replacements`); older instances kept them inside the settings object.
@@ -503,7 +476,7 @@ function buildEmptyValueFilterEntries(fieldKey) {
  * is not a relation/component), drops that key and tries again. Every retry removes one key, so
  * there are at most `populateFields.length + 1` requests.
  */
-async function fetchDroppingInvalidPopulateKeys({ profile, token, populateFields, buildPath }) {
+export async function fetchDroppingInvalidPopulateKeys({ profile, token, populateFields, buildPath }) {
   let remaining = [...populateFields]
   const droppedKeys = []
 
@@ -620,119 +593,6 @@ export async function fetchCollectionFieldValuesFromStrapi({
   })
 
   return rows.map((row) => getStrapiFieldValue(row, normalizedFieldKey))
-}
-
-export async function checkDataModelImplementationInStrapi({ profile, token = '' }) {
-  const settingsResult = await fetchViewerSettingsFromStrapi({ profile, token })
-  const settings = settingsResult.settings
-  const itemsPath = resolveItemsPathFromSettings(settings)
-
-  if (!itemsPath) {
-    throw createHttpError('Online settings must provide itemsPath.', 500, settingsResult.payload)
-  }
-
-  const wikidataFieldKeys = getWikidataAutosuggestFieldKeysFromSettings(settings)
-  const {
-    payload,
-    populateFields: effectivePopulateFields,
-    droppedKeys: droppedPopulateKeys,
-  } = await fetchDroppingInvalidPopulateKeys({
-    profile,
-    token,
-    populateFields: wikidataFieldKeys,
-    buildPath: (populate) => buildItemsPathWithPopulate(itemsPath, { page: 1, pageSize: 1, populateFields: populate }),
-  })
-
-  const probePath = buildItemsPathWithPopulate(itemsPath, {
-    page: 1,
-    pageSize: 1,
-    populateFields: effectivePopulateFields,
-  })
-
-  const rows = Array.isArray(payload?.data) ? payload.data : null
-  if (!rows) {
-    throw createHttpError('Items response must contain an array at data.', 500, payload)
-  }
-
-  const firstRow = rows[0] || null
-  const valueSource = isPlainObject(firstRow?.attributes) ? firstRow.attributes : firstRow
-  const checks = wikidataFieldKeys.map((fieldKey) => {
-    if (!isPlainObject(valueSource) || !Object.prototype.hasOwnProperty.call(valueSource, fieldKey)) {
-      return {
-        fieldKey,
-        status: 'error',
-        message: `Missing field "${fieldKey}" in items payload.`,
-      }
-    }
-
-    const fieldValue = valueSource[fieldKey]
-    if (!Array.isArray(fieldValue)) {
-      return {
-        fieldKey,
-        status: 'error',
-        message: `Field "${fieldKey}" must be an array.`,
-      }
-    }
-
-    if (!fieldValue.length) {
-      return {
-        fieldKey,
-        status: 'warning',
-        message: `Field "${fieldKey}" is an empty array, no entity shape could be verified.`,
-      }
-    }
-
-    const firstEntity = fieldValue.find((entry) => isPlainObject(entry))
-    if (!firstEntity) {
-      return {
-        fieldKey,
-        status: 'error',
-        message: `Field "${fieldKey}" entries must be objects.`,
-      }
-    }
-
-    const hasViewerId = typeof firstEntity.id === 'string' && firstEntity.id.trim().length > 0
-    const hasViewerLabel = typeof firstEntity.label === 'string' && firstEntity.label.trim().length > 0
-    const hasStrapiWikidataId =
-      typeof firstEntity.wikidata_id === 'string' && firstEntity.wikidata_id.trim().length > 0
-
-    if (hasViewerId && hasViewerLabel) {
-      return {
-        fieldKey,
-        status: 'ok',
-        message: `Field "${fieldKey}" matches viewer shape (id + label).`,
-      }
-    }
-
-    if (hasStrapiWikidataId) {
-      return {
-        fieldKey,
-        status: 'error',
-        message: `Field "${fieldKey}" uses "wikidata_id". Viewer expects "id" + "label" in each entity.`,
-      }
-    }
-
-    return {
-      fieldKey,
-      status: 'error',
-      message: `Field "${fieldKey}" entities must contain "id" and "label".`,
-    }
-  })
-
-  const hasError = checks.some((entry) => entry.status === 'error')
-  const hasWarning = checks.some((entry) => entry.status === 'warning') || droppedPopulateKeys.length > 0
-
-  return {
-    ok: !hasError,
-    status: hasError ? 'error' : hasWarning ? 'warning' : 'ok',
-    itemsPath,
-    probePath,
-    droppedPopulateKeys,
-    wikidataFieldKeys,
-    checks,
-    rowCount: rows.length,
-    payload,
-  }
 }
 
 function stripQueryAndHash(path) {

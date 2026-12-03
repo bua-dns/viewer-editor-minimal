@@ -24,14 +24,17 @@
     "docs/changelog.md"
   ],
   "openItems": [
+    "Review 2026-12-03 suite: F3 split strapiApi.js, F4 Wikidata prioritize rules in one module, F5 wording for errors, F6 leftovers, F7 component tests, F8 package name, F9 audit, F12 README duplication",
+    "Try the login binding and the per-collection data-model check against a real Strapi",
+    "Test the online flow against a real Strapi instance (never done)",
     "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)"
   ],
   "health": {
-    "date": "2026-12-02",
+    "date": "2026-12-03",
     "result": "pass"
   },
   "created": "2026-11-25",
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "sessions": [
     {
       "date": "2026-11-25",
@@ -60,6 +63,12 @@
       "branch": "session/2026-12-02-header-counts",
       "kind": "feature",
       "summary": "The header shows how many items are edited and suspended."
+    },
+    {
+      "date": "2026-12-03",
+      "branch": "session/2026-12-03-token-origin-model-check",
+      "kind": "fixes",
+      "summary": "The login token is only sent to the Strapi instance that issued it, and the data-model check works per collection in the collection layout."
     }
   ]
 }

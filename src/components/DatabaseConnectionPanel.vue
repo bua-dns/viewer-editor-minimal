@@ -50,7 +50,7 @@ function hydrateViewerSettingsForm() {
 
 hydrateViewerSettingsForm()
 watch(effectiveViewerSettings, hydrateViewerSettingsForm)
-const { token } = useAuthStore()
+const { tokenForBaseUrl } = useAuthStore()
 const {
   connectionProfile,
   hasConnectionProfile,
@@ -238,44 +238,52 @@ async function onTestConnection() {
   setStatus('success', `${successLabel}${details}`)
 }
 
+// One part per collection: its id (layout v2 only), probe path and the messages of its checks.
+function formatCollectionCheck(collection) {
+  const messages = (collection.checks || []).map((entry) => entry?.message).filter(Boolean)
+  const parts = [
+    collection.collectionId ? `[${collection.collectionId}]` : '',
+    collection.probePath ? `probe=${collection.probePath}` : '',
+    messages.join(' | '),
+  ]
+  return parts.filter(Boolean).join(' ')
+}
+
 function formatDataModelCheckStatus(result) {
-  const details = result?.details
-  if (!details) {
+  const collections = result?.details?.collections
+  if (!Array.isArray(collections)) {
     return t('dbConnectionCheckModelFailed', 'Data model check failed.')
   }
 
-  const fieldKeys = Array.isArray(details.wikidataFieldKeys) ? details.wikidataFieldKeys : []
-  if (!fieldKeys.length) {
-    return `${t('dbConnectionCheckModelSuccess', 'Data model check finished.')}`
-  }
-
-  const checkMessages = Array.isArray(details.checks)
-    ? details.checks.map((entry) => entry?.message).filter(Boolean)
-    : []
-  const summary = checkMessages.length ? checkMessages.join(' | ') : ''
-  const probePath = details.probePath ? ` probe=${details.probePath}` : ''
-  return `${t('dbConnectionCheckModelSuccess', 'Data model check finished.')}${probePath}${
-    summary ? ` ${summary}` : ''
-  }`
+  const summary = collections
+    .filter((collection) => collection.wikidataFieldKeys?.length || collection.status !== 'ok')
+    .map(formatCollectionCheck)
+    .filter(Boolean)
+    .join(' · ')
+  const finished = t('dbConnectionCheckModelSuccess', 'Data model check finished.')
+  return summary ? `${finished} ${summary}` : finished
 }
 
 async function onCheckDataModel() {
   isCheckingDataModel.value = true
   fieldErrors.value = {}
 
+  // The token goes only to the instance that issued it, not to a URL typed into the form.
   const result = await checkDataModelImplementation(form.value, {
-    token: token.value || '',
+    token: tokenForBaseUrl(form.value.baseUrl),
   })
   isCheckingDataModel.value = false
 
-  if (!result.ok) {
+  // Without details the check did not run (invalid form, request failed); with them, the
+  // per-collection messages say what is wrong, also when a check failed.
+  if (!result.details) {
     fieldErrors.value = result.errors || {}
     setStatus('error', result.error || t('dbConnectionCheckModelFailed', 'Data model check failed.'))
     return
   }
 
-  const statusTypeByResult = result.status === 'warning' ? 'neutral' : 'success'
-  setStatus(statusTypeByResult, formatDataModelCheckStatus(result))
+  const statusTypes = { ok: 'success', warning: 'neutral', error: 'error' }
+  setStatus(statusTypes[result.status] || 'error', formatDataModelCheckStatus(result))
 }
 </script>
 
