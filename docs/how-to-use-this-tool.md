@@ -68,6 +68,10 @@ Konfiguration wieder mit.
    - `Änderungen speichern` schreibt alle Änderungen und geänderte Ersetzungsregeln in die Datenbank;
    - `Item speichern` im Kopf des Bearbeitungsbereichs speichert nur das gerade offene Objekt.
 
+Die Anmeldung gilt für die Datenbank, bei der Sie sich angemeldet haben. Speichern Sie ein Profil mit einer
+anderen Base URL, sind Sie dort nicht angemeldet und melden sich neu an; Ihr Zugang wird nie an eine andere
+Adresse geschickt.
+
 `Nur Konfiguration laden (keine Items)` lädt nach der Anmeldung nur die Konfiguration, ohne Objekte;
 gedacht für Arbeiten im Tab `Konfiguration`.
 

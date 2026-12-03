@@ -65,15 +65,16 @@ function lastRequest() {
 }
 
 describe('useSecondaryItems', () => {
-  beforeEach(() => {
-    globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+  beforeEach(async () => {
+    // A stored token from before v2, restored for this profile: a logged-in session with token 't'.
+    globalThis.localStorage = { getItem: (key) => (key === 'viewerEditor.authToken.v1' ? 't' : null), setItem: () => {}, removeItem: () => {} }
     useConnectionProfileStore().connectionProfile.value = {
       version: 1,
       baseUrl: 'https://cms.example.org',
       configPath: '/api/viewer-setting',
     }
-    useAuthStore().token.value = 't'
-    useAuthStore().authStatus.value = 'authenticated'
+    globalThis.fetch = vi.fn(async () => json({ id: 1 }))
+    await useAuthStore().restoreSession()
     useOnlineModeStore().setAppMode('online')
     useAppConfigStore().applyBasicConfig({ primaryCollection: 'index_cards', secondaryCollections: ['collection_items'] })
     useOnlineUpdatesStore().clearOnlineUpdates()

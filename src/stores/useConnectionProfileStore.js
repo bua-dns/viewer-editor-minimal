@@ -5,14 +5,15 @@ import {
   parseConnectionProfileJsonText,
   validateConnectionProfile,
 } from '../domain/connectionProfile'
-import { checkDataModelImplementationInStrapi, probeStrapiEndpoint } from '../services/strapiApi'
+import { probeStrapiEndpoint } from '../services/strapiApi'
+import { checkDataModelImplementationInStrapi } from '../services/strapiDataModelCheck'
 import { useAppConfigStore } from './useAppConfigStore'
 
 // A profile shipped in the basic config is fixed. Without one, the user enters a profile
 // in the Einstellungen tab; it is kept in localStorage so a reload goes straight back online.
 const CONNECTION_PROFILE_STORAGE_KEY = 'viewerEditor.connectionProfile.v1'
 
-const { basicConnectionProfile } = useAppConfigStore()
+const { basicConnectionProfile, primaryCollection, secondaryCollections } = useAppConfigStore()
 
 const connectionProfile = ref(null)
 const isProfileFixed = computed(() => Boolean(basicConnectionProfile.value))
@@ -202,9 +203,12 @@ async function checkDataModelImplementation(input = {}, options = {}) {
   if (!resolved.ok) return resolved
 
   try {
+    // The collections the deployment's basic config names (layout v2), as the app loads them.
     const result = await checkDataModelImplementationInStrapi({
       profile: resolved.profile,
       token: String(options?.token || ''),
+      primaryCollection: primaryCollection.value,
+      secondaryCollections: secondaryCollections.value,
     })
 
     return {

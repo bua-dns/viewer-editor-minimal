@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12 - Login bound to its database, data-model check per collection
+
+- The login now belongs to the database (Strapi base URL) it was made for. After saving a profile with
+  another base URL you are logged out there, and the access token is never sent to another address,
+  also not by `Datenmodell-Implementierung prüfen` with a URL that is only typed into the form. A login
+  stored by an earlier version is kept for the profile that is saved.
+- `Datenmodell-Implementierung prüfen` works with the collection layout: it checks the primary and every
+  secondary collection named in the basic config, instead of failing (or checking the old `settings`).
+  The result lists each collection, also when a check finds errors.
+
 ## 2026-12 - Progress counts in the header
 
 - Once data is loaded, the header shows how many items are suspended and, when a mark-as-edited basis

@@ -333,7 +333,8 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
   eingegeben und nach bestandenem Verbindungstest gespeichert), Datenmodell-Prüfung, JSON Import/Export
 - `useOnlineModeStore.js` - App-Modus (`offline`/`online`, online nur mit Verbindungsprofil) und
   `Configuration only`-Schalter
-- `useAuthStore.js` - Strapi-FE-User-Auth (Login/Logout/Session-Restore)
+- `useAuthStore.js` - Strapi-FE-User-Auth (Login/Logout/Session-Restore); das Token gilt nur für die
+  Instanz, die es ausgestellt hat (siehe [12.2](#122-login-modal))
 - `useOnlineSettingsStore.js` - Laden **und Zurückschreiben** der Online-Settings inkl. Backend-Wording
 - `useOnlineItemsStore.js` - Laden der Online-Items: Hierarchie-Erkennung, Level-1-Optionen
   (aus Strapi oder `firstLevelStaticList`), gefiltertes Nachladen je Level-1-Wert, bestandsweite
@@ -351,9 +352,10 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 ### Services (`src/services/`)
 
 - `strapiApi.js` - Basis des Strapi-HTTP-Zugriffs (`strapiFetchJson` mit Timeout und Fehlerform), Login,
-  `/api/users/me`, Settings lesen/schreiben,
+  `/api/users/me`, v1-Settings schreiben,
   Query-Aufbau (Pagination/Populate/Fields/Filter), paginiertes Item-Fetching, Item-Create/Update,
-  Item- und Wikidata-Normalisierung, Datenmodell-Prüfung
+  Item- und Wikidata-Normalisierung
+- `strapiDataModelCheck.js` - Datenmodell-Prüfung je Collection (siehe [12.10](#1210-datenmodell-prüfung-tab-einstellungen))
 - `strapiSearch.js` - bestandsweite Textsuche mit Strapi-Filtern (`$containsi`): durchsuchbare Felder,
   Filteraufbau, Wiederholung ohne abgelehnte Felder, Trefferobergrenze (`MAX_SEARCH_HITS`)
 - `strapiDataModel.js` - Felder der Collection hinter `itemsPath`: aus dem Content-Type-Schema oder,
@@ -538,10 +540,13 @@ vom Nutzer eingegebenes Verbindungsprofil.
 | Schlüssel | Storage | Owner | Inhalt | Restore | Löschen/Ersetzen |
 | --- | --- | --- | --- | --- | --- |
 | `viewerEditor.connectionProfile.v1` | localStorage | `useConnectionProfileStore` | vom Nutzer eingegebenes Verbindungsprofil (`version`, `label`, `baseUrl`, `configPath`, `updatedAt`) | `initializeConnectionProfile()` beim App-Start, nur wenn die Grundkonfiguration kein Profil mitbringt | `Gespeichertes Profil löschen`; Speichern/Import (nach bestandenem Verbindungstest) ersetzt |
-| `viewerEditor.authToken.v1` | localStorage | `useAuthStore` | Strapi-JWT | `restoreSession()` beim App-Start (holt anschließend `/api/users/me`) | Logout und fehlgeschlagener Restore entfernen den Token |
+| `viewerEditor.authSession.v2` | localStorage | `useAuthStore` | Strapi-JWT mit der normalisierten `baseUrl` der Instanz, die es ausgestellt hat (`{ token, baseUrl }`) | `restoreSession()` beim App-Start, nur wenn das Profil auf dieselbe Instanz zeigt (holt anschließend `/api/users/me`) | Logout, fehlgeschlagener Restore und ein Token einer anderen Instanz entfernen den Eintrag |
 | `viewerEditor.appMode.v1` | localStorage | `useOnlineModeStore` | App-Modus `offline` \| `online` | beim App-Start; ein fixierter `connectionMode` hat Vorrang; `online` ohne Profil wird zu `offline` | Moduswechsel schreibt neu |
 | `viewerEditor.onlineConfigOnly.v1` | localStorage | `useOnlineModeStore` | Schalter `Configuration only` | beim App-Start | Toggle im Header schreibt neu |
 | `viewerEditor.dataMode.v1` | **sessionStorage** | `useDataTransferStore` | aktiver Datenmodus `json` \| `csv` | beim Start der Session | Moduswechsel schreibt neu |
+
+Ein Token unter dem alten Schlüssel `viewerEditor.authToken.v1` (ohne Instanz) übernimmt `restoreSession()`
+einmal für das gerade gespeicherte Profil; danach liegt es unter `authSession.v2`.
 
 Entfernte Altlasten: `viewerEditor.appConfig.v1` (localStorage, App-Settings-Snapshot) und
 `viewerEditor.userConfig.v1` (sessionStorage, Kopie der Feldkonfiguration) werden beim Start gelöscht und
@@ -1093,7 +1098,8 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
 - Im Online-Modus startet der Login über ein Modal, das per `Anmelden` geöffnet wird.
 - `Identifier` und `Passwort` nutzen denselben globalen Input-Basissatz; die Passwortsichtbarkeit wird
   über Icon-Buttons (Eye/Eye-off SVG) umgeschaltet.
-- Das Modal schließt bei Backdrop-Klick, Moduswechsel und nach erfolgreicher Authentifizierung.
+- Das Modal schließt nur selbst: nach erfolgreicher Anmeldung, mit `Abbrechen`, `Escape` oder einem Klick
+  auf den Hintergrund. Es hält den Fokus (`useModalFocus`), die Seite dahinter ist nicht erreichbar.
 - Authentifiziert zeigt der Header nur den Button `Abmelden` (kein zusätzliches User-Label).
 - **Abgelaufene Sitzung:** Antwortet Strapi während einer Sitzung mit 401, setzt `handleUnauthorized`
   `authStatus: 'expired'` und `sessionExpired: true`, verwirft nur das Token und behält `user`.
@@ -1103,6 +1109,12 @@ Orchestriert wird der Lauf in `src/composables/useReplacementsApply.js`:
   (`sessionUserId` ändert sich) lädt die Datenquelle neu. Ein fehlgeschlagener Neu-Login lässt die
   Sitzung offen. 401 beim Login selbst und beim Wiederherstellen eines gespeicherten Tokens zählen nicht
   als Ablauf.
+- **Token und Instanz:** Das Token gehört zu der Strapi-Instanz, die es ausgestellt hat (`sessionBaseUrl`,
+  normalisierte `baseUrl` beim Login). `token` liefert es nur, solange das Verbindungsprofil auf diese
+  Instanz zeigt; ein Profil mit anderer `baseUrl` bekommt `''`, `isAuthenticated` und `hasOnlineSession`
+  werden `false`, die Datenquelle schließt. Zeigt das Profil wieder auf die alte Instanz, gilt die Anmeldung
+  wieder. Anfragen an eine nur im Formular eingetragene URL (Datenmodell-Prüfung) bekommen das Token über
+  `tokenForBaseUrl(baseUrl)`, also nur für dieselbe Instanz.
 - **Logout** verwirft nur die Kopie im Browser; das JWT bleibt bei Strapi bis zu seinem Ablauf gültig
   (users-permissions, Default 30 Tage, `jwt.expiresIn` in der Strapi-Konfiguration).
 - **Rückfrage vor dem Verwerfen:** Logout, Wechsel auf `Offline`, der Toggle `Configuration only` und
@@ -1407,27 +1419,32 @@ sichtbar, und ohne eigenen Titel zeigt die Liste `Neues Objekt`.
 
 ### 12.10 Datenmodell-Prüfung (Tab `Einstellungen`)
 
-`checkDataModelImplementationInStrapi(...)` prüft, ob das konfigurierte Strapi-Datenmodell die vom
-Viewer erwartete Form der Wikidata-Felder liefert. Ablauf:
+`checkDataModelImplementationInStrapi(...)` (`services/strapiDataModelCheck.js`) prüft, ob Strapi die
+Wikidata-Felder jeder Collection in der vom Viewer erwarteten Form liefert. Ablauf:
 
-1. Settings laden und `itemsPath` auflösen (fehlt er, ist das ein Fehler).
-2. Alle `wikidata-autosuggest`-Feldschlüssel aus den Settings ermitteln und eine Probe-Anfrage mit
-   `pageSize=1` und `populate[]` für genau diese Felder stellen.
+1. Den Settings-Datensatz roh lesen und mit `readViewerSettingsLayout` im Layout der Grundkonfiguration
+   auflösen ([12.13](#1213-collection-layout-und-verknüpfte-items)): v1 prüft die eine `settings`
+   (`collectionId` `''`), v2 die primäre und jede sekundäre Collection. Fehlt das Attribut der primären
+   Collection (bzw. v1 `settings`), bricht die Prüfung mit Fehler ab.
+2. Je Collection: `itemsPath` auflösen, alle `wikidata-autosuggest`-Feldschlüssel ermitteln und eine
+   Probe-Anfrage mit `pageSize=1` und `populate[]` für genau diese Felder stellen. Fehlt das Attribut
+   einer sekundären Collection oder ihr `itemsPath`, ist das ein Fehler dieser Collection.
 3. Lehnt Strapi einen `populate`-Key ab (`invalid key <name>`), wird dieser Key entfernt und die Probe
-   wiederholt; die entfernten Keys werden als `droppedPopulateKeys` zurückgegeben.
+   wiederholt; die entfernten Keys stehen in `droppedPopulateKeys`.
 4. Für jedes Wikidata-Feld der ersten Zeile wird ein Status ermittelt:
    - `error`: Feld fehlt im Payload, ist kein Array, enthält keine Objekte, oder die Entities haben
      weder `id`+`label` noch eine erkennbare Form
    - `error` mit expliziter Meldung, wenn die Entities `wikidata_id` statt `id`+`label` verwenden
    - `warning`: Feld ist ein leeres Array (Form nicht verifizierbar)
    - `ok`: Entities haben `id` und `label`
-5. Rückgabe: `{ ok, status: 'ok' | 'warning' | 'error', itemsPath, probePath, droppedPopulateKeys,
-   wikidataFieldKeys, checks, rowCount, payload }`. `status` ist `warning`, wenn es Warnungen gibt
-   **oder** populate-Keys verworfen wurden.
+5. Rückgabe: `{ ok, status, collections }`; je Collection `{ collectionId, status, itemsPath, probePath,
+   droppedPopulateKeys, wikidataFieldKeys, checks, rowCount }`. Der Status ist jeweils der schlechteste
+   (`error` vor `warning` vor `ok`); verworfene populate-Keys ergeben `warning`.
 
 `DatabaseConnectionPanel.vue` ruft die Prüfung über `useConnectionProfileStore.checkDataModelImplementation(...)`
-auf, sperrt den Button während des Laufs und rendert das Ergebnis als Statusmeldung
-(`formatDataModelCheckStatus`).
+auf (die Collections kommen aus der Grundkonfiguration, das Token per `tokenForBaseUrl` nur für die
+Instanz, die es ausgestellt hat), sperrt den Button während des Laufs und zeigt je Collection die Probe
+und die Meldungen (`formatDataModelCheckStatus`), auch wenn die Prüfung Fehler findet.
 
 ### 12.11 Datenmodell der Collection (Felder zum Hinzufügen)
 
@@ -1882,7 +1899,8 @@ Formularzustand, nicht über Layout-Klassen:
 **Composables und Komponenten aus `App.vue`.** Jedes herausgelöste Composable hat einen eigenen Test in
 `node` mit injizierten Abhängigkeiten (`useHierarchyNavigation`, `useOnlineSession`, `useConfigApply`,
 `useItemEditing`; `useStickyHeaderMetrics` in `jsdom`); `AppTabs`, `ItemSidebar` und `ConfirmDiscardModal`
-(über `usePendingOnlineChangesGuard.test.js`) werden in `jsdom` montiert.
+(über `usePendingOnlineChangesGuard.test.js`), `ConfigurationPanel` und `OnlineAccessPanel` werden in
+`jsdom` montiert.
 
 **Nicht getestet:** die übrigen Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
 `missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab

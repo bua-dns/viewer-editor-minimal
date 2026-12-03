@@ -4,8 +4,6 @@ import {
   strapiFetchJson,
   buildItemsPathWithPopulate,
   buildStrapiUpdatePayload,
-  checkDataModelImplementationInStrapi,
-  fetchViewerSettingsFromStrapi,
   fetchAllCollectionItemsFromStrapi,
   fetchCollectionItemFromStrapi,
   getWikidataAutosuggestFieldKeysFromSettings,
@@ -327,62 +325,6 @@ describe('strapiApi helpers', () => {
     })
   })
 
-  test('loads viewer settings and optional wording from singleton endpoint', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        data: {
-          settings: {
-            version: 1,
-            fields: {},
-          },
-          wording: {
-            appTitle: {
-              de: 'Online Titel',
-            },
-          },
-        },
-      }),
-    })
-
-    const result = await fetchViewerSettingsFromStrapi({
-      profile: {
-        baseUrl: 'https://cms.example.org/project',
-        configPath: '/api/viewer-setting',
-      },
-      token: 'jwt-1',
-    })
-
-    expect(result.settings.version).toBe(1)
-    expect(result.wording.appTitle.de).toBe('Online Titel')
-  })
-
-  test('loads replacements from the dedicated prop and falls back to the settings object', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        data: {
-          settings: { version: 1, fields: {}, replacements: { allFields: { legacy: 'legacy' } } },
-          replacements: { allFields: { 'i. Schl.': 'in Schlesien' } },
-        },
-      }),
-    })
-
-    const profile = { baseUrl: 'https://cms.example.org', configPath: '/api/viewer-setting' }
-    const result = await fetchViewerSettingsFromStrapi({ profile, token: 'jwt-1' })
-    expect(result.replacements).toEqual({ allFields: { 'i. Schl.': 'in Schlesien' } })
-
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        data: { settings: { version: 1, fields: {}, replacements: { allFields: { legacy: 'kept' } } } },
-      }),
-    })
-
-    const legacyResult = await fetchViewerSettingsFromStrapi({ profile, token: 'jwt-1' })
-    expect(legacyResult.replacements).toEqual({ allFields: { legacy: 'kept' } })
-  })
-
   test('writes replacements to the config singleton', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -414,114 +356,6 @@ describe('strapiApi helpers', () => {
         replacements: {},
       }),
     ).rejects.toThrow(/data\.replacements/)
-  })
-
-  test('checks data model and reports wikidata_id mismatch', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          data: {
-            settings: {
-              itemsPath: '/api/index-cards',
-              fields: {
-                label: { type: 'normal' },
-                locations: { type: 'wikidata-autosuggest' },
-              },
-            },
-          },
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          data: [
-            {
-              documentId: 'doc-1',
-              locations: [
-                {
-                  wikidata_id: 'Q146351',
-                  label: 'Liberec',
-                },
-              ],
-            },
-          ],
-          meta: {
-            pagination: {
-              pageCount: 1,
-            },
-          },
-        }),
-      })
-
-    const result = await checkDataModelImplementationInStrapi({
-      profile: {
-        baseUrl: 'https://cms.example.org/project',
-        configPath: '/api/viewer-setting',
-      },
-      token: 'jwt-1',
-    })
-
-    expect(result.ok).toBe(false)
-    expect(result.probePath).toContain('populate%5B0%5D=locations')
-    expect(result.checks[0].message).toContain('wikidata_id')
-  })
-
-  test('checkDataModel retries when Strapi rejects populate key', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          data: {
-            settings: {
-              itemsPath: '/api/index-cards',
-              fields: {
-                location: { type: 'wikidata-autosuggest' },
-              },
-            },
-          },
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 400,
-        json: async () => ({
-          error: {
-            message: 'Invalid key location',
-          },
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          data: [
-            {
-              documentId: 'doc-1',
-              location: [],
-            },
-          ],
-          meta: {
-            pagination: {
-              pageCount: 1,
-            },
-          },
-        }),
-      })
-
-    const result = await checkDataModelImplementationInStrapi({
-      profile: {
-        baseUrl: 'https://cms.example.org/project',
-        configPath: '/api/viewer-setting',
-      },
-      token: 'jwt-1',
-    })
-
-    expect(result.ok).toBe(true)
-    expect(result.status).toBe('warning')
-    expect(result.droppedPopulateKeys).toEqual(['location'])
-    expect(result.probePath).not.toContain('populate%5B0%5D=location')
   })
 
   test('retries item fetch without invalid populate key', async () => {
@@ -583,20 +417,6 @@ describe('strapiFetchJson transport rules', () => {
       fetchAllCollectionItemsFromStrapi({ profile, itemsPath: '/api/index-cards', populateFields: ['location'] }),
     ).rejects.toThrow('not JSON (HTTP 200)')
     expect(globalThis.fetch).toHaveBeenCalledTimes(1)
-  })
-
-  test('the data-model check also fails once on a non-JSON answer', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({ data: { settings: { itemsPath: '/api/index-cards' } } }),
-      })
-      .mockResolvedValue({ ok: true, status: 200, json: async () => null })
-
-    await expect(checkDataModelImplementationInStrapi({ profile, token: 'jwt-1' })).rejects.toThrow('not JSON')
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2)
   })
 
   test('accepts 204 without a body for writes', async () => {

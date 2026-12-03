@@ -1,10 +1,18 @@
 import { computed, ref } from 'vue'
 import { fetchCurrentUserFromStrapi, loginWithStrapi, setUnauthorizedHandler } from '../services/strapiApi'
+import { normalizeBaseUrl } from '../domain/connectionProfile'
 import { useConnectionProfileStore } from './useConnectionProfileStore'
 
-const AUTH_TOKEN_STORAGE_KEY = 'viewerEditor.authToken.v1'
+// `{ token, baseUrl }`: the token and the Strapi instance that issued it.
+const AUTH_SESSION_STORAGE_KEY = 'viewerEditor.authSession.v2'
+// Before v2 the token was stored alone; it is taken over for the profile that is saved now.
+const LEGACY_TOKEN_STORAGE_KEY = 'viewerEditor.authToken.v1'
 
-const token = ref('')
+// The JWT as Strapi issued it, and the normalized base URL of that instance. The token is only
+// handed out (`token`) while the connection profile points to that instance, so a profile with
+// another base URL never receives it.
+const issuedToken = ref('')
+const sessionBaseUrl = ref('')
 const user = ref(null)
 const authStatus = ref('anonymous')
 const lastAuthError = ref('')
@@ -20,22 +28,54 @@ function getLocalStorageSafe() {
   }
 }
 
+function currentBaseUrl() {
+  const { connectionProfile } = useConnectionProfileStore()
+  return normalizeBaseUrl(connectionProfile.value?.baseUrl)
+}
+
+const isSessionInstance = computed(() => Boolean(sessionBaseUrl.value) && sessionBaseUrl.value === currentBaseUrl())
+const token = computed(() => (isSessionInstance.value ? issuedToken.value : ''))
+
+/** The token if `baseUrl` is the instance that issued it, else ''. For requests to an unsaved URL. */
+function tokenForBaseUrl(baseUrl) {
+  const isIssuer = Boolean(sessionBaseUrl.value) && normalizeBaseUrl(baseUrl) === sessionBaseUrl.value
+  return isIssuer ? issuedToken.value : ''
+}
+
 function persistToken(nextToken) {
   const storage = getLocalStorageSafe()
   if (!storage) return
 
+  storage.removeItem(LEGACY_TOKEN_STORAGE_KEY)
   if (nextToken) {
-    storage.setItem(AUTH_TOKEN_STORAGE_KEY, nextToken)
+    storage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify({ token: nextToken, baseUrl: sessionBaseUrl.value }))
   } else {
-    storage.removeItem(AUTH_TOKEN_STORAGE_KEY)
+    storage.removeItem(AUTH_SESSION_STORAGE_KEY)
   }
 }
 
+function parseStoredSession(text) {
+  try {
+    const parsed = JSON.parse(text)
+    return { token: String(parsed?.token || ''), baseUrl: normalizeBaseUrl(parsed?.baseUrl) }
+  } catch {
+    return { token: '', baseUrl: '' }
+  }
+}
+
+function readStoredSession(storage) {
+  const stored = storage?.getItem(AUTH_SESSION_STORAGE_KEY)
+  if (stored) return parseStoredSession(stored)
+  return { token: storage?.getItem(LEGACY_TOKEN_STORAGE_KEY) || '', baseUrl: currentBaseUrl() }
+}
+
 function clearAuthState() {
-  token.value = ''
+  issuedToken.value = ''
   persistToken('')
-  // An expired session keeps its user, so a failed re-login does not close the session.
-  if (!sessionExpired.value) user.value = null
+  // An expired session keeps its user and instance, so a failed re-login does not close it.
+  if (sessionExpired.value) return
+  user.value = null
+  sessionBaseUrl.value = ''
 }
 
 function normalizeAuthErrorMessage(error, fallback) {
@@ -89,7 +129,8 @@ async function login(identifier, password) {
       password: normalizedPassword,
     })
 
-    token.value = authResult.jwt
+    issuedToken.value = authResult.jwt
+    sessionBaseUrl.value = normalizeBaseUrl(connectionProfile.value.baseUrl)
     persistToken(authResult.jwt)
     await fetchCurrentUser()
     return { ok: true, user: user.value }
@@ -125,10 +166,9 @@ setUnauthorizedHandler(handleUnauthorized)
 
 async function restoreSession() {
   const { connectionProfile } = useConnectionProfileStore()
-  const storage = getLocalStorageSafe()
-  const storedToken = storage?.getItem(AUTH_TOKEN_STORAGE_KEY) || ''
+  const stored = readStoredSession(getLocalStorageSafe())
 
-  if (!storedToken) {
+  if (!stored.token) {
     clearAuthState()
     authStatus.value = 'anonymous'
     return { ok: true, restored: false }
@@ -141,7 +181,15 @@ async function restoreSession() {
     return { ok: false, restored: false, error: lastAuthError.value }
   }
 
-  token.value = storedToken
+  // A token of another instance is dropped, never sent to this one.
+  if (stored.baseUrl !== currentBaseUrl()) {
+    clearAuthState()
+    authStatus.value = 'anonymous'
+    return { ok: true, restored: false }
+  }
+
+  issuedToken.value = stored.token
+  sessionBaseUrl.value = stored.baseUrl
   authStatus.value = 'restoring'
   lastAuthError.value = ''
 
@@ -158,7 +206,8 @@ async function restoreSession() {
 
 const isAuthenticated = computed(() => authStatus.value === 'authenticated' && Boolean(token.value))
 // Open while logged in and while an expired session waits for a new login.
-const hasOnlineSession = computed(() => isAuthenticated.value || sessionExpired.value)
+// Both end while the connection profile points to another instance than the session's.
+const hasOnlineSession = computed(() => isAuthenticated.value || (sessionExpired.value && isSessionInstance.value))
 // Changes when another user logs in; the loaded data and pending changes then belong to nobody.
 const sessionUserId = computed(() => String(user.value?.id ?? user.value?.documentId ?? ''))
 
@@ -172,6 +221,7 @@ export function useAuthStore() {
     sessionExpired,
     hasOnlineSession,
     sessionUserId,
+    tokenForBaseUrl,
     login,
     logout,
     restoreSession,
