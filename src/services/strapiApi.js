@@ -1,6 +1,12 @@
 import { joinBaseUrlAndPath } from '../domain/connectionProfile'
 import { hasNonEmptyValue } from '../domain/valueChecks'
 import { isPlainObject } from '../domain/objects'
+import {
+  buildItemsPathWithPopulate,
+  buildPathWithAdditionalQueryParams,
+  parseInvalidStrapiQueryKey,
+  uniqueFieldNames,
+} from '../domain/strapiQuery'
 
 const ONLINE_META_KEY = '__onlineMeta'
 
@@ -266,21 +272,6 @@ export async function findCollectionItemByFieldValue({ profile, itemsPath, token
   return rows[0] || null
 }
 
-export function buildPathWithAdditionalQueryParams(path, entries = []) {
-  const normalizedPath = String(path || '').split('#')[0]
-  const [basePath, existingQuery = ''] = normalizedPath.split('?')
-  const query = new URLSearchParams(existingQuery)
-
-  for (const [key, rawValue] of entries) {
-    const normalizedKey = String(key || '').trim()
-    if (!normalizedKey) continue
-    query.append(normalizedKey, String(rawValue ?? ''))
-  }
-
-  const queryString = query.toString()
-  return queryString ? `${basePath}?${queryString}` : basePath
-}
-
 function isWikidataAutosuggestType(type) {
   const normalized = String(type || '').trim().toLowerCase()
   return normalized === 'wikidata-autosuggest' || normalized === 'wikidata_autosuggest'
@@ -370,13 +361,6 @@ function normalizeOnlineFieldValueForStrapi(value, fieldConfig) {
   return value.map((entity) => normalizeWikidataEntityForStrapi(entity))
 }
 
-export function parseInvalidStrapiQueryKey(error) {
-  const message = String(error?.message || '').trim()
-  const match = message.match(/invalid key\s+([A-Za-z0-9_-]+)/i)
-  if (!match) return ''
-  return String(match[1] || '').trim()
-}
-
 export function getWikidataAutosuggestFieldKeysFromSettings(settings = {}) {
   const fields = settings?.fields
   if (!isPlainObject(fields)) {
@@ -403,72 +387,6 @@ export function normalizeOnlineChangedFieldsForStrapi(changedFields = {}, fieldC
   })
 
   return nextFields
-}
-
-export function buildItemsPathWithPopulate(
-  itemsPath,
-  {
-    page = 1,
-    pageSize = 100,
-    populateFields = [],
-    fieldKeys = [],
-    filtersEq = {},
-    filterEmptyField = '',
-    extraFilterEntries = [],
-  } = {},
-) {
-  const queryEntries = [
-    ['pagination[page]', page],
-    ['pagination[pageSize]', pageSize],
-  ]
-
-  const normalizedPopulateFields = Array.from(
-    new Set(
-      (Array.isArray(populateFields) ? populateFields : [])
-        .map((fieldName) => String(fieldName || '').trim())
-        .filter(Boolean),
-    ),
-  )
-
-  normalizedPopulateFields.forEach((fieldName, index) => {
-    queryEntries.push([`populate[${index}]`, fieldName])
-  })
-
-  const normalizedFieldKeys = Array.from(
-    new Set(
-      (Array.isArray(fieldKeys) ? fieldKeys : [])
-        .map((fieldName) => String(fieldName || '').trim())
-        .filter(Boolean),
-    ),
-  )
-
-  normalizedFieldKeys.forEach((fieldName, index) => {
-    queryEntries.push([`fields[${index}]`, fieldName])
-  })
-
-  queryEntries.push(...buildEqualityFilterEntries(filtersEq))
-  queryEntries.push(...buildEmptyValueFilterEntries(filterEmptyField))
-  if (Array.isArray(extraFilterEntries)) queryEntries.push(...extraFilterEntries)
-
-  return buildPathWithAdditionalQueryParams(itemsPath, queryEntries)
-}
-
-function buildEqualityFilterEntries(filtersEq) {
-  if (!isPlainObject(filtersEq)) return []
-  return Object.entries(filtersEq)
-    .map(([fieldKey, fieldValue]) => [String(fieldKey || '').trim(), fieldValue])
-    .filter(([fieldKey]) => fieldKey)
-    .map(([fieldKey, fieldValue]) => [`filters[${fieldKey}][$eq]`, fieldValue ?? ''])
-}
-
-// Matches items whose field is null or an empty string (the "unassigned" hierarchy group).
-function buildEmptyValueFilterEntries(fieldKey) {
-  const normalizedFieldKey = String(fieldKey || '').trim()
-  if (!normalizedFieldKey) return []
-  return [
-    [`filters[$or][0][${normalizedFieldKey}][$null]`, 'true'],
-    [`filters[$or][1][${normalizedFieldKey}][$eq]`, ''],
-  ]
 }
 
 /**
@@ -527,13 +445,7 @@ export async function fetchAllCollectionItemsFromStrapi({
   ...queryOptions
 }) {
   const collected = []
-  let effectivePopulateFields = Array.from(
-    new Set(
-      (Array.isArray(populateFields) ? populateFields : [])
-        .map((fieldName) => String(fieldName || '').trim())
-        .filter(Boolean),
-    ),
-  )
+  let effectivePopulateFields = uniqueFieldNames(populateFields)
   let page = 1
   let pageCount = 1
 

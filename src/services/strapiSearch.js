@@ -1,6 +1,7 @@
 // Collection-wide text search with plain Strapi filters (`$containsi`), no server extension needed.
-import { fetchAllCollectionItemsFromStrapi, parseInvalidStrapiQueryKey, TOO_MANY_ITEMS } from './strapiApi'
+import { fetchAllCollectionItemsFromStrapi, TOO_MANY_ITEMS } from './strapiApi'
 import { isPlainObject } from '../domain/objects'
+import { parseInvalidStrapiQueryKey } from '../domain/strapiQuery'
 
 // A short query can match most of a large collection; above this many hits nothing is loaded and the
 // user is asked to refine the search.

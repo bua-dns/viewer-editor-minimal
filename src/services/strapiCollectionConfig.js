@@ -1,6 +1,7 @@
 // Strapi calls for the collection layout (v2, see viewerSettingsLayout.js): the raw viewer-settings
 // record, writing one collection attribute, and loading the items linked to a primary item.
-import { buildPathWithAdditionalQueryParams, strapiFetchJson } from './strapiApi'
+import { strapiFetchJson } from './strapiApi'
+import { buildPathWithAdditionalQueryParams } from '../domain/strapiQuery'
 import { isPlainObject } from '../domain/objects'
 
 /** Upper bound of linked items loaded per primary item and collection. */
