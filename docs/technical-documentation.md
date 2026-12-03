@@ -93,9 +93,9 @@ konkurrierendes `package-lock.json` und sollte deshalb vermieden werden.
 ### Projekt-Modi (`--mode <project>`)
 
 ```bash
-pnpm dev --mode xylothek
-pnpm build --mode xylothek      # Ausgabe: dist-projects/xylothek/
-pnpm preview --mode xylothek
+pnpm dev --mode xylothek-index-cards
+pnpm build --mode xylothek-index-cards  # Ausgabe: dist-projects/xylothek-index-cards/
+pnpm preview --mode xylothek-index-cards
 ```
 
 Ohne `--mode` (bzw. mit Vites eigenen Modi `development`, `production`, `test`) entsteht der generische
@@ -113,7 +113,7 @@ Build: `base` `/viewer-editor/`, Ausgabe `dist/`. Jeder andere Modus ist ein Pro
 - **Laufzeitdateien bleiben Dateien:** `app-config/*.json` landen unverändert im Build und lassen sich auf dem
   Server ohne Rebuild austauschen.
 - **Pfad `<server>/<project>/`:** Ohne `base` in `project.json` laufen Dev-Server und Preview unter
-  `/<project>/` (z. B. `http://localhost:5173/xylothek/`). Der Build ist relativ (`./`): Den Inhalt von
+  `/<project>/` (z. B. `http://localhost:5173/xylothek-index-cards/`). Der Build ist relativ (`./`): Den Inhalt von
   `dist-projects/<project>/` in einen Ordner `<project>` auf dem Server legen, dann läuft die App unter
   `<server-url>/<project>/`, egal unter welchem Serverpfad. Die Seiten-URL muss mit `/` enden. Ein `base` in
   `project.json` überschreibt beides.
