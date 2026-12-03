@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { isPlainObject } from '../../domain/objects'
+import { normalizeAlsoGetDataFromDefs, normalizeClaimPresenceDefs } from '../../domain/wikidataPrioritize'
 
 const props = defineProps({
   modelValue: { type: Object, default: () => ({}) },
@@ -67,74 +68,9 @@ const limit = computed(() => {
   return Number.isFinite(value) ? String(value) : ''
 })
 
-function normalizeAlsoGetDataFromDefs(value) {
-  if (typeof value === 'string') {
-    return [
-      {
-        propertyId: value,
-        label: '',
-      },
-    ]
-  }
-
-  if (!Array.isArray(value)) {
-    return []
-  }
-
-  return value.map((entry) => {
-    if (typeof entry === 'string') {
-      return {
-        propertyId: entry,
-        label: '',
-      }
-    }
-
-    return {
-      propertyId:
-        typeof entry?.propertyId === 'string'
-          ? entry.propertyId
-          : typeof entry?.property === 'string'
-            ? entry.property
-            : '',
-      label:
-        typeof entry?.label === 'string'
-          ? entry.label
-          : typeof entry?.propertyLabel === 'string'
-            ? entry.propertyLabel
-            : '',
-    }
-  })
-}
-
 const alsoGetDataFromDefs = computed(() => normalizeAlsoGetDataFromDefs(getConfig().alsoGetDataFrom))
 
-const claimPresenceDefs = computed(() => {
-  const defs = getPrioritizeBlock('claimPresence').defs
-  if (!Array.isArray(defs)) return []
-  return defs.map((entry) => {
-    if (typeof entry === 'string') {
-      return {
-        propertyId: entry,
-        propertyLabel: '',
-      }
-    }
-
-    return {
-      propertyId:
-        typeof entry?.propertyId === 'string'
-          ? entry.propertyId
-          : typeof entry?.property === 'string'
-            ? entry.property
-            : '',
-      propertyLabel:
-        typeof entry?.propertyLabel === 'string'
-          ? entry.propertyLabel
-          : typeof entry?.label === 'string'
-            ? entry.label
-            : '',
-    }
-  })
-})
+const claimPresenceDefs = computed(() => normalizeClaimPresenceDefs(getPrioritizeBlock('claimPresence').defs))
 
 const claimValueMatchDefs = computed(() => {
   const defs = getPrioritizeBlock('claimValueMatch').defs
@@ -258,9 +194,9 @@ function setAlsoGetDataFromDef(index, key, value) {
   })
 }
 
-function removeClaimPresenceDef(index) {
+function removePrioritizeDef(blockName, index) {
   updateConfig((next) => {
-    const block = ensurePrioritizeBlock(next, 'claimPresence')
+    const block = ensurePrioritizeBlock(next, blockName)
     const defs = Array.isArray(block.defs) ? [...block.defs] : []
     defs.splice(index, 1)
     if (defs.length) {
@@ -292,19 +228,6 @@ function addClaimValueMatchDef() {
     const block = ensurePrioritizeBlock(next, 'claimValueMatch')
     const defs = Array.isArray(block.defs) ? block.defs : []
     block.defs = [...defs, { property: '', value: '', label: '' }]
-  })
-}
-
-function removeClaimValueMatchDef(index) {
-  updateConfig((next) => {
-    const block = ensurePrioritizeBlock(next, 'claimValueMatch')
-    const defs = Array.isArray(block.defs) ? [...block.defs] : []
-    defs.splice(index, 1)
-    if (defs.length) {
-      block.defs = defs
-      return
-    }
-    delete block.defs
   })
 }
 
@@ -432,7 +355,7 @@ function toggleAdvancedConfig() {
               :placeholder="t('autosuggestPropertyLabelPlaceholder', 'Strunz 10')"
               @input="setClaimPresenceDef(index, 'propertyLabel', $event.target.value)"
             />
-            <button type="button" class="remove-def-btn" @click="removeClaimPresenceDef(index)">
+            <button type="button" class="remove-def-btn" @click="removePrioritizeDef('claimPresence', index)">
               {{ t('removeFieldButton', 'Remove') }}
             </button>
           </div>
@@ -523,7 +446,7 @@ function toggleAdvancedConfig() {
               :placeholder="t('autosuggestLabelPlaceholder', 'Mensch')"
               @input="setClaimValueMatchDef(index, 'label', $event.target.value)"
             />
-            <button type="button" class="remove-def-btn" @click="removeClaimValueMatchDef(index)">
+            <button type="button" class="remove-def-btn" @click="removePrioritizeDef('claimValueMatch', index)">
               {{ t('removeFieldButton', 'Remove') }}
             </button>
           </div>

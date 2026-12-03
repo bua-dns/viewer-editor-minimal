@@ -321,6 +321,9 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `wikidataEntityMapping.js` - Wikidata-Felder zwischen Viewer (flaches Objekt mit `id`) und Strapi
   (Komponente mit `wikidata_id` und `additional_data`) in beide Richtungen; Typprüfung
   `isWikidataAutosuggestType` und die Schlüssel der Wikidata-Felder (für `populate`)
+- `wikidataPrioritize.js` - liest die `autosuggest`-Konfiguration eines Wikidata-Felds: Property-IDs und
+  Labels der Priorisierungsregeln (`claimPresence`, `claimValueMatch`) und `alsoGetDataFrom`; genutzt von
+  `WikidataAutosuggestInput`, `ViewerWikidataField` und `config/AutosuggestFieldConfig`
 
 ### Stores (`src/stores/`)
 
