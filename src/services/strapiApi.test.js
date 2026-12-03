@@ -5,8 +5,6 @@ import {
   buildStrapiUpdatePayload,
   fetchAllCollectionItemsFromStrapi,
   fetchCollectionItemFromStrapi,
-  getWikidataAutosuggestFieldKeysFromSettings,
-  normalizeOnlineChangedFieldsForStrapi,
   normalizeStrapiItem,
   resolveScanFieldFromSettings,
   updateViewerReplacementsInStrapi,
@@ -179,18 +177,6 @@ describe('strapiApi helpers', () => {
     })).rejects.toThrow('object at data')
   })
 
-  test('extracts wikidata autosuggest field keys from settings', () => {
-    const keys = getWikidataAutosuggestFieldKeysFromSettings({
-      fields: {
-        label: { type: 'normal' },
-        location: { type: 'wikidata-autosuggest' },
-        collector: { type: 'wikidata_autosuggest' },
-      },
-    })
-
-    expect(keys).toEqual(['location', 'collector'])
-  })
-
   test('normalizes Strapi wikidata component into viewer shape on load', () => {
     const item = normalizeStrapiItem(
       {
@@ -217,33 +203,6 @@ describe('strapiApi helpers', () => {
       label: 'Liberec',
       description: 'city',
       geoNames: ['3071961'],
-    })
-  })
-
-  test('normalizes viewer wikidata entities into Strapi component shape on save', () => {
-    const changedFields = normalizeOnlineChangedFieldsForStrapi(
-      {
-        locations: [
-          {
-            id: 'Q146351',
-            label: 'Liberec',
-            description: 'city',
-            geoNames: ['3071961'],
-          },
-        ],
-      },
-      {
-        locations: { type: 'wikidata-autosuggest' },
-      },
-    )
-
-    expect(changedFields.locations[0]).toEqual({
-      wikidata_id: 'Q146351',
-      label: 'Liberec',
-      description: 'city',
-      additional_data: {
-        geoNames: ['3071961'],
-      },
     })
   })
 

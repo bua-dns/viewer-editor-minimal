@@ -17,7 +17,7 @@ export function useFieldMapping(configScope = '', { fieldIdPrefix = 'field' } = 
   }
 
   function isAutosuggestFieldType(type) {
-    return type === 'wikidata-autosuggest' || type === 'wikidata_autosuggest'
+    return type === 'wikidata-autosuggest'
   }
 
   function isFieldValueEmpty(value) {

@@ -3,13 +3,13 @@
 // the basic config asks for (viewerSettingsLayout.js), so it checks the same collections the app loads.
 import {
   fetchDroppingInvalidPopulateKeys,
-  getWikidataAutosuggestFieldKeysFromSettings,
   resolveItemsPathFromSettings,
 } from './strapiApi'
 import { fetchViewerSettingsRecordFromStrapi } from './strapiCollectionConfig'
 import { collectionConfigToSettings, readViewerSettingsLayout } from './viewerSettingsLayout'
 import { isPlainObject } from '../domain/objects'
 import { buildItemsPathWithPopulate } from '../domain/strapiQuery'
+import { getWikidataAutosuggestFieldKeysFromSettings } from '../domain/wikidataEntityMapping'
 
 const STATUS_RANK = { ok: 0, warning: 1, error: 2 }
 

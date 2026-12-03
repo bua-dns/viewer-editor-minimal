@@ -4,8 +4,6 @@ import {
   fetchAllCollectionItemsFromStrapi,
   fetchCollectionItemFromStrapi,
   findCollectionItemByFieldValue,
-  getWikidataAutosuggestFieldKeysFromSettings,
-  normalizeOnlineChangedFieldsForStrapi,
   normalizeStrapiItem,
   pickNonEmptyOnlineFields,
   resolveCreateKeyFieldFromSettings,
@@ -15,6 +13,10 @@ import {
   updateCollectionItemInStrapi,
 } from '../services/strapiApi'
 import { computeReplacementChangesForItem } from '../domain/replacementRules'
+import {
+  getWikidataAutosuggestFieldKeysFromSettings,
+  normalizeOnlineChangedFieldsForStrapi,
+} from '../domain/wikidataEntityMapping'
 import { findConflictingFields } from '../domain/onlineSaveConflicts'
 
 const ONLINE_META_KEY = '__onlineMeta'

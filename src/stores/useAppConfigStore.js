@@ -311,24 +311,6 @@ function getWordingValue(key, fallback = '') {
   return keyEntry[language.value] || keyEntry.de || keyEntry.en || fallback
 }
 
-const supportedLanguages = computed(() => {
-  const supported = new Set()
-
-  Object.values(mergedWording.value || {}).forEach((entry) => {
-    if (!isPlainObject(entry)) return
-    Object.keys(entry).forEach((langKey) => {
-      const normalizedLangKey = String(langKey || '').trim()
-      if (normalizedLangKey) supported.add(normalizedLangKey)
-    })
-  })
-
-  if (!supported.size) {
-    supported.add(language.value)
-  }
-
-  return Array.from(supported)
-})
-
 function t(key, fallback = '') {
   return getWordingValue(key, fallback)
 }
@@ -355,7 +337,6 @@ export function useAppConfigStore() {
     languageMode,
     showLanguageSwitch: computed(() => languageMode.value === 'multi'),
     language,
-    supportedLanguages,
     setLanguage,
     setLocalWording,
     setOnlineWording,

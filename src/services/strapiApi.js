@@ -7,6 +7,7 @@ import {
   parseInvalidStrapiQueryKey,
   uniqueFieldNames,
 } from '../domain/strapiQuery'
+import { normalizeOnlineFieldValueFromStrapi } from '../domain/wikidataEntityMapping'
 
 const ONLINE_META_KEY = '__onlineMeta'
 
@@ -270,123 +271,6 @@ export async function findCollectionItemByFieldValue({ profile, itemsPath, token
   })
   const rows = Array.isArray(payload?.data) ? payload.data : []
   return rows[0] || null
-}
-
-function isWikidataAutosuggestType(type) {
-  const normalized = String(type || '').trim().toLowerCase()
-  return normalized === 'wikidata-autosuggest' || normalized === 'wikidata_autosuggest'
-}
-
-function normalizeWikidataEntityFromStrapi(entity) {
-  if (!isPlainObject(entity)) return entity
-
-  const wikidataId =
-    typeof entity.wikidata_id === 'string' && entity.wikidata_id.trim().length
-      ? entity.wikidata_id.trim()
-      : typeof entity.id === 'string' && entity.id.trim().length
-        ? entity.id.trim()
-        : ''
-
-  if (!wikidataId) {
-    return entity
-  }
-
-  const additionalData = isPlainObject(entity.additional_data) ? entity.additional_data : {}
-  const mergedEntity = {
-    ...additionalData,
-    ...entity,
-    id: wikidataId,
-  }
-
-  delete mergedEntity.wikidata_id
-  delete mergedEntity.additional_data
-  return mergedEntity
-}
-
-function normalizeWikidataEntityForStrapi(entity) {
-  if (!isPlainObject(entity)) return entity
-
-  const viewerId = typeof entity.id === 'string' ? entity.id.trim() : ''
-  const wikidataId =
-    typeof entity.wikidata_id === 'string' && entity.wikidata_id.trim().length
-      ? entity.wikidata_id.trim()
-      : viewerId
-
-  if (!wikidataId) {
-    return entity
-  }
-
-  const nextEntity = {
-    wikidata_id: wikidataId,
-    label: entity.label,
-    description: entity.description,
-  }
-
-  const additionalData = isPlainObject(entity.additional_data) ? { ...entity.additional_data } : {}
-  Object.entries(entity).forEach(([key, value]) => {
-    if (key === 'id' || key === 'wikidata_id' || key === 'label' || key === 'description') {
-      return
-    }
-    additionalData[key] = value
-  })
-
-  if (Object.keys(additionalData).length) {
-    nextEntity.additional_data = additionalData
-  }
-
-  return nextEntity
-}
-
-function normalizeOnlineFieldValueFromStrapi(value, fieldConfig) {
-  if (!isWikidataAutosuggestType(fieldConfig?.type)) {
-    return value
-  }
-
-  if (!Array.isArray(value)) {
-    return value
-  }
-
-  return value.map((entity) => normalizeWikidataEntityFromStrapi(entity))
-}
-
-function normalizeOnlineFieldValueForStrapi(value, fieldConfig) {
-  if (!isWikidataAutosuggestType(fieldConfig?.type)) {
-    return value
-  }
-
-  if (!Array.isArray(value)) {
-    return value
-  }
-
-  return value.map((entity) => normalizeWikidataEntityForStrapi(entity))
-}
-
-export function getWikidataAutosuggestFieldKeysFromSettings(settings = {}) {
-  const fields = settings?.fields
-  if (!isPlainObject(fields)) {
-    return []
-  }
-
-  return Object.entries(fields)
-    .filter(([, fieldConfig]) => isWikidataAutosuggestType(fieldConfig?.type))
-    .map(([fieldKey]) => String(fieldKey || '').trim())
-    .filter(Boolean)
-}
-
-export function normalizeOnlineChangedFieldsForStrapi(changedFields = {}, fieldConfigs = {}) {
-  if (!isPlainObject(changedFields)) {
-    return {}
-  }
-
-  const normalizedFieldConfigs = isPlainObject(fieldConfigs) ? fieldConfigs : {}
-  const nextFields = {}
-
-  Object.entries(changedFields).forEach(([fieldKey, value]) => {
-    const fieldConfig = normalizedFieldConfigs[fieldKey]
-    nextFields[fieldKey] = normalizeOnlineFieldValueForStrapi(value, fieldConfig)
-  })
-
-  return nextFields
 }
 
 /**

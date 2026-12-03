@@ -8,11 +8,8 @@ import {
   unlinkItemInStrapi,
 } from '../services/strapiCollectionConfig'
 import { fetchRelationAttributeFromStrapi } from '../services/strapiDataModel'
-import {
-  getWikidataAutosuggestFieldKeysFromSettings,
-  normalizeStrapiItem,
-  resolveScanFieldFromSettings,
-} from '../services/strapiApi'
+import { normalizeStrapiItem, resolveScanFieldFromSettings } from '../services/strapiApi'
+import { getWikidataAutosuggestFieldKeysFromSettings } from '../domain/wikidataEntityMapping'
 import { normalizeUpdatedFieldValue } from '../fields/fieldRegistry'
 import { mergeOnlineSettings } from '../services/viewerSettingsLayout'
 import { VIEWER_SETTING_KEYS, useAppConfigStore } from '../stores/useAppConfigStore'
