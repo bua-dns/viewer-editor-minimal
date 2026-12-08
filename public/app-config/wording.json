@@ -859,6 +859,10 @@
     "de": "Keine Treffer zur Suchanfrage.",
     "en": "No matches for this search."
   },
+  "listShowMore": {
+    "de": "Weitere anzeigen",
+    "en": "Show more"
+  },
   "searchScopeGlobalLabel": {
     "de": "Gesamter Bestand",
     "en": "Whole collection"

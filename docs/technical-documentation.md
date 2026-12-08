@@ -212,7 +212,9 @@ Entscheidungen und Fallstricke:
   (Level-1-Boxen, einklappbare Level-2-Gruppen), Suchfeld mit Bereichsschalter und Trefferansicht
   der bestandsweiten Suche, Create-Button
 - `ListItems.vue` - eine Liste von View-Items als Scan-Karten oder Zeilen (Suspend-Checkbox, Edit-Icon,
-  optional der Ort eines Treffers); genutzt für flache Liste, Level-2-Gruppen und Suchtreffer
+  optional der Ort eines Treffers); genutzt für flache Liste, Level-2-Gruppen und Suchtreffer. Rendert
+  lange Listen in Blöcken (`useIncrementalList`, siehe [6.6](#66-große-dateien)); `resetKey` (die
+  Suchanfrage) beginnt wieder beim ersten Block
 - `ItemSidebar.vue` - Editierbereich des gewählten Items (die `<aside>`): Vor/Zurück, volle Breite,
   `Item speichern`, `Item ableiten`, Aussetzen-Checkbox, Scan und Feldeditoren; hält nur eigenen UI-State
   (Bildfehler des Scans, Speichern läuft)
@@ -253,6 +255,8 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useDataImportExport.js` - Datei-Import/Export-Flow, Beispieldaten, Start-from-Scratch, Reset
 - `useFieldMapping.js` - Label-/Placeholder-/Hint-/Sortier-Mapping und Binding an die Feld-Registry
 - `useSelectionNavigation.js` - Auswahlindex, Vor/Zurück-Navigation, Auswahl aufheben
+- `useIncrementalList.js` - rendert eine lange Liste blockweise: ein `IntersectionObserver` auf ein
+  Sentinel-Element am Listenende fügt den nächsten Block an (siehe [6.6](#66-große-dateien))
 - `useItemEditing.js` - Items bearbeiten: Feldänderungen (online mit Delta-Tracking), neues Item online und
   offline, Aussetzen mit Weiterschalten, Kandidaten übernehmen; ein Auswahl-Watcher leert die
   übernommenen Kandidaten (Prefills)
@@ -303,10 +307,14 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
   Validierung, Zielwerte (Kopie, Präfix, fester Wert) und Relation (`connect`)
 - `hierarchyConfig.js` - reine Hierarchie-Helfer: Feldlisten normalisieren, Hierarchie-Felder aus Settings auflösen, Level-1-/Level-2-Optionen aus Items zählen
 - `itemProgress.js` - `countItemProgress`: Zahl der bearbeiteten und ausgesetzten Objekte über alle
-  geladenen Objekte (nicht die gefilterte Liste) für die Anzeige in der Kopfzeile
+  geladenen Objekte (nicht die gefilterte Liste) für die Anzeige in der Kopfzeile; nimmt die schon
+  bekannte Menge der bearbeiteten Indizes (`editedItemIndexSet`), statt die Items erneut zu lesen
+- `listFilter.js` - `filterViewItems`: Suchtreffer und Reihenfolge von `filteredViewItems` (siehe
+  [6.4](#64-sortierung-von-filteredviewitems)); `collectEditedIndices`: Indizes der bearbeiteten Items
 - `linkedItems.js` - reine Helfer für verknüpfte Items einer sekundären Collection: Konfigurations-Scope,
   Verknüpfungsziel, Schlüssel, Felder mit Defaults, Kopfzeile, Sprach-Fallback
 - `objects.js` - `isPlainObject`, auch von `build-tools/` genutzt
+- `renderWindow.js` - Blockgröße (200) und Wachstum der blockweise gerenderten Liste
 - `onlineSaveConflicts.js` - Konfliktprüfung beim Speichern: welche Felder auf dem Server seit dem
   Laden geändert wurden (leere Werte gleich, Zahl = String-Form, Objektschlüssel-Reihenfolge egal)
 - `replacementRules.js` - reine Regel-Logik der Ersetzungen (ersetzbare Felder, Matching, Diff-Berechnung)
@@ -590,6 +598,8 @@ Die zentrale Logik liegt in `useViewerData()` (`src/composables/useViewerData.js
 
 - `hasData` - `rawItems.length > 0`
 - `selectedViewItem` / `selectedRawItem` - aktueller UI-Eintrag bzw. das zugehörige Rohobjekt
+- `editedItemIndexSet` - Indizes der Items mit Wert in `markAsEditedBasis` (`collectEditedIndices`);
+  genutzt von der Sortierung und vom Fortschrittszähler in der Kopfzeile
 - `filteredViewItems` - gefilterte **und sortierte** Liste (siehe unten)
 
 ### 6.3 Suche
@@ -603,7 +613,7 @@ Die zentrale Logik liegt in `useViewerData()` (`src/composables/useViewerData.js
 
 ### 6.4 Sortierung von `filteredViewItems`
 
-Sortiert wird in drei Stufen:
+Die Logik liegt in `filterViewItems` (`src/domain/listFilter.js`). Sortiert wird in drei Stufen:
 
 1. **Prioritätsgruppe** aus Bearbeitungsstand und Suspend-Status:
    - Standard (`editedItemsFirst = false`): nicht bearbeitet (0) → `suspendEditing` (1) → bearbeitet (2).
@@ -613,9 +623,13 @@ Sortiert wird in drei Stufen:
 2. **Label-Trefferpunktzahl** (absteigend): Wenn ein `itemLabelField` konfiguriert ist, zählt pro
    Suchtoken ein Punkt, wenn das Token im Labelwert vorkommt. Dadurch stehen Labeltreffer vor reinen
    Volltexttreffern, ohne die Suche auf das Label zu beschränken.
-3. **Originalreihenfolge** (`orderIndex`) als stabiler Tie-Break.
+3. **Originalreihenfolge** als stabiler Tie-Break.
 
 "Bearbeitet" wird über `markAsEditedBasis` bestimmt (siehe [7.2](#72-globale-optionen)).
+
+Umgesetzt ist das ohne Vergleichssortierung der ganzen Liste: Die Treffer werden in der Reihenfolge der
+Liste auf drei Prioritäts-Töpfe verteilt; nur innerhalb eines Topfs wird nach Label-Treffern sortiert, und
+nur wenn gesucht wird. Ohne Suche, bearbeitete und ausgesetzte Items bleibt die Liste, wie sie ist.
 
 ### 6.5 Bestandsweite Suche in der Hierarchie
 
@@ -646,6 +660,30 @@ Ort jedes Treffers (`Level-1 / Level-2`, leere Werte als "Ohne Zuordnung") und d
 
 Trefferzähler im Listenkopf und Vor/Zurück folgen dem, was die Liste zeigt (`navigableViewItems`): in einer
 Kategorie nur deren Treffer, in der Trefferansicht alle.
+
+### 6.6 Große Dateien
+
+Offline-Dateien mit 100 000+ Items (gemessen: 193 584 Items, 27 MB) bleiben bedienbar. Drei Stellen sorgen
+dafür:
+
+- **Blockweises Rendern.** `ListItems.vue` rendert nicht alle Items, sondern 200 (`RENDER_BATCH_SIZE` in
+  `renderWindow.js`) und fügt je 200 an, sobald das Sentinel-Element am Listenende 800 px vor dem Viewport
+  liegt (`useIncrementalList`); der Knopf `Weitere anzeigen` im Sentinel tut dasselbe per Klick. Neu
+  berechnete Listen (Edit, Sortierwechsel) behalten die gerenderte Menge, eine neue Suchanfrage beginnt
+  wieder bei einem Block. Das gewählte Item muss nicht gerendert sein: Es steht im Editierbereich, und
+  Vor/Zurück arbeitet auf der ganzen Liste. Suche, Zähler und Navigation lesen immer die vollständige
+  `filteredViewItems`.
+- **Filter ohne Tracking pro Item.** `filteredViewItems` liest die View-Items über `toRaw` statt über den
+  reaktiven Proxy; sonst registriert Vue bei jeder Suchanfrage hunderttausende Abhängigkeiten (gemessen
+  0,3-1 s je Tastendruck, jetzt 10-90 ms). Weil `_searchText` nur in `useViewerData` geändert wird
+  (`refreshSearchText`), zählt dort der Ref `searchTextRevision` hoch; der Filter hängt davon ab und von
+  `viewItems.value` selbst (Neuaufbau beim Laden, neues Item).
+- **Bearbeitet-Status getrennt vom Filter.** `editedItemIndexSet` liest das Basisfeld aller Items in einem
+  eigenen Computed. Eine neue Suchanfrage liest es deshalb nicht erneut; nur eine Änderung am Basisfeld
+  rechnet es neu (bei 193 584 Items knapp 0,4 s je Tastendruck in diesem Feld).
+
+Laden (Parsen, zwei Kopien per JSON, Suchtexte) und `Konfiguration anwenden` (Normalisierung jedes Items)
+gehen weiterhin über alle Items und dauern bei dieser Größe je zwei bis drei Sekunden.
 
 ---
 
@@ -1929,10 +1967,12 @@ Formularzustand, nicht über Layout-Klassen:
   ist das entsprechend teuer.
 - Ersetzungen greifen nur auf String-Werte in Feldern der Typen `normal` und `text`.
 - Items, Auswahl, Dirty-State und Ersetzungen überleben keinen Reload.
-- Die Kartenliste rendert alle gefilterten Items ohne Paginierung; Bilder laden lazy (`loading="lazy"`). Bei sehr großen Collections mit Scans ist das nicht gemessen.
+- Die Liste rendert blockweise (siehe [6.6](#66-große-dateien)); wer bis weit nach unten scrollt, hat
+  entsprechend viele Zeilen bzw. Karten im DOM. Gemessen ist nur die Zeilenansicht ohne Scans; Bilder laden
+  lazy (`loading="lazy"`).
 - Logout widerruft das JWT nicht serverseitig (siehe [12.2](#122-login-modal)).
-- Im Online-Modus ohne Hierarchie werden alle Items paginiert vollständig geladen; es gibt kein
-  virtuelles Scrolling.
+- Im Online-Modus ohne Hierarchie werden alle Items paginiert vollständig geladen (gerendert wird
+  blockweise wie offline).
 - Die bestandsweite Online-Suche nutzt `$containsi` über alle durchsuchbaren Felder; die Datenbank prüft
   dafür jede Zeile. Bei sehr großen Collections ist sie entsprechend langsam (nicht gemessen). Über 500
   Treffer lädt sie nicht und bittet um eine genauere Suche. Wikidata- und andere strukturierte Felder

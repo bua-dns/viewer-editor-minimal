@@ -103,6 +103,12 @@ Prüfen Sie das Feld und speichern Sie noch einmal, wenn Ihr Wert gelten soll; d
 ## Im Tab Editieren
 
 - **Suchen:** Das Suchfeld durchsucht alle Felder, ab drei Zeichen.
+- **Große Dateien:** Die Liste zeigt zunächst 200 Objekte und lädt beim Scrollen jeweils 200 nach (oder per
+  Klick auf `Weitere anzeigen` am Listenende, mit der Zahl der noch fehlenden). Suche, Trefferzahl,
+  Vor/Zurück und `Bearbeitet` gelten trotzdem für alle geladenen Objekte. Eine Datei mit rund 200 000
+  kleinen Objekten (27 MB) lädt in wenigen Sekunden; `Konfiguration anwenden` braucht dann ebenfalls ein,
+  zwei Sekunden. Spürbar langsamer (knapp eine halbe Sekunde je Tastendruck) ist nur das Tippen in das Feld,
+  das als `Mark-as-edited Basis` gewählt ist.
 - **Blättern:** Mit Vor/Zurück im Bearbeitungsbereich wechseln Sie durch die (gefilterte) Liste.
 - **Scan ansehen:** Klick auf das Bild öffnet die Großansicht, dort gibt es `Vollbild`.
 - **Breiter bearbeiten:** `Volle Breite` vergrößert den Bearbeitungsbereich.

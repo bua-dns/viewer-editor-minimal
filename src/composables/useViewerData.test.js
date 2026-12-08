@@ -592,3 +592,48 @@ describe('useViewerData: selecting a suspended item', () => {
     expect(model.isDirty.value).toBe(false)
   })
 })
+
+// The filter reads view items without per-item tracking; these pin that it still sees in-place edits.
+describe('useViewerData list after in-place changes', () => {
+  function loadOakAndPine(options) {
+    const model = useViewerData(options)
+    model.initializeFromJsonArray([
+      { inventory_number: 'A1', species: 'Oak', status: '' },
+      { inventory_number: 'B2', species: 'Pine', status: '' },
+    ])
+    return model
+  }
+
+  test('a search finds a field value changed after the list was computed', () => {
+    const model = loadOakAndPine()
+    model.searchQuery.value = 'larch'
+    expect(model.filteredViewItems.value).toHaveLength(0)
+
+    model.selectItem(model.viewItems.value[1]._uid)
+    model.updateField('species', 'Larch')
+
+    expect(model.filteredViewItems.value.map((item) => item._index)).toEqual([1])
+  })
+
+  test('a search finds a value written by the replacement rules', () => {
+    const model = loadOakAndPine()
+    model.searchQuery.value = 'quercus'
+    expect(model.filteredViewItems.value).toHaveLength(0)
+
+    model.applyReplacementsToLoadedItems({ allFields: { Oak: 'Quercus' } }, { species: { type: 'normal' } })
+
+    expect(model.filteredViewItems.value.map((item) => item._index)).toEqual([0])
+  })
+
+  test('filling the edited basis field moves the item to the end and counts it as edited', () => {
+    const model = loadOakAndPine({ markAsEditedBasis: ref('status') })
+    expect(model.filteredViewItems.value.map((item) => item._index)).toEqual([0, 1])
+    expect(model.editedItemIndexSet.value.size).toBe(0)
+
+    model.selectItem(model.viewItems.value[0]._uid)
+    model.updateField('status', 'done')
+
+    expect(model.filteredViewItems.value.map((item) => item._index)).toEqual([1, 0])
+    expect([...model.editedItemIndexSet.value]).toEqual([0])
+  })
+})

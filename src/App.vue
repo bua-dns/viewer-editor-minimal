@@ -143,6 +143,7 @@ const {
   searchQuery,
   selectedRawItem,
   filteredViewItems,
+  editedItemIndexSet,
   selectedViewItem,
   isDirty,
   importFileName,
@@ -173,7 +174,7 @@ const {
 })
 
 const itemProgress = computed(() =>
-  countItemProgress(rawItems.value, appliedMarkAsEditedBasis.value, suspendedItemIndices.value),
+  countItemProgress(rawItems.value, appliedMarkAsEditedBasis.value, suspendedItemIndices.value, editedItemIndexSet.value),
 )
 
 const isLightboxOpen = ref(false)

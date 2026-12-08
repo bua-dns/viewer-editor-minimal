@@ -418,6 +418,7 @@ function resolveItemLocation(rawItem) {
                 v-else
                 :items="props.filteredViewItems"
                 :as-cards="props.hasScanField"
+                :reset-key="props.searchQuery"
                 :resolve-item-location="resolveItemLocation"
                 :raw-items="props.rawItems"
                 :selected-view-item="props.selectedViewItem"
@@ -496,6 +497,7 @@ function resolveItemLocation(rawItem) {
         v-else
         :items="props.filteredViewItems"
         :as-cards="props.hasScanField"
+        :reset-key="props.searchQuery"
         :raw-items="props.rawItems"
         :selected-view-item="props.selectedViewItem"
         :has-data="props.hasData"
