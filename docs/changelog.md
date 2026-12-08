@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12 - Large files stay usable
+
+- The item list shows 200 items at first and adds 200 more as you scroll (or with `Weitere anzeigen` at the
+  end of the list). Before, it drew every item at once, and a file with ~200 000 items froze the browser.
+  Search, the hit count, previous/next and the progress counts still cover all loaded items.
+- Searching a large file is fast again: each keystroke took up to a second with ~200 000 items, now well
+  under 0.1 s. Typing into the field chosen as `Mark-as-edited Basis` still takes about 0.4 s per
+  keystroke at that size.
+
 ## 2026-12 - Only one spelling of the Wikidata field type
 
 - A field type is recognised as Wikidata only when spelled `wikidata-autosuggest`. The undocumented

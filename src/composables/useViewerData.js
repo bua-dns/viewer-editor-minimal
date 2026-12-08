@@ -1,10 +1,10 @@
-import { computed, ref, unref } from 'vue'
+import { computed, ref, toRaw, unref } from 'vue'
 import { useReplacementsStore } from '../stores/useReplacementsStore'
 import { computeReplacementChanges, countChangedFields } from '../domain/replacementRules'
 import { createDefaultValueForFieldType, normalizeUpdatedFieldValue } from '../fields/fieldRegistry'
 import { markItemAsCreated } from './createdItems'
+import { collectEditedIndices, filterViewItems } from '../domain/listFilter'
 import { tokenizeSearchQuery } from '../domain/searchQuery'
-import { hasNonEmptyValue } from '../domain/valueChecks'
 import { parseCsvRecords, splitCsvLine, toCsvCell } from '../domain/csvFormat'
 import { isPlainObject } from '../domain/objects'
 import { validateImportedConfigPayload } from '../domain/userConfigValidation'
@@ -217,57 +217,31 @@ export function useViewerData(options = {}) {
     return rawItems.value[selectedViewItem.value._index] || null
   })
 
+  // Bumped whenever a view item's `_searchText` changes in place. The filter reads the view items
+  // without per-item tracking (cheap for 100 000+ items) and depends on this instead.
+  const searchTextRevision = ref(0)
+
+  function refreshSearchText(viewItem, item) {
+    viewItem._searchText = toSearchText(item)
+    searchTextRevision.value += 1
+  }
+
+  // Separate from the filter so a new search query does not read the basis field of every item.
+  const editedItemIndexSet = computed(() =>
+    collectEditedIndices(rawItems.value, String(unref(markAsEditedBasisRef) || '').trim()),
+  )
+
   const filteredViewItems = computed(() => {
-    const tokens = tokenizeSearchQuery(searchQuery.value)
-
-    const itemLabelField = String(unref(itemLabelFieldRef) || '').trim()
-    const editedBasisField = String(unref(markAsEditedBasisRef) || '').trim()
-    const editedItemsFirst = Boolean(unref(markAsEditedItemsFirstRef))
-    const matches = []
-
-    viewItems.value.forEach((item, orderIndex) => {
-      if (tokens.length && !tokens.every((token) => item._searchText.includes(token))) return
-
-      const rawItem = rawItems.value[item._index] || {}
-      const labelValue = itemLabelField ? rawItem[itemLabelField] : ''
-      const labelText = String(labelValue ?? '').toLowerCase()
-      const labelMatchScore = tokens.length
-        ? tokens.reduce((score, token) => (labelText.includes(token) ? score + 1 : score), 0)
-        : 0
-      const editedBasisValue = editedBasisField ? rawItem[editedBasisField] : null
-      const isEdited = hasNonEmptyValue(editedBasisValue)
-      const isSuspendEditing = suspendedItemIndexSet.value.has(item._index)
-
-      matches.push({
-        item,
-        isEdited,
-        isSuspendEditing,
-        labelMatchScore,
-        orderIndex,
-      })
+    void searchTextRevision.value
+    return filterViewItems({
+      viewItems: toRaw(viewItems.value),
+      rawItems: rawItems.value,
+      tokens: tokenizeSearchQuery(searchQuery.value),
+      itemLabelField: String(unref(itemLabelFieldRef) || '').trim(),
+      editedIndexSet: editedItemIndexSet.value,
+      editedItemsFirst: Boolean(unref(markAsEditedItemsFirstRef)),
+      suspendedIndexSet: suspendedItemIndexSet.value,
     })
-
-    matches.sort((a, b) => {
-      const sortPriority = (entry) => {
-        if (editedItemsFirst) {
-          if (entry.isSuspendEditing) return 2
-          return entry.isEdited ? 0 : 1
-        }
-        if (entry.isEdited) return 2
-        return entry.isSuspendEditing ? 1 : 0
-      }
-
-      const priorityDiff = sortPriority(a) - sortPriority(b)
-      if (priorityDiff !== 0) {
-        return priorityDiff
-      }
-      if (b.labelMatchScore !== a.labelMatchScore) {
-        return b.labelMatchScore - a.labelMatchScore
-      }
-      return a.orderIndex - b.orderIndex
-    })
-
-    return matches.map((entry) => entry.item)
   })
 
   function initializeFromJsonArray(items, fileName = '', nextSuspendedItemIndices = []) {
@@ -351,7 +325,7 @@ export function useViewerData(options = {}) {
     if (!normalization.ok) return false
 
     item[key] = normalization.value
-    selectedViewItem.value._searchText = toSearchText(item)
+    refreshSearchText(selectedViewItem.value, item)
     isDirty.value = true
     return true
   }
@@ -375,9 +349,7 @@ export function useViewerData(options = {}) {
         item[key] = value
       })
       const viewItem = viewItemsByIndex.get(index)
-      if (viewItem) {
-        viewItem._searchText = toSearchText(item)
-      }
+      if (viewItem) refreshSearchText(viewItem, item)
     })
 
     isDirty.value = true
@@ -505,6 +477,7 @@ export function useViewerData(options = {}) {
     selectedViewItem,
     selectedRawItem,
     filteredViewItems,
+    editedItemIndexSet,
     initializeFromJsonArray,
     importFromJsonText,
     importFromCsvText,

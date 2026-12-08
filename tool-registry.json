@@ -32,11 +32,11 @@
     "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)"
   ],
   "health": {
-    "date": "2026-12-03",
+    "date": "2026-12-08",
     "result": "pass"
   },
   "created": "2026-11-25",
-  "updated": "2026-12-03",
+  "updated": "2026-12-08",
   "sessions": [
     {
       "date": "2026-11-25",
@@ -83,6 +83,16 @@
       "branch": "session/2026-12-03-review-small-fixes",
       "kind": "fixes",
       "summary": "Dependencies updated (critical dev-tool advisory fixed), package renamed to viewer-editor, README links the structure and styling chapters instead of repeating them."
+    },
+    {
+      "date": "2026-12-08",
+      "branch": "session/2026-12-08-large-list-virtual-scroll",
+      "kind": "fixes",
+      "summary": "Offline files with ~200 000 items stay usable: the list renders in batches of 200 and search is fast; a trial display-only Wikidata list field type was reverted pending a decision."
     }
+  ],
+  "categories": [
+    "project/bua",
+    "function/editors"
   ]
 }

@@ -1,8 +1,11 @@
 <script setup>
 // Renders a list of view items as scan cards (when the data has a scan field) or as compact rows.
 // Used by ListPanel for the flat list, the hierarchy groups and the search results.
+// Long lists are rendered in batches (useIncrementalList); search and counts still cover all items.
 import { isCreatedItem } from '../composables/createdItems'
+import { useIncrementalList } from '../composables/useIncrementalList'
 import { hasNonEmptyValue } from '../domain/valueChecks'
+import { useAppConfigStore } from '../stores/useAppConfigStore'
 
 const props = defineProps({
   items: {
@@ -74,9 +77,20 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // A change (e.g. a new search query) shows the list from its first batch again.
+  resetKey: {
+    type: String,
+    default: '',
+  },
 })
 
 const emit = defineEmits(['select-item', 'list-image-failed', 'toggle-suspend-editing'])
+
+const { t } = useAppConfigStore()
+const { visibleItems, remainingCount, showMore, sentinel } = useIncrementalList({
+  items: () => props.items,
+  resetKey: () => props.resetKey,
+})
 
 function onSelectItem(uid) {
   emit('select-item', uid)
@@ -148,7 +162,7 @@ function showsScan(item) {
 
 <template>
   <ul v-if="props.asCards" class="card-grid" :class="props.listClass">
-    <li v-for="item in props.items" :key="item._uid">
+    <li v-for="item in visibleItems" :key="item._uid">
       <div
         class="item-card"
         role="button"
@@ -199,10 +213,15 @@ function showsScan(item) {
         </div>
       </div>
     </li>
+    <li v-if="remainingCount > 0" ref="sentinel" class="list-more">
+      <button type="button" class="list-more-btn" @click.stop="showMore">
+        {{ t('listShowMore', 'Weitere anzeigen') }} ({{ remainingCount }})
+      </button>
+    </li>
   </ul>
 
   <ul v-else class="item-list" :class="props.listClass">
-    <li v-for="item in props.items" :key="item._uid">
+    <li v-for="item in visibleItems" :key="item._uid">
       <div
         class="item-list-row"
         role="button"
@@ -243,6 +262,11 @@ function showsScan(item) {
         </span>
       </div>
     </li>
+    <li v-if="remainingCount > 0" ref="sentinel" class="list-more">
+      <button type="button" class="list-more-btn" @click.stop="showMore">
+        {{ t('listShowMore', 'Weitere anzeigen') }} ({{ remainingCount }})
+      </button>
+    </li>
   </ul>
 </template>
 
@@ -254,6 +278,22 @@ function showsScan(item) {
   display: grid;
   gap: var(--ve-space-3);
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.list-more {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: var(--ve-space-2) 0;
+}
+
+.list-more-btn {
+  border: 1px solid var(--ve-color-border-default);
+  background: var(--ve-color-surface-card);
+  color: var(--ve-color-text-default);
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
 }
 
 .suspend-editing-toggle {

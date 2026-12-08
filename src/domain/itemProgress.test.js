@@ -17,3 +17,11 @@ describe('countItemProgress', () => {
     expect(countItemProgress(null, 'status', null)).toEqual({ total: 0, edited: 0, suspended: 0 })
   })
 })
+
+describe('countItemProgress with a known edited set', () => {
+  it('takes the edited count from the set instead of scanning the items', () => {
+    const items = [{ status: 'done' }, { status: '' }]
+    expect(countItemProgress(items, 'status', [], new Set([0, 1])).edited).toBe(2)
+    expect(countItemProgress(items, '', [], new Set([0, 1])).edited).toBeNull()
+  })
+})
