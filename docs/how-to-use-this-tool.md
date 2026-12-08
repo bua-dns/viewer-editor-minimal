@@ -147,11 +147,7 @@ Treffer werden nicht geladen; fassen Sie die Suche dann genauer oder wählen Sie
 - Je Feld: Typ, Beschriftung, Eingabehinweis, Hinweis, Feldbreite (33 / 50 / 100 %), Reihenfolge per
   Ziehen, ausblenden, schreibgeschützt.
 - Typen: `normal` (einzeilig), `Textfeld` (mehrzeilig), `Zahl`, `Ja/Nein`, `Kandidat` (ein Vorschlag, den
-  man in ein Ziel-Feld übernimmt), `Wikidata Autosuggest`, `Wikidata-Liste (nur Anzeige)`.
-- `Wikidata-Liste (nur Anzeige)` zeigt eine gespeicherte Liste von Wikidata-Einträgen, etwa
-  `[{"value":{"qid":"Q1206012","label_de":"Deutsches Reich","label_en":"German Reich"}}]`, als Reihe von
-  Kästchen: Bezeichnung in der Sprache der Oberfläche, daneben die Q-Nummer als Link zu Wikidata. Das Feld
-  ist nicht bearbeitbar; der Wert bleibt unverändert in den Daten.
+  man in ein Ziel-Feld übernimmt), `Wikidata Autosuggest`.
 - Für die ganze Liste: welches Feld als Titel erscheint, die `Mark-as-edited Basis`, `Nur nicht-leere
   Felder anzeigen`, die Hierarchie-Felder und eine feste Reihenfolge der Kästen der ersten Ebene.
 - **Erst `Konfiguration anwenden` wirkt.** Entfernte Felder verschwinden dann auch aus den geladenen

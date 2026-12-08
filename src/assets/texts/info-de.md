@@ -30,7 +30,7 @@ Diese Anwendung hilft beim Sichten und Bearbeiten von Item-Daten (JSON/CSV), ink
 ## 3) Felder konfigurieren und Ersetzungen pflegen
 
 - Im Tab **Konfiguration** fügen Sie Felder hinzu, entfernen sie, sortieren um und passen Labels/Platzhalter an.
-- Feldtypen: **normal**, **Textfeld**, **Zahl**, **Ja/Nein**, **Kandidat** (ein Vorschlag für ein Ziel-Feld), **Wikidata Autosuggest**, **Wikidata-Liste** (zeigt gespeicherte Wikidata-Einträge mit Link an, nicht bearbeitbar).
+- Feldtypen: **normal**, **Textfeld**, **Zahl**, **Ja/Nein**, **Kandidat** (ein Vorschlag für ein Ziel-Feld), **Wikidata Autosuggest**.
 - Erst **Konfiguration anwenden** wirkt: Die Struktur wird auf alle geladenen Daten angewendet. **Online wird die Konfiguration dabei sofort in die Datenbank geschrieben und gilt für alle**, die mit dieser Collection arbeiten.
 - Im Tab **Ersetzungen** definieren Sie Ersetzungsregeln global oder feldspezifisch. Online wirken sie auf die ganze Collection, nicht nur auf die geöffnete Kategorie.
 

@@ -225,7 +225,6 @@ Entscheidungen und Fallstricke:
 - `config/AutosuggestFieldConfig.vue` - GUI-Editor für autosuggest-spezifische Feldoptionen
 - `ViewerWikidataField.vue` - Viewer-Wrapper für den Feldtyp `wikidata-autosuggest`
 - `WikidataAutosuggestInput.vue` - generische Autosuggest-Eingabe (Konfiguration als Pass-through)
-- `WikidataListField.vue` - reine Anzeige für den Feldtyp `wikidata-list` (Kästchen mit Label und QID-Link)
 - `DataTransferControls.vue` - Upload/Download/Reset/Datenmodus/Beispieldaten im Header
 - `DatabaseConnectionPanel.vue` - Tab `Einstellungen`: Verbindungsprofil, Verbindungstest,
   Datenmodell-Prüfung, Viewer-Einstellungen der Datenquelle und Anzeige/Download der Grundkonfiguration
@@ -330,8 +329,6 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `wikidataEntityMapping.js` - Wikidata-Felder zwischen Viewer (flaches Objekt mit `id`) und Strapi
   (Komponente mit `wikidata_id` und `additional_data`) in beide Richtungen; Typprüfung
   `isWikidataAutosuggestType` und die Schlüssel der Wikidata-Felder (für `populate`)
-- `wikidataList.js` - `toWikidataListEntries`: Anzeige-Einträge (QID, Label in der UI-Sprache, Link) aus
-  einem gespeicherten Wikidata-Listenwert; Grundlage von `WikidataListField.vue`
 - `wikidataPrioritize.js` - liest die `autosuggest`-Konfiguration eines Wikidata-Felds: Property-IDs und
   Labels der Priorisierungsregeln (`claimPresence`, `claimValueMatch`) und `alsoGetDataFrom`; genutzt von
   `WikidataAutosuggestInput`, `ViewerWikidataField` und `config/AutosuggestFieldConfig`
@@ -828,14 +825,12 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
 ### 8.1 Registry und Contract
 
 - `src/fields/fieldRegistry.js` ist der **einzige** Registrierungsort für Feldtypen
-  (`normal`, `text`, `integer`, `checkbox`, `candidate`, `wikidata-autosuggest`, `wikidata-list`).
+  (`normal`, `text`, `integer`, `checkbox`, `candidate`, `wikidata-autosuggest`).
 - Jeder Feldtyp implementiert denselben Contract:
   - `createEditorBinding(...)` für UI-Bindings (`component`, Props, Event, Event-Value-Mapping)
   - `createDefaultValue()` für neu hinzugefügte Felder
   - `normalizeValueForConfigApply(...)` für die Konfigurations-Anwendung auf bestehende Daten
   - optional `normalizeUpdatedFieldValue(...)` für die Edit-Normalisierung
-  - optional `supportsPrefill: false` (kein `prefillWith`) und `isDisplayOnly: true` (reine Anzeige:
-    `ItemFieldEditor` rendert den Typ für jeden Wert, auch Objekte und Arrays, statt der JSON-`<pre>`)
 - Unbekannte konfigurierte Typen fallen auf einen aus dem Wert abgeleiteten Editor-Typ zurück.
 - `useFieldMapping.js` liefert Label-/Sortier-Mapping und delegiert das Feld-Rendering an die Registry;
   `useItemEditing` reicht die Feld-Update-Events an `useViewerData` weiter und zeichnet online die Deltas auf.
@@ -854,8 +849,6 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
 - `wikidata-autosuggest` rendert über `ViewerWikidataField.vue` und speichert immer ein Array von
   Entity-Objekten mit stabiler `id`. Der Wrapper reicht `field.autosuggest` unverändert an
   `WikidataAutosuggestInput.vue` weiter; die Viewer-Core-Logik interpretiert keine autosuggest-Schlüssel.
-- `wikidata-list` rendert über `WikidataListField.vue` und sendet nie ein Änderungs-Event; Config-Apply
-  gibt den Wert unverändert zurück. Die Wertformen stehen in `docs/conventions.md`.
 
 ### 8.3 Wert-Normalisierung beim Editieren
 

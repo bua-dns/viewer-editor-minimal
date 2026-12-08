@@ -659,14 +659,6 @@
     "de": "Wikidata Autosuggest",
     "en": "Wikidata autosuggest"
   },
-  "configTypeWikidataList": {
-    "de": "Wikidata-Liste (nur Anzeige)",
-    "en": "Wikidata list (display only)"
-  },
-  "wikidataListEmpty": {
-    "de": "–",
-    "en": "–"
-  },
   "candidateTargetFieldLabel": {
     "de": "Ziel-Feld",
     "en": "Target field"

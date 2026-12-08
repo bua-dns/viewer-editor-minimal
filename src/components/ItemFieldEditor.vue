@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { useFieldMapping } from '../composables/useFieldMapping'
 import FieldEditorControl from './FieldEditorControl.vue'
-import { isDisplayOnlyFieldType } from '../fields/fieldRegistry'
 
 const props = defineProps({
   selectedRawItem: { type: Object, required: true },
@@ -108,7 +107,6 @@ function onFieldChange(row, nextValue) {
 
 function shouldRenderEditor(row) {
   if (row.editorBinding.resolvedType === 'wikidata-autosuggest') return true
-  if (isDisplayOnlyFieldType(row.editorBinding.resolvedType)) return true
   return props.isEditableSimpleValue(row.value)
 }
 

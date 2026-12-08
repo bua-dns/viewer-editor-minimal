@@ -78,7 +78,7 @@ A.51-98-6-778,Cedrus atlantica,Georg August Schweinfurth,https://example.org/car
 - Das Feld `scan` ist für die Bildvorschau reserviert.
 - Für die automatische Vorschau sollte `scan` auf eine direkt ladbare Bild-URL zeigen (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`).
 - Das über `scanField` benannte Quellfeld ist damit ebenfalls reserviert und sollte nicht zusätzlich in `config.fields` konfiguriert werden.
-- Alle übrigen Felder können über die Konfiguration als `normal`, `text`, `integer`, `checkbox`, `candidate` oder `wikidata-autosuggest` typisiert werden, außerdem als `wikidata-list` (nur Anzeige, siehe unten).
+- Alle übrigen Felder können über die Konfiguration als `normal`, `text`, `integer`, `checkbox`, `candidate` oder `wikidata-autosuggest` typisiert werden.
 - Das globale Config-Feld `itemLabelField` kann auf einen vorhandenen Feldschlüssel zeigen und steuert dann die Item-Beschriftung in Karten-/Listenansicht.
 
 ## Konfiguration (JSON)
@@ -98,12 +98,6 @@ A.51-98-6-778,Cedrus atlantica,Georg August Schweinfurth,https://example.org/car
   - das x rechts im Feld verwirft einen Vorschlag bzw. einen vorbefüllten Wikidata-Suchbegriff (bis zum nächsten Öffnen des Items)
   - ältere Configs mit `autosuggest.prefillWith` werden weiter gelesen und beim Laden nach `prefillWith` verschoben
 - Für `wikidata-autosuggest` ist `readOnly` nicht erlaubt; stattdessen ist optional `autosuggest` als pass-through Objekt vorgesehen.
-- `wikidata-list` zeigt eine Liste von Wikidata-Einträgen an und ändert den Wert nie, auch nicht bei `Konfiguration anwenden`; Default für neu angelegte Felder ist `[]`. Gelesen werden:
-  - eine Liste oder ein einzelner Eintrag; ein Eintrag mit oder ohne Hülle `{ "value": … }`
-  - die Q-Nummer aus `qid` oder `id` (oder ein bloßer String `"Q123"`)
-  - die Bezeichnung aus `label_<sprache>` oder `labels.<sprache>` in der Sprache der Oberfläche, sonst in einer anderen Sprache, sonst aus `label`, sonst die Q-Nummer
-  - ein Eintrag ohne Q-Nummer erscheint als JSON-Text
-  - `prefillWith` ist nicht erlaubt, und das Feld ist kein Ziel für `candidate`
 - Für `candidate` ist zusätzlich ein Objekt `candidate` erforderlich:
   - `candidate.targetField` (Pflicht, String): muss auf ein vorhandenes Feld zeigen, darf nicht auf sich selbst und nicht auf ein weiteres `candidate`-Feld zeigen.
   - erlaubte Zieltypen: `normal`, `text`, `integer`, `checkbox`, `wikidata-autosuggest`.

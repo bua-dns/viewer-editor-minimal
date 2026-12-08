@@ -1,12 +1,5 @@
 # Changelog
 
-## 2026-12 - Field type for lists of Wikidata items
-
-- New field type `Wikidata-Liste (nur Anzeige)` (`wikidata-list`): a value like
-  `[{"value":{"qid":"Q1206012","label_de":"Deutsches Reich","label_en":"German Reich"}}]` shows as a row of
-  chips, each with the label in the UI language and the QID linking to Wikidata, instead of raw JSON. The
-  field is display only and never changes the stored value.
-
 ## 2026-12 - Large files stay usable
 
 - The item list shows 200 items at first and adds 200 more as you scroll (or with `Weitere anzeigen` at the

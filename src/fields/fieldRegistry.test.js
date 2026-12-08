@@ -3,11 +3,9 @@ import {
   createDefaultValueForFieldType,
   createFieldEditorBinding,
   getRegisteredFieldTypes,
-  isDisplayOnlyFieldType,
   normalizeUpdatedFieldValue,
   normalizeValueForConfiguredType,
   resolveFieldTypeForEditor,
-  supportsPrefill,
 } from './fieldRegistry'
 
 describe('fieldRegistry', () => {
@@ -19,21 +17,7 @@ describe('fieldRegistry', () => {
       'checkbox',
       'candidate',
       'wikidata-autosuggest',
-      'wikidata-list',
     ])
-  })
-
-  test('wikidata-list shows the value unchanged and offers no prefill', () => {
-    const value = [{ value: { qid: 'Q1206012', label_de: 'Deutsches Reich' } }]
-    const binding = createFieldEditorBinding({ fieldId: 'field-country', configuredType: 'wikidata-list', value })
-
-    expect(binding.component).toBe('WikidataListField')
-    expect(binding.componentProps).toEqual({ fieldId: 'field-country', modelValue: value })
-    expect(isDisplayOnlyFieldType('wikidata-list')).toBe(true)
-    expect(isDisplayOnlyFieldType('normal')).toBe(false)
-    expect(supportsPrefill('wikidata-list')).toBe(false)
-    expect(normalizeValueForConfiguredType('wikidata-list', value)).toBe(value)
-    expect(createDefaultValueForFieldType('wikidata-list')).toEqual([])
   })
 
   test('falls back to inferred editor type for unknown configured type', () => {

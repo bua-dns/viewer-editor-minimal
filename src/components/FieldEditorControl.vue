@@ -2,9 +2,8 @@
 import { computed } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import ViewerWikidataField from './ViewerWikidataField.vue'
-import WikidataListField from './WikidataListField.vue'
 
-// One field editor (input, textarea, checkbox, Wikidata field or Wikidata list display) from a field registry binding.
+// One field editor (input, textarea, checkbox or Wikidata field) from a field registry binding.
 // With a prefill `proposal` the empty field shows that text as a proposal: typing changes and saves
 // it, the check button or Enter (Ctrl+Enter in a textarea) saves it unchanged, the x discards it.
 const props = defineProps({
@@ -18,10 +17,9 @@ const { t } = useAppConfigStore()
 
 const hasProposal = computed(() => Boolean(props.proposal))
 
-// Registry bindings name components as strings; native elements ('input', ...) pass through.
-const NAMED_COMPONENTS = { ViewerWikidataField, WikidataListField }
-
-const editorComponent = computed(() => NAMED_COMPONENTS[props.binding.component] ?? props.binding.component)
+const editorComponent = computed(() =>
+  props.binding.component === 'ViewerWikidataField' ? ViewerWikidataField : props.binding.component,
+)
 
 const editorProps = computed(() => {
   if (!hasProposal.value) return props.binding.componentProps
