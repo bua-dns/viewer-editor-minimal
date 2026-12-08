@@ -55,6 +55,18 @@ function createCheckboxBinding({ fieldId, value, readOnly = false }) {
   }
 }
 
+// A Vue component with v-model (`modelValue` / `update:modelValue`), named for FieldEditorControl.
+function createModelValueBinding(component, componentProps) {
+  return {
+    component,
+    componentProps,
+    eventName: 'update:modelValue',
+    readEventValue(nextValue) {
+      return nextValue
+    },
+  }
+}
+
 function normalizeCandidateInputType(value) {
   return value === 'text' ? 'text' : 'normal'
 }
@@ -236,28 +248,38 @@ const FIELD_REGISTRY = Object.freeze({
       autosuggestPrefillContext,
       autosuggestForceSearchToken,
     }) {
-      return {
-        component: 'ViewerWikidataField',
-        componentProps: {
-          fieldId,
-          modelValue: value,
-          placeholder,
-          autosuggestConfig,
-          prefillValue: autosuggestPrefillValue,
-          prefillContext: autosuggestPrefillContext,
-          prefillForceSearchToken: autosuggestForceSearchToken,
-        },
-        eventName: 'update:modelValue',
-        readEventValue(nextValue) {
-          return nextValue
-        },
-      }
+      return createModelValueBinding('ViewerWikidataField', {
+        fieldId,
+        modelValue: value,
+        placeholder,
+        autosuggestConfig,
+        prefillValue: autosuggestPrefillValue,
+        prefillContext: autosuggestPrefillContext,
+        prefillForceSearchToken: autosuggestForceSearchToken,
+      })
     },
     createDefaultValue() {
       return []
     },
     normalizeValueForConfigApply(currentValue) {
       return normalizeWikidataAutosuggestValue(currentValue)
+    },
+  },
+  // Display only: shows a list of Wikidata items as it was imported and never changes it.
+  'wikidata-list': {
+    key: 'wikidata-list',
+    labelKey: 'configTypeWikidataList',
+    labelFallback: 'Wikidata-Liste (nur Anzeige)',
+    isDisplayOnly: true,
+    supportsPrefill: false,
+    createEditorBinding({ fieldId, value }) {
+      return createModelValueBinding('WikidataListField', { fieldId, modelValue: value })
+    },
+    createDefaultValue() {
+      return []
+    },
+    normalizeValueForConfigApply(currentValue) {
+      return currentValue
     },
   },
 })
@@ -273,6 +295,11 @@ function inferFieldTypeFromValue(value) {
 // Every type but checkbox can take a proposal from another field (config key prefillWith).
 export function supportsPrefill(type) {
   return FIELD_REGISTRY[resolveConfiguredFieldType(type)].supportsPrefill !== false
+}
+
+// Display-only types render for every value and are never edited.
+export function isDisplayOnlyFieldType(type) {
+  return FIELD_REGISTRY[resolveConfiguredFieldType(type)].isDisplayOnly === true
 }
 
 export function hasRegisteredFieldType(type) {

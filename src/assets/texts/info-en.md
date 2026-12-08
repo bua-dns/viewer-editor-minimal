@@ -30,7 +30,7 @@ This app helps you review and edit item data (JSON/CSV), including scan previews
 ## 3) Configure and replace values
 
 - In **Configuration**, add/remove/reorder fields and set labels, placeholders, and field types.
-- Field types: **normal**, **Text area**, **Number**, **Yes/No**, **Candidate** (a proposal for a target field), **Wikidata autosuggest**.
+- Field types: **normal**, **Text area**, **Number**, **Yes/No**, **Candidate** (a proposal for a target field), **Wikidata autosuggest**, **Wikidata list** (shows stored Wikidata items with a link, not editable).
 - Nothing takes effect until you click **Apply configuration**, which updates all loaded items. **Online, it also writes the configuration to the database at once, for everyone** working with this collection.
 - In **Replacements**, define text replacements globally or per field. Online, they apply to the entire collection, not only the open category.
 
