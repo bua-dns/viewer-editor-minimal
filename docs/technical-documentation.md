@@ -178,17 +178,19 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   In der Liste zeigt `DerivedValuesBadge.vue` (in `ListItems.vue`, Zeilen und Karten) den Titel des Anbieters
   als Badge, sobald für das Item Werte kopiert wurden; weicht eine Kopie vom jetzt abgeleiteten Wert ab,
   gestrichelt mit `derivedValuesChanged` („geändert“) und alt/neu als Tooltip (`describeCopiedValues()`).
-- **Abgleich mit Wikidata:** `wikidataLookup(item)` (optional) nennt die Aussage, die das Item auf Wikidata
-  eindeutig macht, `{ property: 'P14780', value: '908369.01' }` (beim Plugin `wikidata-values` die kopierte
-  SDL-ID), sonst `null`. Nach jedem Öffnen einer Datenquelle (`onDataSourceOpened` in `App.vue`: JSON-/CSV-Upload,
+- **Abgleich mit Wikidata:** `wikidataLookup(item)` (optional) sagt, wie das Item auf Wikidata zu finden ist:
+  die Aussage, die es eindeutig macht, `{ property: 'P14780', value: '908369.01' }` (beim Plugin
+  `wikidata-values` die kopierte SDL-ID), oder das schon verknüpfte Item `{ itemId: 'Q142450999' }`; sonst
+  `null`. Nach jedem Öffnen einer Datenquelle (`onDataSourceOpened` in `App.vue`: JSON-/CSV-Upload,
   Beispieldaten, Importformate) startet `checkItemsOnWikidata(rawItems)` (`useWikidataPresenceStore.js`) im
-  Hintergrund: Er sammelt die Aussagen aller Items (`collectLookupStatements()` in `domain/wikidataPresence.js`)
-  und fragt den Wikidata Query Service, welche Items sie tragen (SPARQL `p:/ps:`, also jeder Rang; je 200 Werte
-  eine Abfrage, `services/wikidataPresenceLookup.js`). Eine neue Datenquelle bricht eine laufende Prüfung ab.
+  Hintergrund: Er sammelt die Lookups aller Items (`collectLookups()` in `domain/wikidataPresence.js`) und
+  fragt den Wikidata Query Service, welche Items die Aussagen tragen (SPARQL `p:/ps:`, also jeder Rang) und
+  welche verknüpften Items existieren (`schema:version`; gelöschte und weitergeleitete Items haben keine);
+  je 200 Werte eine Abfrage (`findOnWikidata()` in `services/wikidataPresenceLookup.js`). Eine neue Datenquelle bricht eine laufende Prüfung ab.
   `WikidataPresenceBadge.vue` (in `ListItems.vue` vor `DerivedValuesBadge`) zeigt bei gefundenen Items
   `wikidataPresent` („auf Wikidata“), verlinkt auf das Item; tragen mehrere Items denselben Wert, mit Anzahl und
   allen Q-IDs im Tooltip. `WikidataPresenceStatus.vue` unter der Listenüberschrift meldet „Prüfe …“, „gefunden:
-  n / m“ (m = geprüfte Werte) oder den Fehler. Der Query Service hinkt Wikidata um Sekunden bis Minuten
+  n / m“ (m = geprüfte Werte und Items) oder den Fehler. Der Query Service hinkt Wikidata um Sekunden bis Minuten
   hinterher: frisch angelegte Items erscheinen erst nach einem erneuten Öffnen.
 - **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
   geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems)` auf
@@ -429,8 +431,8 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `wikidataPrioritize.js` - liest die `autosuggest`-Konfiguration eines Wikidata-Felds: Property-IDs und
   Labels der Priorisierungsregeln (`claimPresence`, `claimValueMatch`) und `alsoGetDataFrom`; genutzt von
   `WikidataAutosuggestInput`, `ViewerWikidataField` und `config/AutosuggestFieldConfig`
-- `wikidataPresence.js` - Abgleich mit Wikidata: identifizierende Aussage eines Items (`lookupStatementOf`),
-  Sammeln je Property, SPARQL-Abfrage bauen und ihre Antwort lesen (siehe [Plugins](#plugins))
+- `wikidataPresence.js` - Abgleich mit Wikidata: Lookup eines Items (`lookupOf`: Aussage oder verknüpftes
+  Item), Sammeln, SPARQL-Abfragen bauen und ihre Antworten lesen (siehe [Plugins](#plugins))
 
 ### Stores (`src/stores/`)
 
@@ -444,7 +446,7 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
   Reorder, Apply), dazu der Listen-Umschalter `editedItemsFirst`, der an der angewendeten Basis hängt
 - `useDataTransferStore.js` - Datenmodus (JSON/CSV), Session-Persistenz, Dateinamenslogik
 - `useWikidataPresenceStore.js` - Abgleich der geöffneten Items mit Wikidata: Stand, gefundene Q-IDs je
-  Aussage (`wikidataIdsOf(item)`); eine neue Prüfung bricht die laufende ab
+  Lookup (`wikidataIdsOf(item)`); eine neue Prüfung bricht die laufende ab
 - `useReplacementsStore.js` - Ersetzungsregeln inkl. Snapshot, Change-Tracking, Export-Payload und
   Status des letzten Anwendungslaufs
 - `useConnectionProfileStore.js` - Verbindungsprofil (fest aus der Grundkonfiguration oder vom Nutzer
@@ -496,8 +498,8 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
   geänderte Settings bzw. Ersetzungen in ein Collection-Attribut zurück
 - `wikidataApi.js` - `createWikidataClient()`: Wikidata-Suche inkl. Priorisierung, Claim-/Statement-Nachladen,
   Lokalisierung, jeder Request mit Timeout
-- `wikidataPresenceLookup.js` - `findItemsByStatements()`: welche Wikidata-Items bestimmte Aussagen tragen
-  (Wikidata Query Service, SPARQL), für den Abgleich nach dem Öffnen einer Datenquelle
+- `wikidataPresenceLookup.js` - `findOnWikidata()`: welche Wikidata-Items bestimmte Aussagen tragen und welche
+  verknüpften Items existieren (Wikidata Query Service, SPARQL), für den Abgleich nach dem Öffnen einer Datenquelle
 - `publicConfigUrls.js` - Kandidaten-URLs und Fetch für Konfigurationsdateien in `public/`
 
 ### Assets (`src/assets/`)

@@ -68,9 +68,10 @@ Knopf öffnet einen Dialog mit dem Ergebnis für alle geladenen Items: oben, was
 Zwischenablage (für QuickStatements: unter https://quickstatements.toolforge.org/ einfügen),
 `Herunterladen` speichert ihn als Datei.
 
-**Schon auf Wikidata?** Nennt das Plugin einen kopierten Wert, der ein Item auf Wikidata eindeutig macht
-(beim Plugin `wikidata-values` die Einstellung `wikidataLookup`, z. B. die SDL-ID `P14780`), fragt der Editor
-nach jedem Hochladen oder Importieren einer Datei bei Wikidata nach, welche Items mit kopierten Werten es dort schon gibt.
+**Schon auf Wikidata?** Mit der Einstellung `wikidataLookup` des Plugins `wikidata-values` fragt der Editor
+nach jedem Hochladen oder Importieren einer Datei bei Wikidata nach, welche Items es dort schon gibt: Items,
+die schon mit Wikidata verknüpft sind (z. B. `Schiffsname` = `Q142450999`), daraufhin, ob das Item noch
+existiert; Items mit kopierten Werten über einen Wert, der sie eindeutig macht (z. B. die SDL-ID `P14780`).
 Unter der Überschrift der Liste steht `Prüfe auf Wikidata …`, danach `Auf Wikidata gefunden: 3 / 12`
 (gefunden / geprüft) oder warum der Abgleich fehlschlug. Gefundene Items tragen in der Liste das Badge
 `auf Wikidata`; ein Klick darauf öffnet das Item auf Wikidata in einem neuen Tab. `auf Wikidata (2×)` heißt:

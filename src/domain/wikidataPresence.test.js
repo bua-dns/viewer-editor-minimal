@@ -1,45 +1,66 @@
 import { describe, expect, test } from 'vitest'
 import {
+  buildItemExistsQuery,
   buildStatementQuery,
-  collectLookupStatements,
-  lookupStatementOf,
+  collectLookups,
+  countLookups,
+  lookupKey,
+  lookupOf,
+  parseItemExistsResult,
   parseStatementQueryResult,
-  statementKey,
 } from './wikidataPresence'
 
-const bySdlId = {
-  wikidataLookup: (item) => (item.copied?.P14780 ? { property: 'P14780', value: item.copied.P14780 } : null),
+// Linked items by their Q-id, the others by their copied SDL ID.
+const provider = {
+  wikidataLookup: (item) => {
+    if (item.linked) return { itemId: item.linked }
+    return item.copied?.P14780 ? { property: 'P14780', value: item.copied.P14780 } : null
+  },
 }
 
-describe('lookupStatementOf', () => {
-  test('the statement the provider names, with the value trimmed', () => {
-    expect(lookupStatementOf(bySdlId, { copied: { P14780: ' 908369.01 ' } }))
+describe('lookupOf', () => {
+  test('a statement, with the value trimmed', () => {
+    expect(lookupOf(provider, { copied: { P14780: ' 908369.01 ' } }))
       .toEqual({ property: 'P14780', value: '908369.01' })
   })
 
-  test('null for items without the value, providers without lookup and invalid answers', () => {
-    expect(lookupStatementOf(bySdlId, { copied: {} })).toBeNull()
-    expect(lookupStatementOf({}, { copied: { P14780: 'x' } })).toBeNull()
-    expect(lookupStatementOf(bySdlId, null)).toBeNull()
-    expect(lookupStatementOf({ wikidataLookup: () => ({ property: 'label', value: 'x' }) }, {})).toBeNull()
-    expect(lookupStatementOf({ wikidataLookup: () => ({ property: 'P1', value: 3 }) }, {})).toBeNull()
+  test('a linked item by its Q-id', () => {
+    expect(lookupOf(provider, { linked: 'Q142450999' })).toEqual({ itemId: 'Q142450999' })
+  })
+
+  test('null for items without lookup, providers without lookup and invalid answers', () => {
+    expect(lookupOf(provider, { copied: {} })).toBeNull()
+    expect(lookupOf({}, { copied: { P14780: 'x' } })).toBeNull()
+    expect(lookupOf(provider, null)).toBeNull()
+    expect(lookupOf(provider, { linked: 'P31' })).toBeNull()
+    expect(lookupOf({ wikidataLookup: () => ({ property: 'label', value: 'x' }) }, {})).toBeNull()
+    expect(lookupOf({ wikidataLookup: () => ({ property: 'P1', value: 3 }) }, {})).toBeNull()
   })
 
   test('a lookup that throws counts as "not checked"', () => {
     const throwing = { wikidataLookup: () => { throw new Error('boom') } }
-    expect(lookupStatementOf(throwing, {})).toBeNull()
+    expect(lookupOf(throwing, {})).toBeNull()
   })
 })
 
-test('collectLookupStatements groups the values by property, each value once', () => {
+test('collectLookups groups statement values by property and lists linked items, each once', () => {
   const items = [
     { copied: { P14780: '1.01' } },
     { copied: { P14780: '2.01' } },
     { copied: { P14780: '1.01' } },
+    { linked: 'Q5' },
+    { linked: 'Q5' },
     { copied: {} },
   ]
-  expect(collectLookupStatements([bySdlId], items)).toEqual(new Map([['P14780', ['1.01', '2.01']]]))
-  expect(collectLookupStatements([], items)).toEqual(new Map())
+  const lookups = collectLookups([provider], items)
+  expect(lookups).toEqual({ statements: new Map([['P14780', ['1.01', '2.01']]]), itemIds: ['Q5'] })
+  expect(countLookups(lookups)).toBe(3)
+  expect(collectLookups([], items)).toEqual({ statements: new Map(), itemIds: [] })
+})
+
+test('lookupKey', () => {
+  expect(lookupKey({ property: 'P14780', value: '1.01' })).toBe('P14780=1.01')
+  expect(lookupKey({ itemId: 'Q5' })).toBe('Q5')
 })
 
 test('buildStatementQuery matches any rank and escapes quotes in values', () => {
@@ -48,11 +69,16 @@ test('buildStatementQuery matches any rank and escapes quotes in values', () => 
   expect(query).toContain('?item p:P14780/ps:P14780 ?value .')
 })
 
+test('buildItemExistsQuery asks for a revision, which deleted and redirected items lack', () => {
+  const query = buildItemExistsQuery(['Q1', 'Q142450999'])
+  expect(query).toContain('VALUES ?item { wd:Q1 wd:Q142450999 }')
+  expect(query).toContain('?item schema:version ?revision .')
+})
+
+const entity = (qid) => ({ type: 'uri', value: `http://www.wikidata.org/entity/${qid}` })
+
 test('parseStatementQueryResult maps each statement to its Q-ids, duplicates included once', () => {
-  const binding = (qid, value) => ({
-    item: { type: 'uri', value: `http://www.wikidata.org/entity/${qid}` },
-    value: { type: 'literal', value },
-  })
+  const binding = (qid, value) => ({ item: entity(qid), value: { type: 'literal', value } })
   const response = {
     results: { bindings: [binding('Q1', '1.01'), binding('Q2', '1.01'), binding('Q1', '1.01'), binding('Q3', '2.01')] },
   }
@@ -63,6 +89,8 @@ test('parseStatementQueryResult maps each statement to its Q-ids, duplicates inc
   expect(parseStatementQueryResult('P14780', {})).toEqual(new Map())
 })
 
-test('statementKey', () => {
-  expect(statementKey({ property: 'P14780', value: '1.01' })).toBe('P14780=1.01')
+test('parseItemExistsResult lists the items that exist', () => {
+  const response = { results: { bindings: [{ item: entity('Q5') }, { item: { value: 'junk' } }] } }
+  expect(parseItemExistsResult(response)).toEqual(new Map([['Q5', ['Q5']]]))
+  expect(parseItemExistsResult(null)).toEqual(new Map())
 })

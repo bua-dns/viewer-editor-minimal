@@ -1,42 +1,70 @@
-// Is an item already on Wikidata? A derived values provider may name, per item, a statement that
-// identifies it there (e.g. P14780 = the SDL ID it copied). These helpers turn such statements into
-// SPARQL queries and the answers back into "statement → Q-ids", without any network access.
+// Is an item already on Wikidata? A derived values provider may name, per item, how to find it there:
+// a statement that identifies it ({ property: 'P14780', value: '908369.01' }, e.g. its copied SDL ID) or the
+// Wikidata item it is already linked to ({ itemId: 'Q142450999' }). These helpers turn such lookups into
+// SPARQL queries and the answers back into "lookup → Q-ids", without any network access.
 import { isPlainObject } from './objects'
 
 const PROPERTY_PATTERN = /^P[1-9]\d*$/
+const ITEM_ID_PATTERN = /^Q[1-9]\d*$/
 const ENTITY_URI_PATTERN = /\/entity\/(Q\d+)$/
 
-/** The statement that identifies the item on Wikidata, { property, value }, else null. */
-export function lookupStatementOf(provider, item) {
-  if (typeof provider?.wikidataLookup !== 'function' || !item) return null
-  let statement
+function toStatementLookup(answer) {
+  if (!PROPERTY_PATTERN.test(answer.property)) return null
+  const value = typeof answer.value === 'string' ? answer.value.trim() : ''
+  return value ? { property: answer.property, value } : null
+}
+
+function toItemLookup(answer) {
+  return ITEM_ID_PATTERN.test(answer.itemId) ? { itemId: answer.itemId } : null
+}
+
+function callLookup(provider, item) {
   try {
-    statement = provider.wikidataLookup(item)
+    return provider.wikidataLookup(item)
   } catch {
     return null
   }
-  if (!isPlainObject(statement) || !PROPERTY_PATTERN.test(statement.property)) return null
-  const value = typeof statement.value === 'string' ? statement.value.trim() : ''
-  return value ? { property: statement.property, value } : null
 }
 
-/** Key of a statement in the lookup result, e.g. "P14780=908369.01". */
-export function statementKey({ property, value }) {
-  return `${property}=${value}`
+/** How to find the item on Wikidata: { property, value } or { itemId }; null when it is not checked. */
+export function lookupOf(provider, item) {
+  if (typeof provider?.wikidataLookup !== 'function' || !item) return null
+  const answer = callLookup(provider, item)
+  if (!isPlainObject(answer)) return null
+  return 'itemId' in answer ? toItemLookup(answer) : toStatementLookup(answer)
 }
 
-/** The values to look up per property: Map "P14780" → ["908369.01", …], each value once. */
-export function collectLookupStatements(providers, items) {
+/** Key of a lookup in the result: "P14780=908369.01" for a statement, "Q142450999" for a linked item. */
+export function lookupKey(lookup) {
+  return lookup.itemId || `${lookup.property}=${lookup.value}`
+}
+
+/**
+ * What to ask Wikidata for all items, each value once:
+ * { statements: Map "P14780" → ["908369.01", …], itemIds: ["Q142450999", …] }.
+ */
+export function collectLookups(providers, items) {
   const valuesByProperty = new Map()
+  const itemIds = new Set()
   for (const item of items) {
     for (const provider of providers) {
-      const statement = lookupStatementOf(provider, item)
-      if (!statement) continue
-      if (!valuesByProperty.has(statement.property)) valuesByProperty.set(statement.property, new Set())
-      valuesByProperty.get(statement.property).add(statement.value)
+      const lookup = lookupOf(provider, item)
+      if (!lookup) continue
+      if (lookup.itemId) {
+        itemIds.add(lookup.itemId)
+        continue
+      }
+      if (!valuesByProperty.has(lookup.property)) valuesByProperty.set(lookup.property, new Set())
+      valuesByProperty.get(lookup.property).add(lookup.value)
     }
   }
-  return new Map([...valuesByProperty].map(([property, values]) => [property, [...values]]))
+  const statements = new Map([...valuesByProperty].map(([property, values]) => [property, [...values]]))
+  return { statements, itemIds: [...itemIds] }
+}
+
+/** Number of distinct lookups, the "checked" count. */
+export function countLookups({ statements, itemIds }) {
+  return [...statements.values()].reduce((sum, values) => sum + values.length, itemIds.length)
 }
 
 function sparqlString(value) {
@@ -53,18 +81,44 @@ export function buildStatementQuery(property, values) {
   ].join('\n')
 }
 
-/** The query answer as Map "P14780=908369.01" → ["Q142450999", …]. */
+/**
+ * SPARQL for the items among `itemIds` that exist. Deleted items have no triples, a redirect only
+ * owl:sameAs; neither has a revision (schema:version), so both count as missing.
+ */
+export function buildItemExistsQuery(itemIds) {
+  return [
+    'SELECT ?item WHERE {',
+    `  VALUES ?item { ${itemIds.map((itemId) => `wd:${itemId}`).join(' ')} }`,
+    '  ?item schema:version ?revision .',
+    '}',
+  ].join('\n')
+}
+
+function bindingsOf(response) {
+  return Array.isArray(response?.results?.bindings) ? response.results.bindings : []
+}
+
+function itemIdOf(binding) {
+  return ENTITY_URI_PATTERN.exec(binding?.item?.value || '')?.[1] || ''
+}
+
+/** The statement query's answer as Map "P14780=908369.01" → ["Q142450999", …]. */
 export function parseStatementQueryResult(property, response) {
-  const bindings = Array.isArray(response?.results?.bindings) ? response.results.bindings : []
   const itemsByKey = new Map()
-  for (const binding of bindings) {
-    const itemId = ENTITY_URI_PATTERN.exec(binding?.item?.value || '')?.[1]
+  for (const binding of bindingsOf(response)) {
+    const itemId = itemIdOf(binding)
     const value = binding?.value?.value
     if (!itemId || typeof value !== 'string') continue
-    const key = statementKey({ property, value })
+    const key = lookupKey({ property, value })
     const itemIds = itemsByKey.get(key) || []
     if (!itemIds.includes(itemId)) itemIds.push(itemId)
     itemsByKey.set(key, itemIds)
   }
   return itemsByKey
+}
+
+/** The existence query's answer as Map "Q142450999" → ["Q142450999"] for each item that exists. */
+export function parseItemExistsResult(response) {
+  const itemIds = bindingsOf(response).map(itemIdOf).filter(Boolean)
+  return new Map(itemIds.map((itemId) => [itemId, [itemId]]))
 }

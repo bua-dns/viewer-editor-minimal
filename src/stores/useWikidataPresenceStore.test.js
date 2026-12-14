@@ -1,36 +1,42 @@
 import { describe, expect, test, vi } from 'vitest'
 import { useWikidataPresenceStore } from './useWikidataPresenceStore'
 
+// A linked item is looked up by its Q-id, the others by their SDL ID.
 const provider = {
-  wikidataLookup: (item) => (item.sdl ? { property: 'P14780', value: item.sdl } : null),
+  wikidataLookup: (item) => {
+    if (item.linked) return { itemId: item.linked }
+    return item.sdl ? { property: 'P14780', value: item.sdl } : null
+  },
 }
 const providers = [provider]
 
 describe('useWikidataPresenceStore', () => {
   test('marks the items found on Wikidata and counts them', async () => {
     const store = useWikidataPresenceStore()
-    const lookup = vi.fn(async () => new Map([['P14780=1.01', ['Q1']]]))
-    const items = [{ sdl: '1.01' }, { sdl: '2.01' }, { name: 'without SDL ID' }]
+    const find = vi.fn(async () => new Map([['P14780=1.01', ['Q1']], ['Q7', ['Q7']]]))
+    const items = [{ sdl: '1.01' }, { sdl: '2.01' }, { name: 'without SDL ID' }, { linked: 'Q7' }, { linked: 'Q8' }]
 
-    await store.checkItemsOnWikidata(items, { providers, lookup })
+    await store.checkItemsOnWikidata(items, { providers, find })
 
-    expect(lookup.mock.calls[0][0]).toEqual(new Map([['P14780', ['1.01', '2.01']]]))
+    expect(find.mock.calls[0][0]).toEqual({ statements: new Map([['P14780', ['1.01', '2.01']]]), itemIds: ['Q7', 'Q8'] })
     expect(store.status.value).toBe('done')
-    expect(store.checkedCount.value).toBe(2)
-    expect(store.foundCount.value).toBe(1)
+    expect(store.checkedCount.value).toBe(4)
+    expect(store.foundCount.value).toBe(2)
     expect(store.wikidataIdsOf(items[0], providers)).toEqual(['Q1'])
     expect(store.wikidataIdsOf(items[1], providers)).toEqual([])
     expect(store.wikidataIdsOf(items[2], providers)).toEqual([])
+    expect(store.wikidataIdsOf(items[3], providers)).toEqual(['Q7'])
+    expect(store.wikidataIdsOf(items[4], providers)).toEqual([])
   })
 
   test('nothing to check: no request, and an earlier result is cleared', async () => {
     const store = useWikidataPresenceStore()
-    await store.checkItemsOnWikidata([{ sdl: '1.01' }], { providers, lookup: async () => new Map([['P14780=1.01', ['Q1']]]) })
-    const lookup = vi.fn()
+    await store.checkItemsOnWikidata([{ sdl: '1.01' }], { providers, find: async () => new Map([['P14780=1.01', ['Q1']]]) })
+    const find = vi.fn()
 
-    await store.checkItemsOnWikidata([{ name: 'x' }], { providers, lookup })
+    await store.checkItemsOnWikidata([{ name: 'x' }], { providers, find })
 
-    expect(lookup).not.toHaveBeenCalled()
+    expect(find).not.toHaveBeenCalled()
     expect(store.status.value).toBe('idle')
     expect(store.wikidataIdsOf({ sdl: '1.01' }, providers)).toEqual([])
   })
@@ -39,7 +45,7 @@ describe('useWikidataPresenceStore', () => {
     const store = useWikidataPresenceStore()
     await store.checkItemsOnWikidata([{ sdl: '1.01' }], {
       providers,
-      lookup: async () => { throw new Error('HTTP 500') },
+      find: async () => { throw new Error('HTTP 500') },
     })
     expect(store.status.value).toBe('failed')
     expect(store.errorMessage.value).toBe('HTTP 500')
@@ -51,9 +57,9 @@ describe('useWikidataPresenceStore', () => {
     let finishFirst
     const first = store.checkItemsOnWikidata([{ sdl: '1.01' }], {
       providers,
-      lookup: () => new Promise((resolve) => { finishFirst = resolve }),
+      find: () => new Promise((resolve) => { finishFirst = resolve }),
     })
-    await store.checkItemsOnWikidata([{ sdl: '2.01' }], { providers, lookup: async () => new Map([['P14780=2.01', ['Q2']]]) })
+    await store.checkItemsOnWikidata([{ sdl: '2.01' }], { providers, find: async () => new Map([['P14780=2.01', ['Q2']]]) })
     finishFirst(new Map([['P14780=1.01', ['Q1']]]))
     await first
 

@@ -9,7 +9,7 @@ const providers = [{ wikidataLookup: (item) => ({ property: 'P14780', value: ite
 async function checkWith(found) {
   await useWikidataPresenceStore().checkItemsOnWikidata(
     [{ sdl: '1.01' }, { sdl: '2.01' }, { sdl: '3.01' }],
-    { providers, lookup: async () => new Map(found) },
+    { providers, find: async () => new Map(found) },
   )
 }
 

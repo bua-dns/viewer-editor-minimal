@@ -27,8 +27,9 @@ function toProvider(definition, pluginId) {
     // empty or incomplete.
     derive: definition.derive,
     // Optional: wikidataLookup(item) → { property, value } names the statement that identifies the
-    // item on Wikidata (e.g. its copied SDL ID); after a data source is opened the app checks which
-    // items exist there and marks them in the list. null: the item is not checked.
+    // item on Wikidata (e.g. its copied SDL ID), { itemId } the Wikidata item it is linked to; after a
+    // data source is opened the app checks which items exist there and marks them in the list.
+    // null: the item is not checked.
     wikidataLookup: definition.wikidataLookup || null,
   }
 }
