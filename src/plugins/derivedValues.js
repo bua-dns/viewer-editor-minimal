@@ -7,7 +7,12 @@ const PROVIDER_RULES = [
   [(definition) => isNonEmptyString(definition.id), '"id" must be a non-empty string'],
   [(definition) => isNonEmptyString(definition.titleFallback), '"titleFallback" must be a non-empty string'],
   [(definition) => typeof definition.derive === 'function', '"derive" must be a function'],
+  [(definition) => isOptionalFunction(definition.wikidataLookup), '"wikidataLookup" must be a function'],
 ]
+
+function isOptionalFunction(value) {
+  return value === undefined || typeof value === 'function'
+}
 
 function toProvider(definition, pluginId) {
   return {
@@ -21,6 +26,10 @@ function toProvider(definition, pluginId) {
     // derive(item) → [{ key, value, hint? }]: `value` is the text to copy, `hint` says why it is
     // empty or incomplete.
     derive: definition.derive,
+    // Optional: wikidataLookup(item) → { property, value } names the statement that identifies the
+    // item on Wikidata (e.g. its copied SDL ID); after a data source is opened the app checks which
+    // items exist there and marks them in the list. null: the item is not checked.
+    wikidataLookup: definition.wikidataLookup || null,
   }
 }
 

@@ -158,4 +158,14 @@ describe('copied derived values', () => {
     registry.register({ id: 'b', titleFallback: 'B', derive: () => [] })
     expect(registry.list().map((entry) => entry.exportKey)).toEqual(['Für Wikidata', ''])
   })
+
+  test('wikidataLookup is optional, and must be a function when given', () => {
+    const registry = createDerivedValuesRegistry()
+    const lookup = () => null
+    registry.register({ id: 'a', titleFallback: 'A', derive: () => [], wikidataLookup: lookup })
+    registry.register({ id: 'b', titleFallback: 'B', derive: () => [] })
+    expect(registry.list().map((entry) => entry.wikidataLookup)).toEqual([lookup, null])
+    expect(() => registry.register({ id: 'c', titleFallback: 'C', derive: () => [], wikidataLookup: 'P14780' }))
+      .toThrow('"wikidataLookup" must be a function')
+  })
 })

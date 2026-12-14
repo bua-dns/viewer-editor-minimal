@@ -1426,5 +1426,25 @@
   "linkedItemDiscardEdits": {
     "de": "Seine ungespeicherten Änderungen gehen verloren.",
     "en": "Its unsaved changes will be discarded."
+  },
+  "wikidataPresent": {
+    "de": "auf Wikidata",
+    "en": "on Wikidata"
+  },
+  "wikidataPresentSeveral": {
+    "de": "mehrfach auf Wikidata:",
+    "en": "several times on Wikidata:"
+  },
+  "wikidataPresenceChecking": {
+    "de": "Prüfe auf Wikidata …",
+    "en": "Checking Wikidata …"
+  },
+  "wikidataPresenceDone": {
+    "de": "Auf Wikidata gefunden:",
+    "en": "Found on Wikidata:"
+  },
+  "wikidataPresenceFailed": {
+    "de": "Abgleich mit Wikidata fehlgeschlagen:",
+    "en": "Wikidata check failed:"
   }
 }

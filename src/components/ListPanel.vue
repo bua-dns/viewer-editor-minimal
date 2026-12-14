@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import ListItems from './ListItems.vue'
+import WikidataPresenceStatus from './WikidataPresenceStatus.vue'
 
 const props = defineProps({
   itemLabel: {
@@ -321,7 +322,10 @@ function resolveItemLocation(rawItem) {
 <template>
   <section class="list-panel" :class="{ 'list-panel-head-only': props.renderHeader && !props.renderBody }" @click="props.renderBody ? onClearSelection() : null">
     <div v-if="props.renderHeader" class="list-panel-head">
-      <h2>{{ props.itemLabel }} <span v-if="props.importFileName">({{ props.resultCountLabel }})</span></h2>
+      <div class="list-panel-title">
+        <h2>{{ props.itemLabel }} <span v-if="props.importFileName">({{ props.resultCountLabel }})</span></h2>
+        <WikidataPresenceStatus />
+      </div>
       <div class="list-panel-controls" @click.stop>
         <button
           v-if="props.showCreateItemButton"
@@ -540,6 +544,12 @@ function resolveItemLocation(rawItem) {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--ve-space-3);
+}
+
+.list-panel-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ve-space-1);
 }
 
 .search-wrap {

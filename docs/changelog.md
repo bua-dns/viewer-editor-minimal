@@ -32,6 +32,10 @@
   values; items without copies are skipped and counted (`übersprungen: nichts kopiert`).
 - `QuickStatements` can add a reference to every statement (e.g. the SDL ID as `S14780`) and fixed
   statements to every item (e.g. `P5008` → `Q141694588`), set in the plugin's `quickStatements` setting.
+- After a file is opened, the editor checks on Wikidata which items with copied values already exist there,
+  by a copied value that identifies them (for `wikidata-values` the setting `wikidataLookup`, e.g. the SDL ID
+  `P14780`). Items found get the list badge `auf Wikidata`, linked to the item (`auf Wikidata (2×)` for
+  duplicates); a line under the list heading shows the progress, the count found or why the check failed.
 
 ## 2026-12 - Large files stay usable
 
