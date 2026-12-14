@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { useDataTransferStore } from '../stores/useDataTransferStore'
+import { getExportFormats } from '../plugins/exportFormats'
+import { getImportFormats } from '../plugins/importFormats'
 
 const props = defineProps({
   hasData: { type: Boolean, required: true },
@@ -11,9 +13,14 @@ const props = defineProps({
   appMode: { type: String, default: 'offline' },
 })
 
-const emit = defineEmits(['file-selected', 'download', 'start-from-scratch', 'reset', 'mode-changed', 'load-sample-data'])
+const emit = defineEmits(['file-selected', 'import-format-file-selected', 'import-format-text-open', 'export-format-open', 'download', 'start-from-scratch', 'reset', 'mode-changed', 'load-sample-data'])
 
 const fileInput = ref(null)
+const importFormatInput = ref(null)
+// Import formats of the plugins in this build; fixed once the app has mounted.
+const importFormats = getImportFormats()
+const exportFormats = getExportFormats()
+const pendingImportFormat = ref(null)
 const { t } = useAppConfigStore()
 const { appendEditedTimestamp, dataMode, uploadAccept, setDataMode } = useDataTransferStore()
 
@@ -34,6 +41,26 @@ function triggerUpload() {
 function onFileChange(event) {
   const file = event.target.files?.[0]
   if (file) emit('file-selected', file)
+  event.target.value = ''
+}
+
+// A format that accepts pasted text opens the paste dialog; the others open the file dialog.
+function onImportFormatClick(format) {
+  if (format.acceptsText) {
+    emit('import-format-text-open', format.id)
+    return
+  }
+  pendingImportFormat.value = format
+  // The accept filter must be set before the file dialog opens.
+  importFormatInput.value.accept = format.extensions.join(',')
+  importFormatInput.value.click()
+}
+
+function onImportFormatFileChange(event) {
+  const file = event.target.files?.[0]
+  if (file && pendingImportFormat.value) {
+    emit('import-format-file-selected', { file, formatId: pendingImportFormat.value.id })
+  }
   event.target.value = ''
 }
 
@@ -63,8 +90,16 @@ function onModeChange(nextMode) {
       {{ t('useSampleData', 'Mit Beispieldaten arbeiten') }}
     </button>
     <button type="button" class="transfer-btn transfer-btn-mode" @click="triggerUpload">{{ uploadButtonLabel }}</button>
-    <button type="button" class="transfer-btn transfer-btn-mode" :disabled="!props.hasData || !props.isDirty" @click="emit('download')">
+    <button v-for="format in importFormats" :key="format.id" type="button" class="transfer-btn transfer-btn-mode"
+      @click="onImportFormatClick(format)">
+      {{ t(format.labelKey, format.labelFallback) }}
+    </button>
+    <button type="button" class="transfer-btn transfer-btn-mode" :disabled="!props.hasData" @click="emit('download')">
       {{ downloadButtonLabel }}
+    </button>
+    <button v-for="format in exportFormats" :key="format.id" type="button" class="transfer-btn transfer-btn-mode"
+      :disabled="!props.hasData" @click="emit('export-format-open', format.id)">
+      {{ t(format.labelKey, format.labelFallback) }}
     </button>
     <button v-if="props.showStartFromScratchButton" type="button" class="transfer-btn transfer-btn-mode" @click="emit('start-from-scratch')">
       {{ t('startFromScratch', 'Neu beginnen') }}
@@ -74,6 +109,7 @@ function onModeChange(nextMode) {
     </button>
 
     <input ref="fileInput" type="file" :accept="uploadAccept" @change="onFileChange" />
+    <input v-if="importFormats.length" ref="importFormatInput" type="file" @change="onImportFormatFileChange" />
   </template>
 
 </template>

@@ -25,18 +25,19 @@
   ],
   "openItems": [
     "Review 2026-12-03 suite: F5 wording for errors, F7 component tests (incl. the Wikidata input), F8 rest: 3 moderate dev-only advisories via js-beautify (need major upgrades)",
-    "App.smoke.test.js timed out once on a cold first run (5 s); watch for flakiness",
     "Check the three Wikidata components (suggestion labels, config editor) by hand after the prioritize-rule move",
-    "Try the login binding and the per-collection data-model check against a real Strapi",
     "Test the online flow against a real Strapi instance (never done)",
-    "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)"
+    "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)",
+    "dsm-shiplist: unreproduced report that all derived values show 'Kopiert' after copying one",
+    "Decide whether QuickStatements export skips ships with copied values",
+    "Plugin system phase 4 (author kit) not done; viewer-editor-plugins repo has no remote"
   ],
   "health": {
-    "date": "2026-12-08",
+    "date": "2026-12-14",
     "result": "pass"
   },
   "created": "2026-11-25",
-  "updated": "2026-12-08",
+  "updated": "2026-12-14",
   "sessions": [
     {
       "date": "2026-11-25",
@@ -89,6 +90,12 @@
       "branch": "session/2026-12-08-large-list-virtual-scroll",
       "kind": "fixes",
       "summary": "Offline files with ~200 000 items stay usable: the list renders in batches of 200 and search is fast; a trial display-only Wikidata list field type was reverted pending a decision."
+    },
+    {
+      "date": "2026-12-14",
+      "branch": "session/2026-12-14-plugin-system",
+      "kind": "feature",
+      "summary": "Build-time plugin system with import formats, derived values and export formats; DSM ship list project: wiki table paste import, Wikidata label column with copy tracking, QuickStatements export."
     }
   ],
   "categories": [

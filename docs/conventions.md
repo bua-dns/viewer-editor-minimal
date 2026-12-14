@@ -72,6 +72,8 @@ A.51-98-6-778,Cedrus atlantica,Georg August Schweinfurth,https://example.org/car
   ein Zeilenumbruch in Anführungszeichen gehört zum Wert.
 - Eine Spalte `scan` (Groß-/Kleinschreibung egal) wird als Digitalisat-URL gelesen.
 - Der CSV-Export enthält nur die Daten, keine Konfiguration und keine Ersetzungsregeln.
+- Listen und Objekte (z. B. `[{"id":"Q1792","label":"Gdańsk"}]`) schreibt der CSV-Export als JSON-Text in
+  die Zelle. Ein CSV-Import liest sie als Text zurück, nicht als Liste.
 
 ## Feldkonventionen
 

@@ -3,3 +3,48 @@
   Use this file for global component overrides only when scoped SFC styles are not viable
   (e.g. third-party overrides or app-wide state classes).
 */
+
+// Text dialogs of plugin formats (ImportTextDialog.vue, ExportTextDialog.vue).
+.text-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--ve-color-backdrop);
+  display: grid;
+  place-items: center;
+  padding: var(--ve-space-4);
+}
+
+.text-dialog {
+  width: min(92vw, 820px);
+  background: var(--ve-color-white);
+  border: 1px solid var(--ve-color-border-default);
+  border-radius: 12px;
+  padding: var(--ve-space-4);
+  display: grid;
+  gap: var(--ve-space-2);
+
+  h2 {
+    margin: 0 0 var(--ve-space-2);
+    font-size: 1.2rem;
+  }
+
+  textarea {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.85rem;
+    white-space: pre;
+  }
+}
+
+.text-dialog-error {
+  margin: 0;
+  color: var(--ve-color-danger);
+  font-weight: 600;
+}
+
+.text-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ve-space-2);
+}

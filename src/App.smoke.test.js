@@ -132,12 +132,16 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+// The first mount transforms the whole app (~3.5 s alone, more while the other test files run in
+// parallel); the following mounts reuse the transformed modules.
+const COLD_FIRST_MOUNT_TIMEOUT_MS = 20_000
+
 describe('App.vue offline', () => {
   test('mounting sends no request and starts without data', async () => {
     await mountApp()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(cards()).toHaveLength(0)
-  })
+  }, COLD_FIRST_MOUNT_TIMEOUT_MS)
 
   test('a JSON file with two hierarchy fields opens in the hierarchy view', async () => {
     await mountApp()
@@ -320,7 +324,9 @@ describe('App.vue offline', () => {
   test('offline viewer settings mark the data dirty and go into the download (scenario 12)', async () => {
     await mountApp()
     await importFile(flatFile, 'woods.json')
-    expect(downloadButton().attributes('disabled')).toBeDefined()
+    // Reset follows the changed state; the download is active with any loaded data.
+    expect(buttonByText('Reset').attributes('disabled')).toBeDefined()
+    expect(downloadButton().attributes('disabled')).toBeUndefined()
 
     await wrapper.find('#tab-database-connection').trigger('click')
     await flushPromises()
@@ -328,7 +334,7 @@ describe('App.vue offline', () => {
     await buttonByText('Apply to data source').trigger('click')
     await flushPromises()
 
-    expect(downloadButton().attributes('disabled')).toBeUndefined()
+    expect(buttonByText('Reset').attributes('disabled')).toBeUndefined()
     const payload = await downloadJson()
     expect(payload.config.primaryColor).toBe('#123456')
   })

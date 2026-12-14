@@ -28,9 +28,44 @@ Die App hat fünf Tabs:
 1. Oben `Offline` wählen und den Datenmodus `JSON` oder `CSV` passend zu Ihrer Datei.
 2. `JSON hochladen` bzw. `CSV hochladen` und die Datei wählen. Zum Ausprobieren gibt es
    `Mit Beispieldaten arbeiten`.
-3. Im Tab `Editieren` ein Objekt in der Liste anklicken und rechts die Felder bearbeiten.
+3. Im Tab `Editieren` ein Objekt in der Liste anklicken und rechts die Felder bearbeiten. Felder mit Listen
+   oder Objekten (z. B. verlinkte Wikidata-Einträge oder Links) zeigen ihre Einträge als Kästchen mit Link;
+   bearbeiten lassen sie sich dort nicht (außer im Feldtyp `wikidata-autosuggest`).
 4. Am Ende `JSON herunterladen` (oder `CSV herunterladen`). Die Datei heißt wie die geladene, mit dem
    Zusatz `-edited`; mit `Dateiname mit Timestamp` kommen Datum und Uhrzeit dazu.
+
+### Andere Dateiformate (Plugins)
+
+Manche Installationen haben zusätzliche Import-Knöpfe neben `JSON hochladen`, z. B.
+`Wiki-Tabelle importieren`. Sie kommen aus Plugins, die nur für dieses Projekt eingebaut sind. Je nach
+Plugin öffnet der Knopf die Dateiauswahl oder einen Dialog: Text hineinkopieren (bei einer Wiki-Tabelle den
+Quelltext aus `Quelltext bearbeiten` der Wiki-Seite) und `Importieren`; `Oder Datei wählen …` liest statt
+dessen eine Datei ein. Eine Fehlermeldung (mit Zeilennummer) bleibt im Dialog stehen, der Text bleibt zum
+Korrigieren erhalten. Nach so einem Import ist der Datenmodus `JSON`: `JSON herunterladen` liefert sofort
+die JSON-Datei; nach dem Umschalten auf `CSV` liefert `CSV herunterladen` dieselben Daten als CSV.
+Was ein Plugin genau liest, steht in seiner README im Plugins-Repo.
+
+Ein Plugin kann auch **abgeleitete Werte** liefern. Dann ist der Editierbereich geteilt: links die Felder wie
+gewohnt, rechts die abgeleiteten Werte (bei schmalem Fenster darunter), z. B. unter `Für Wikidata` ein
+`label_de` „Juffrouw Anna (Schiff, 1760)“ aus Schiffsname und Baujahr. Die Werte ändern sich sofort mit den
+Feldern; `Kopieren` legt einen Wert in die Zwischenablage, `Alle kopieren` alle gefüllten Werte des Items
+(je Zeile Name und Wert, durch Tab getrennt; in eine Tabelle eingefügt zwei Spalten). Kopierte Werte
+zeigen `Kopiert`. **Nur kopierte Werte zählen:** Kopieren legt den Wert im Item ab (z. B. unter
+`Für Wikidata`); das ist eine Änderung (`Reset` nimmt sie zurück) und steht im Download. Berechnete, aber
+nicht kopierte Werte werden nirgends gespeichert. Ändert sich ein Feld danach, zeigt der Wert wieder
+`Kopieren`. Ein Klick auf `Kopiert` nimmt die Markierung zurück (z. B. nach einem versehentlichen
+`Alle kopieren`); bei `Alle kopieren` für alle Werte des Items. In der Item-Liste tragen Items mit kopierten Werten ein Badge, z. B. `Für Wikidata`; passt eine
+Kopie nicht mehr zum aktuellen Wert, steht `Für Wikidata (geändert)` (gestrichelt), der Tooltip zeigt alt
+und neu. Steht dort `–`, sagt der Hinweis darunter warum
+(z. B. `fehlt: Baujahr`). Kopierte Werte stehen im Download (`JSON herunterladen`, ebenso CSV) je Item unter
+einem eigenen Schlüssel, z. B. `"Für Wikidata": { "label_de": "…" }`. Wie die Werte gebildet werden, steht in
+der Grundkonfiguration des Projekts (siehe README des Plugins).
+
+Ein Plugin kann auch ein **Exportformat** liefern, z. B. `QuickStatements` hinter `JSON herunterladen`. Der
+Knopf öffnet einen Dialog mit dem Ergebnis für alle geladenen Items: oben, was exportiert und was
+übersprungen wurde (mit Item-Nummer und Grund), darunter der Text. `Kopieren` legt ihn in die
+Zwischenablage (für QuickStatements: unter https://quickstatements.toolforge.org/ einfügen),
+`Herunterladen` speichert ihn als Datei.
 
 **Wichtig:** Offline wird nichts automatisch gespeichert. Schließen oder Neuladen der Seite verwirft
 alles, was Sie nicht heruntergeladen haben (der Browser fragt vorher nach).
@@ -40,7 +75,7 @@ Was in der Datei landet:
 | Export | Enthält |
 |---|---|
 | JSON | Daten, Feldkonfiguration, Ersetzungsregeln, ausgesetzte Einträge, Viewer-Einstellungen |
-| CSV | nur die Daten |
+| CSV | nur die Daten; Listen und Objekte (z. B. Wikidata-Einträge) als JSON-Text in der Zelle |
 
 Wenn Sie später weiterarbeiten wollen, nehmen Sie JSON: Die Datei bringt beim nächsten Laden ihre
 Konfiguration wieder mit.
@@ -194,6 +229,8 @@ Datenbank. `Werte der Grundkonfiguration verwenden` nimmt die Vorgaben der Insta
 | Problem | Was tun |
 |---|---|
 | `Dateityp passt nicht zum gewählten Modus.` | Den Datenmodus (`JSON` / `CSV`) an die Datei anpassen und neu laden. |
+| `Bitte zuerst Text einfügen.` | Im Import-Dialog ist das Textfeld leer: Text einfügen oder `Oder Datei wählen …`. |
+| `Dateityp passt nicht zum gewählten Import.` | Der Plugin-Import erwartet eine andere Dateiendung (z. B. `.txt` oder `.wiki`); die Datei umbenennen oder den richtigen Knopf nehmen. |
 | Fehlermeldung unter der Liste nach dem Laden einer Datei (z. B. `JSON ist ungueltig`, `JSON-Config ist ungueltig: …`) | Die Datei ist kaputt oder ihre eingebettete Konfiguration ungültig. Nichts wurde geladen, Ihr bisheriger Stand ist unverändert. Die Meldung nennt die Stelle; Datei korrigieren oder eine andere wählen. |
 | `Für den Online-Modus wird ein gespeichertes Verbindungsprofil benötigt.` | Im Tab `Einstellungen` ein Profil speichern (siehe [Online arbeiten](#online-arbeiten-mit-der-datenbank)). |
 | `Anmeldung fehlgeschlagen.` | Zugangsdaten prüfen; ein Konto für den Viewer-Editor vergibt die Betreuung des Projekts. |

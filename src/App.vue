@@ -2,6 +2,7 @@
 //src\App.vue
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useViewerData } from './composables/useViewerData'
+import { useImportFormatImport } from './composables/useImportFormatImport'
 import { useDataImportExport } from './composables/useDataImportExport'
 import { useReplacementsApply } from './composables/useReplacementsApply'
 import { collectReplaceableFieldKeys } from './domain/replacementRules'
@@ -13,6 +14,10 @@ import { useDataTransferStore } from './stores/useDataTransferStore'
 import { useReplacementsStore } from './stores/useReplacementsStore'
 import DataTransferControls from './components/DataTransferControls.vue'
 import StartFromScratchModal from './components/StartFromScratchModal.vue'
+import ImportTextDialog from './components/ImportTextDialog.vue'
+import ExportTextDialog from './components/ExportTextDialog.vue'
+import { findImportFormat } from './plugins/importFormats'
+import { findExportFormat } from './plugins/exportFormats'
 import ConfirmDiscardModal from './components/ConfirmDiscardModal.vue'
 import LightboxModal from './components/LightboxModal.vue'
 import ListPanel from './components/ListPanel.vue'
@@ -155,6 +160,8 @@ const {
   importFromCsvText,
   selectItem,
   updateField,
+  recordCopiedValues,
+  forgetCopiedValues,
   applyReplacementsToLoadedItems,
   toggleSuspendEditingByUid,
   resetToImportedSnapshot,
@@ -408,6 +415,7 @@ const {
 
 const {
   onDataFileSelected,
+  openDataFromText,
   onDownload,
   onStartFromScratch,
   onReset: onDataReset,
@@ -444,11 +452,45 @@ const {
   onDataSourceOpened: () => hierarchy.resetSelection(),
 })
 
+const { onImportFormatFileSelected, onImportFormatTextSubmitted } = useImportFormatImport({
+  setDataMode,
+  setModeErrorMessage,
+  errorMessage,
+  t,
+  openDataFromText,
+})
+
 function onReset() {
   const hasReset = onDataReset()
   if (hasReset) {
     discardPendingChanges({ reason: 'reset' })
   }
+}
+
+// Paste dialog of a plugin import format (ImportTextDialog.vue).
+const importTextFormat = ref(null)
+const importTextError = ref('')
+
+function onImportTextOpen(formatId) {
+  importTextError.value = ''
+  importTextFormat.value = findImportFormat(formatId)
+}
+
+function onImportTextClose() {
+  importTextFormat.value = null
+}
+
+async function onImportTextSubmit(input) {
+  const result = await onImportFormatTextSubmitted(input)
+  if (result.ok) onImportTextClose()
+  else importTextError.value = result.error
+}
+
+// Result dialog of a plugin export format (ExportTextDialog.vue).
+const exportFormat = ref(null)
+
+function onExportFormatOpen(formatId) {
+  exportFormat.value = findExportFormat(formatId)
 }
 
 function onStartFromScratchOpen() {
@@ -630,7 +672,11 @@ const { isOnlineItemsLoading } = onlineSession
         <DataTransferControls :has-data="hasData" :is-dirty="hasPendingChanges"
           :app-mode="appMode"
           :show-sample-data-button="showSampleDataButton" :show-start-from-scratch-button="showStartFromScratchButton"
-          @file-selected="onDataFileSelected" @download="onDownload" @start-from-scratch="onStartFromScratchOpen"
+          @file-selected="onDataFileSelected"
+          @import-format-file-selected="({ file, formatId }) => onImportFormatFileSelected(file, formatId)"
+          @import-format-text-open="onImportTextOpen"
+          @export-format-open="onExportFormatOpen"
+          @download="onDownload" @start-from-scratch="onStartFromScratchOpen"
           @reset="onReset" @load-sample-data="onLoadSampleData" />
       </div>
     </header>
@@ -680,7 +726,9 @@ const { isOnlineItemsLoading } = onlineSession
             :item-has-pending-changes="selectedItemHasPendingChanges" :save-item="saveOnlineItemChanges"
             @previous="selectPreviousItem" @next="selectNextItem" @toggle-extended="toggleExtendedEditMode"
             @close="clearSelection" @field-change="onFieldChange" @accept-candidate="onAcceptCandidate"
-            @toggle-suspend="onSuspendEditingToggle" @open-lightbox="openLightbox" />
+            @toggle-suspend="onSuspendEditingToggle" @open-lightbox="openLightbox"
+            @record-copied="({ key, values }) => recordCopiedValues(key, values)"
+            @forget-copied="({ key, valueKeys }) => forgetCopiedValues(key, valueKeys)" />
 
           <section class="status-panel">
             <div>
@@ -737,5 +785,8 @@ const { isOnlineItemsLoading } = onlineSession
 
     <StartFromScratchModal :is-open="isStartFromScratchModalOpen" :error-message="startFromScratchModalError"
       @close="onStartFromScratchClose" @submit="onStartFromScratchSubmit" />
+    <ImportTextDialog :format="importTextFormat" :error-message="importTextError"
+      @close="onImportTextClose" @submit="onImportTextSubmit" />
+    <ExportTextDialog :format="exportFormat" :items="rawItems" @close="exportFormat = null" />
   </div>
 </template>

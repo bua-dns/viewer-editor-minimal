@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12 - Plugins for project-specific features
+
+- Features that only one project needs can now come as a plugin from a separate repo
+  (`../viewer-editor-plugins/`) instead of growing the editor. A project turns a plugin on in its
+  `project.json` (`"plugins": ["wikitable-import"]`); the generic build has none.
+- A plugin can add an import format: an extra button next to `JSON hochladen`. It opens the file dialog or,
+  for formats that take text (like the wiki table), a dialog to paste the text; a file can still be chosen
+  there. Errors stay in the dialog with the text, so it can be fixed and imported again. The imported data
+  can be downloaded as JSON at once, or as CSV after switching to `CSV`.
+- The download button is active as soon as data is loaded, also without changes. Before, a download with
+  timestamp marked the data as saved and disabled the button, so the same data could not be downloaded
+  in the second format.
+- Plugin settings go into the basic config under `plugins.<plugin-id>`.
+- The CSV export writes lists and objects (e.g. Wikidata items) as JSON text instead of `[object Object]`.
+- Lists and objects in the editor are shown readably instead of as JSON: Wikidata items as their label with
+  the Q-id, linked to Wikidata; links `{ url, label }` and Wikipedia sitelinks as linked labels. The item
+  list shows their labels too (before: `[object Object]`). Other shapes stay JSON.
+- A plugin can derive values from an item's fields (e.g. a Wikidata label "Juffrouw Anna (Schiff, 1760)"
+  from ship name and year). The editing area then has a second column on the right with these values, each
+  with a `Kopieren` button, and `Alle kopieren` for all of them (one `key<TAB>value` line each); they update
+  as the fields change. Only copied values count: copying records them in the item (e.g. under
+  `Für Wikidata`), as a change that `Reset` undoes and that the download (JSON and CSV) carries; the button
+  shows `Kopiert` while the copy matches the value; clicking `Kopiert` undoes the copy. The item list marks items with copied values by a badge
+  (`Für Wikidata`, or dashed `Für Wikidata (geändert)` when a copy no longer matches, old and new as
+  tooltip).
+- A plugin can add an export format, e.g. `QuickStatements`: a button after the download opens a dialog with
+  the result for all loaded items (what was exported, what was skipped and why) and buttons to copy or
+  download it.
+
 ## 2026-12 - Large files stay usable
 
 - The item list shows 200 items at first and adds 200 more as you scroll (or with `Weitere anzeigen` at the

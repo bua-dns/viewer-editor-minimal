@@ -394,6 +394,33 @@ export function useViewerData(options = {}) {
     return createCsvTextFromItems(rawItems.value)
   }
 
+  // Values copied in the derived values column (plugins/derivedValues.js) are recorded in the selected
+  // item under `key`, merged with those copied before; a change like any other (Reset, download).
+  function recordCopiedValues(key, values) {
+    const item = selectedViewItem.value ? rawItems.value[selectedViewItem.value._index] : null
+    if (!item) return false
+    const current = isPlainObject(item[key]) ? item[key] : {}
+    const isNew = Object.entries(values).some(([valueKey, value]) => current[valueKey] !== value)
+    if (!isNew) return false
+    item[key] = { ...current, ...values }
+    refreshSearchText(selectedViewItem.value, item)
+    isDirty.value = true
+    return true
+  }
+
+  // Undoes copies on the selected item: drops `valueKeys` from item[key], and the key when it is empty.
+  function forgetCopiedValues(key, valueKeys) {
+    const item = selectedViewItem.value ? rawItems.value[selectedViewItem.value._index] : null
+    if (!item || !isPlainObject(item[key])) return false
+    const remaining = Object.fromEntries(Object.entries(item[key]).filter(([valueKey]) => !valueKeys.includes(valueKey)))
+    if (Object.keys(remaining).length === Object.keys(item[key]).length) return false
+    if (Object.keys(remaining).length) item[key] = remaining
+    else delete item[key]
+    refreshSearchText(selectedViewItem.value, item)
+    isDirty.value = true
+    return true
+  }
+
   function createSuspendedItemsPayload() {
     return cloneData(suspendedItemIndices.value)
   }
@@ -483,6 +510,8 @@ export function useViewerData(options = {}) {
     importFromCsvText,
     selectItem,
     updateField,
+    recordCopiedValues,
+    forgetCopiedValues,
     applyReplacementsToLoadedItems,
     toggleSuspendEditingByUid,
     resetToImportedSnapshot,

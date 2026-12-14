@@ -287,6 +287,62 @@
     "de": "Dateityp passt nicht zum gewählten Modus.",
     "en": "File type does not match selected mode."
   },
+  "importFormatFileTypeError": {
+    "de": "Dateityp passt nicht zum gewählten Import.",
+    "en": "File type does not match the selected import."
+  },
+  "importFormatError": {
+    "de": "Die Datei konnte nicht gelesen werden.",
+    "en": "The file could not be read."
+  },
+  "importFormatEmptyText": {
+    "de": "Bitte zuerst Text einfügen.",
+    "en": "Please paste some text first."
+  },
+  "importTextLabel": {
+    "de": "Quelltext einfügen",
+    "en": "Paste the source text"
+  },
+  "importTextChooseFile": {
+    "de": "Oder Datei wählen …",
+    "en": "Or choose a file …"
+  },
+  "importTextSubmit": {
+    "de": "Importieren",
+    "en": "Import"
+  },
+  "derivedValuesCopy": {
+    "de": "Kopieren",
+    "en": "Copy"
+  },
+  "derivedValuesCopyAll": {
+    "de": "Alle kopieren",
+    "en": "Copy all"
+  },
+  "derivedValuesUncopyHint": {
+    "de": "Klicken, um die Markierung als kopiert zu entfernen",
+    "en": "Click to remove the copied mark"
+  },
+  "derivedValuesChanged": {
+    "de": "geändert",
+    "en": "changed"
+  },
+  "derivedValuesCopied": {
+    "de": "Kopiert",
+    "en": "Copied"
+  },
+  "exportFormatDownload": {
+    "de": "Herunterladen",
+    "en": "Download"
+  },
+  "exportFormatError": {
+    "de": "Export fehlgeschlagen:",
+    "en": "Export failed:"
+  },
+  "derivedValuesError": {
+    "de": "Werte konnten nicht abgeleitet werden:",
+    "en": "Values could not be derived:"
+  },
   "sampleDataLoadError": {
     "de": "Beispieldaten konnten nicht geladen werden.",
     "en": "Could not load sample data."
