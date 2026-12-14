@@ -319,6 +319,10 @@
     "de": "Alle kopieren",
     "en": "Copy all"
   },
+  "derivedValuesPartial": {
+    "de": "unvollständig",
+    "en": "incomplete"
+  },
   "derivedValuesCopied": {
     "de": "Kopiert",
     "en": "Copied"

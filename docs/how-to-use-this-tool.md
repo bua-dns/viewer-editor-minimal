@@ -50,7 +50,10 @@ gewohnt, rechts die abgeleiteten Werte (bei schmalem Fenster darunter), z. B. un
 `label_de` „Juffrouw Anna (Schiff, 1760)“ aus Schiffsname und Baujahr. Die Werte ändern sich sofort mit den
 Feldern; `Kopieren` legt einen Wert in die Zwischenablage, `Alle kopieren` alle gefüllten Werte des Items
 (je Zeile Name und Wert, durch Tab getrennt; in eine Tabelle eingefügt zwei Spalten). Kopierte Werte
-zeigen `Kopiert`, bis sich der Wert ändert oder ein anderes Item geöffnet wird. Steht dort `–`, sagt der Hinweis darunter warum
+zeigen `Kopiert`, bis sich der Wert ändert oder ein anderes Item geöffnet wird. In der Item-Liste trägt
+jedes Item mit solchen Werten ein Badge mit dem Titel der Spalte, z. B. `Für Wikidata`; fehlen einzelne
+Werte, steht `Für Wikidata (unvollständig)` (gestrichelt), und der Tooltip nennt, was fehlt (z. B.
+`label_de: fehlt: Baujahr`). Items ohne Badge brauchen nichts, z. B. schon verknüpfte Schiffe. Steht dort `–`, sagt der Hinweis darunter warum
 (z. B. `fehlt: Baujahr`). Je nach Plugin stehen die Werte auch im Download (`JSON herunterladen`, ebenso
 CSV), je Item unter einem eigenen Schlüssel, z. B. `"Für Wikidata": { "label_de": "…" }`; sie werden bei
 jedem Download neu berechnet. Wie sie gebildet werden, steht in der Grundkonfiguration des Projekts (siehe

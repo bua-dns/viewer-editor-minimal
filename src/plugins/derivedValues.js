@@ -68,6 +68,17 @@ function withExportedValues(item, providers) {
   return next
 }
 
+/**
+ * For the list badge: { filled: false } when the provider derives no filled value for the item;
+ * else { filled: true, missing: [hints of the values that stay empty] } (e.g. "fehlt: Baujahr").
+ */
+export function describeDerivedValues(provider, item) {
+  const { values } = deriveValues(provider, item)
+  if (!values.some((entry) => entry.value)) return { filled: false, missing: [] }
+  const missing = values.filter((entry) => !entry.value).map((entry) => `${entry.key}: ${entry.hint || '–'}`)
+  return { filled: true, missing }
+}
+
 /** The items for a download, with the derived values of every provider that has an `exportKey`. */
 export function addDerivedValuesForExport(items, providers = getDerivedValueProviders()) {
   const exporting = providers.filter((provider) => provider.exportKey)

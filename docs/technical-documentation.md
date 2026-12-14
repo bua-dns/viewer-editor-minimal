@@ -172,6 +172,9 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   (`addDerivedValuesForExport()`), bei jedem Download neu berechnet; ohne gefüllten Wert fehlt der Schlüssel.
   Die geladenen Items bleiben unverändert, und `ItemSidebar.vue` blendet den Schlüssel bei den Feldeditoren
   aus (`getDerivedExportKeys()`), damit eine wieder geladene Datei ihn nicht doppelt zeigt.
+  In der Liste zeigt `DerivedValuesBadge.vue` (in `ListItems.vue`, Zeilen und Karten) den Titel des Anbieters
+  als Badge, sobald er für das Item mindestens einen gefüllten Wert liefert; bleiben andere Werte leer,
+  gestrichelt mit `derivedValuesPartial` und den Hinweisen als Tooltip (`describeDerivedValues()`).
 - **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
   geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems)` auf
   (`buildExport()` in `src/plugins/exportFormats.js`) und zeigt `summary` (Zeilen, z. B. was übersprungen
@@ -286,6 +289,8 @@ Entscheidungen und Fallstricke:
   `assets/styles/components/` teilt er mit `ImportTextDialog.vue`
 - `DerivedValuesPanel.vue` - rechte Spalte des Editierbereichs: abgeleitete Werte aus Plugins mit
   `Kopieren`-Knopf (siehe [Plugins](#plugins))
+- `DerivedValuesBadge.vue` - Badge in der Item-Liste: das Item hat abgeleitete Werte (vollständig oder
+  `unvollständig`, Tooltip mit den fehlenden)
 - `ComplexValueView.vue` - Lese-Anzeige für Listen und Objekte in der Sidebar (Labels mit Link statt JSON)
 - `ItemFieldEditor.vue` - Sidebar-Feldeditor; rendert Felder über die Registry und optional die
   Raw-Data-Dev-Preview

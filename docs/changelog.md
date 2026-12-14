@@ -22,7 +22,8 @@
   with a `Kopieren` button, and `Alle kopieren` for all of them (one `key<TAB>value` line each); they update
   as the fields change. A copied value keeps showing `Kopiert` until it changes or another item is opened.
   A plugin can have the values written into the download (JSON and CSV), e.g. under `Für Wikidata` in each
-  item.
+  item. The item list marks items with such values by a badge (`Für Wikidata`, or dashed
+  `Für Wikidata (unvollständig)` with the missing values as tooltip).
 - A plugin can add an export format, e.g. `QuickStatements`: a button after the download opens a dialog with
   the result for all loaded items (what was exported, what was skipped and why) and buttons to copy or
   download it.
