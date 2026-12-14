@@ -38,6 +38,14 @@ describe('csvFormat', () => {
     expect(record.cells).toEqual(values.map((value) => value.replace(/\r\n/g, '\n')))
   })
 
+  test('toCsvCell writes objects and arrays as JSON text', () => {
+    const items = [{ id: 'Q1792', label: 'Gdańsk' }]
+    const [record] = parseCsvRecords([toCsvCell(items), toCsvCell({ url: 'https://x.org', label: 'x' })].join(','))
+    expect(JSON.parse(record.cells[0])).toEqual(items)
+    expect(JSON.parse(record.cells[1])).toEqual({ url: 'https://x.org', label: 'x' })
+    expect(toCsvCell(null)).toBe('')
+  })
+
   test('splitCsvLine returns the cells of one line', () => {
     expect(splitCsvLine('A1,"Oak, Large"')).toEqual(['A1', 'Oak, Large'])
     expect(splitCsvLine('')).toEqual([''])

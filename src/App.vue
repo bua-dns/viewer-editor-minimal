@@ -2,6 +2,7 @@
 //src\App.vue
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useViewerData } from './composables/useViewerData'
+import { useImportFormatImport } from './composables/useImportFormatImport'
 import { useDataImportExport } from './composables/useDataImportExport'
 import { useReplacementsApply } from './composables/useReplacementsApply'
 import { collectReplaceableFieldKeys } from './domain/replacementRules'
@@ -408,6 +409,7 @@ const {
 
 const {
   onDataFileSelected,
+  openDataFromText,
   onDownload,
   onStartFromScratch,
   onReset: onDataReset,
@@ -442,6 +444,15 @@ const {
   setDataSourceViewerSettings,
   // Called before the new data's config is applied, so the hierarchy watchers see the reset first.
   onDataSourceOpened: () => hierarchy.resetSelection(),
+})
+
+const { onImportFormatFileSelected } = useImportFormatImport({
+  setDataMode,
+  setModeErrorMessage,
+  errorMessage,
+  isDirty,
+  t,
+  openDataFromText,
 })
 
 function onReset() {
@@ -630,7 +641,9 @@ const { isOnlineItemsLoading } = onlineSession
         <DataTransferControls :has-data="hasData" :is-dirty="hasPendingChanges"
           :app-mode="appMode"
           :show-sample-data-button="showSampleDataButton" :show-start-from-scratch-button="showStartFromScratchButton"
-          @file-selected="onDataFileSelected" @download="onDownload" @start-from-scratch="onStartFromScratchOpen"
+          @file-selected="onDataFileSelected"
+          @import-format-file-selected="({ file, formatId }) => onImportFormatFileSelected(file, formatId)"
+          @download="onDownload" @start-from-scratch="onStartFromScratchOpen"
           @reset="onReset" @load-sample-data="onLoadSampleData" />
       </div>
     </header>

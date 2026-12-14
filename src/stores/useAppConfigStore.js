@@ -65,6 +65,11 @@ function normalizeLanguageMap(value) {
   return entries.length ? Object.fromEntries(entries) : null
 }
 
+function normalizePluginSettings(value) {
+  if (!isPlainObject(value)) return {}
+  return Object.fromEntries(Object.entries(value).filter(([, settings]) => isPlainObject(settings)))
+}
+
 export function normalizeBasicConfig(input = {}) {
   const source = isPlainObject(input) ? input : {}
   return {
@@ -86,6 +91,8 @@ export function normalizeBasicConfig(input = {}) {
     ),
     // Per-deployment app title; wins over `wording.appTitle` of the data source.
     appTitle: normalizeLanguageMap(source.appTitle),
+    // Settings of the plugins compiled into the build, one block per plugin id.
+    plugins: normalizePluginSettings(source.plugins),
   }
 }
 
@@ -95,6 +102,7 @@ function dropUnsetCollectionKeys(config) {
   if (!next.primaryCollection) delete next.primaryCollection
   if (!next.secondaryCollections.length) delete next.secondaryCollections
   if (!next.appTitle) delete next.appTitle
+  if (!Object.keys(next.plugins).length) delete next.plugins
   return next
 }
 
@@ -126,6 +134,8 @@ const basicConfigSource = ref('defaults')
 const lastBasicConfigLoadError = ref(null)
 const language = ref(basicConfig.value.language)
 const localWording = ref({})
+// Default texts of plugins (`plugin.<id>.*`); the local and the backend wording override them.
+const pluginWording = ref({})
 const onlineWording = ref({})
 
 async function fetchPublicJson(fileName) {
@@ -271,7 +281,7 @@ const dataInspectionMode = computed(() => effectiveViewerSettings.value.dataInsp
 
 const mergedWording = computed(() => {
   const backend = normalizeWordingDictionary(onlineWording.value)
-  const merged = { ...localWording.value }
+  const merged = { ...pluginWording.value, ...localWording.value }
 
   Object.entries(backend).forEach(([key, backendEntry]) => {
     if (localWordingOverrideKeys.has(key)) {
@@ -298,6 +308,14 @@ function setLocalWording(nextWording) {
 
 function setOnlineWording(nextWording) {
   onlineWording.value = normalizeWordingDictionary(nextWording)
+}
+
+function addPluginWording(wording) {
+  pluginWording.value = { ...pluginWording.value, ...normalizeWordingDictionary(wording) }
+}
+
+function getPluginConfig(pluginId) {
+  return basicConfig.value.plugins[pluginId] || {}
 }
 
 function clearOnlineWording() {
@@ -341,6 +359,8 @@ export function useAppConfigStore() {
     setLocalWording,
     setOnlineWording,
     clearOnlineWording,
+    addPluginWording,
+    getPluginConfig,
     t,
   }
 }

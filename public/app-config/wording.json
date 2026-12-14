@@ -287,6 +287,14 @@
     "de": "Dateityp passt nicht zum gewählten Modus.",
     "en": "File type does not match selected mode."
   },
+  "importFormatFileTypeError": {
+    "de": "Dateityp passt nicht zum gewählten Import.",
+    "en": "File type does not match the selected import."
+  },
+  "importFormatError": {
+    "de": "Die Datei konnte nicht gelesen werden.",
+    "en": "The file could not be read."
+  },
   "sampleDataLoadError": {
     "de": "Beispieldaten konnten nicht geladen werden.",
     "en": "Could not load sample data."

@@ -179,6 +179,15 @@ export function useDataImportExport({
     initializeUserConfigForCurrentData()
   }
 
+  // Opens the text as the new data source and applies its config; false when it was rejected.
+  async function openDataFromText(text, fileName) {
+    const hadDataBefore = rawItems.value.length > 0
+    if (!parseDataFileContent(text, fileName)) return false
+    prepareFieldConfigForNewData(hadDataBefore)
+    await applyImportedConfigIfPresent()
+    return true
+  }
+
   async function onDataFileSelected(file) {
     if (!isSelectedFileTypeMatchingMode(file.name)) {
       setModeErrorMessage(t('uploadModeMismatchError', 'Dateityp passt nicht zum gewaehlten Modus.'))
@@ -187,12 +196,7 @@ export function useDataImportExport({
 
     const text = await file.text()
     setModeErrorMessage('')
-    const hadDataBefore = rawItems.value.length > 0
-    const success = parseDataFileContent(text, file.name)
-    if (!success) return
-
-    prepareFieldConfigForNewData(hadDataBefore)
-    await applyImportedConfigIfPresent()
+    await openDataFromText(text, file.name)
   }
 
   async function onLoadSampleData() {
@@ -301,6 +305,7 @@ export function useDataImportExport({
 
   return {
     onDataFileSelected,
+    openDataFromText,
     onLoadSampleData,
     onDownload,
     onStartFromScratch,

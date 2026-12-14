@@ -124,6 +124,44 @@ Build: `base` `/viewer-editor/`, Ausgabe `dist/`. Jeder andere Modus ist ein Pro
   in `vite.config.js`. Tests: `build-tools/projectMode.test.js`.
 - Deployment bleibt manuell (Inhalt von `dist-projects/<project>/` hochladen).
 
+### Plugins
+
+Anforderungen, die nur ein Projekt braucht, kommen nicht in den Kern, sondern als Plugin in ein eigenes
+Repo. **Regel:** Ein Plugin wird es, wenn die Funktion nur für einen Datenbestand oder ein Projekt Sinn
+ergibt, von einem externen Dienst oder einer schweren Bibliothek abhängt, die andere Projekte nicht
+brauchen, oder einen Feldtyp, Tab, ein Importformat oder einen Config-Schlüssel bringt, den die meisten
+nie nutzen. In den Kern gehört, was mindestens zwei Projekten allein durch Konfiguration nützt und auf
+generischen Datenformen arbeitet. Im Zweifel zuerst Plugin: ein bewährtes Plugin in den Kern zu holen ist
+billig, eine Kernfunktion wieder zu entfernen nicht.
+
+- **Wo die Plugins liegen:** im Repo `../viewer-editor-plugins/<id>/index.js` (anderer Ort:
+  `VIEWER_EDITOR_PLUGINS_DIR=<pfad>` in der `.env.local` dieses Repos).
+- **Einschalten:** pro Projekt in `project.json`: `"plugins": ["wikitable-import"]`. Der generische Build
+  hat nie Plugins.
+- **Build-Zeit, nicht Laufzeit:** `build-tools/pluginLoader.js` erzeugt das virtuelle Modul
+  `virtual:viewer-editor-plugins` (`import … from '<pfad>/index.js'`, `export default [...]`); `main.js`
+  importiert es. Eine Plugin-Änderung braucht also einen neuen Build. `resolve.dedupe: ['vue']` hält eine
+  Vue-Instanz, `server.fs.allow` lässt den Dev-Server die Dateien außerhalb des Repos ausliefern. Fehlt ein
+  Plugin oder ist eine Id ungültig, bricht der Build ab und nennt die vorhandenen Plugins.
+- **Start:** `main.js` lädt erst die Grundkonfiguration, dann `installPlugins()`
+  (`src/plugins/pluginHost.js`), dann mountet es die App. Danach nimmt die Registry keine Formate mehr an.
+- **Plugin-Vertrag (API-Version 1):** `export default { id, apiVersion: 1, setup(host) }`. Ein Plugin
+  sieht nur `host`, nie Stores oder Composables:
+
+  | `host.…` | Zweck |
+  |---|---|
+  | `importFormats.register({ id, labelKey, labelFallback, extensions, parse })` | ein Importformat, siehe [9.5](#95-importformate-aus-plugins) |
+  | `wording.add({ 'plugin.<id>.<handle>': { de, en } })` | Standardtexte; nur Schlüssel unter `plugin.<id>.` werden übernommen, `wording.json` des Projekts überschreibt sie |
+  | `config.get()` | der Block `plugins.<id>` der Grundkonfiguration, sonst `{}` |
+
+- **Fehler:** Ein Plugin mit anderer `apiVersion` oder einem `setup`, das wirft, wird übersprungen und per
+  `console.warn` gemeldet; die App startet trotzdem. Plugins laufen mit allen Rechten der Seite (eigener,
+  vertrauenswürdiger Code, keine Sandbox).
+- **Neue Erweiterungspunkte** (Feldtypen, Tabs, Item-Aktionen, Daten-Hooks) kommen erst, wenn ein Plugin
+  sie braucht; `PLUGIN_API_VERSION` steigt bei jeder Änderung, die bestehende Plugins bricht.
+- Tests: `src/plugins/pluginHost.test.js` (Vertrag, mit dem Fixture-Plugin
+  `test/fixtures/plugins/fixture-format/`), `build-tools/pluginLoader.test.js`.
+
 ### Admin-Skripte (`build-tools/`)
 
 Bedienung, Optionen, Exit-Codes und Fehlerbilder stehen in der
@@ -190,6 +228,7 @@ Entscheidungen und Fallstricke:
 - `index.html` - Einstiegspunkt mit Mount-Node `#app`
 - `vite.config.js` - Vite-Konfiguration (Vue-Plugin, `base`, Projekt-Modi)
 - `build-tools/projectMode.js` - Projekt-Modi: Projektordner auflösen, `public/`-Overlay, `index.html`-Titel/Favicon
+- `build-tools/pluginLoader.js` - Plugins eines Projekts auflösen, virtuelles Modul `virtual:viewer-editor-plugins`
 - `build-tools/projectCreate*.js`, `createProject.js` - neues Projekt anlegen (`pnpm project:create`)
 - `package.json` / `pnpm-lock.yaml` - Abhängigkeiten und Skripte
 - `CLAUDE.md` - Arbeitsregeln für Claude Code, u. a. welche Doku bei welcher Änderung mitzieht
@@ -253,6 +292,7 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useViewerData.js` - Datenmodell, Import/Parsing, Validierung, Suche, Sortierung, Edit-Logik;
   `selectItem` nimmt ein ausgesetztes Item bei der Auswahl wieder auf (nicht beim erneuten Wählen desselben)
 - `useDataImportExport.js` - Datei-Import/Export-Flow, Beispieldaten, Start-from-Scratch, Reset
+- `useImportFormatImport.js` - Import über ein Format aus einem Plugin (siehe [9.5](#95-importformate-aus-plugins))
 - `useFieldMapping.js` - Label-/Placeholder-/Hint-/Sortier-Mapping und Binding an die Feld-Registry
 - `useSelectionNavigation.js` - Auswahlindex, Vor/Zurück-Navigation, Auswahl aufheben
 - `useIncrementalList.js` - rendert eine lange Liste blockweise: ein `IntersectionObserver` auf ein
@@ -366,6 +406,11 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `fieldRegistry.js` - zentrale Registry und Field-Contract (Rendering, Defaults, Value-Mapping)
 - `wikidataAutosuggestField.js` - Registry-Eintrag und Wertnormalisierung für `wikidata-autosuggest`
 
+### Plugins (`src/plugins/`)
+
+- `pluginHost.js` - `installPlugins()`, `PLUGIN_API_VERSION`, das `host`-Objekt für Plugins
+- `importFormats.js` - Registry der Importformate aus Plugins
+
 ### Services (`src/services/`)
 
 - `strapiApi.js` - Basis des Strapi-HTTP-Zugriffs (`strapiFetchJson` mit Timeout und Fehlerform), Login,
@@ -476,6 +521,7 @@ Der Dateiname ist fest: `viewer-editor-app-config.v1.json` (`BASIC_CONFIG_FILE` 
 | `primaryCollection` | Name eines JSON-Props von `viewer-setting` (`''`) | schaltet das Collection-Layout ein: diese Collection ist die Liste; ohne Wert gilt `viewer-setting.settings`, siehe [12.13](#1213-collection-layout-und-verknüpfte-items) |
 | `secondaryCollections` | Liste von Prop-Namen (`[]`) | Collections, deren verknüpfte Items unter dem gewählten Item erscheinen (nur mit `primaryCollection`) |
 | `appTitle` | Sprachmap oder `null` | App-Titel des Deployments; schlägt `wording.appTitle` der Datenquelle |
+| `plugins` | Objekt `{ <plugin-id>: { … } }` (`{}`) | Einstellungen der eingebauten Plugins, je Plugin ein Block; das Plugin liest ihn mit `host.config.get()`, siehe [Plugins](#plugins) |
 
 - **Laden:** `main.js` ruft `loadBasicConfig()` auf und mountet die App erst danach. Grundkonfiguration
   und `wording.json` werden parallel über `resolvePublicConfigUrls(..., 'app-config')` und
@@ -966,6 +1012,20 @@ nicht-JSON-Typen (`Date`, `Map`, Funktionen).
   replacements: { allFields: {} } }`, importiert es über den normalen JSON-Pfad und markiert den Stand
   als dirty.
 
+### 9.5 Importformate aus Plugins
+
+- Ein Plugin registriert ein Format (`host.importFormats.register`); `DataTransferControls.vue` zeigt je Format
+  einen Knopf (`t(labelKey, labelFallback)`) und öffnet die Dateiauswahl mit `accept` = `extensions`.
+- `onImportFormatFileSelected(file, formatId)` (`useImportFormatImport.js`) prüft die Endung, ruft
+  `parse(text, fileName)` auf und erwartet `{ ok: true, payload: { data, config? } }` oder
+  `{ ok: false, error }` (eine geworfene Exception zählt als Fehler). Bei Fehler bleibt der alte Stand
+  erhalten und `error` steht unter der Liste.
+- Das Payload geht als JSON-Text durch `openDataFromText` aus `useDataImportExport`, denselben Weg wie ein
+  JSON-Import (wie Start-from-Scratch): der
+  Datenmodus wechselt auf `json`, damit eine mitgelieferte `config` angewendet wird; der Dateiname wird zu
+  `<name>.json`. Danach ist `isDirty` gesetzt, damit der Download sofort aktiv ist.
+- JSON und CSV sind nicht in dieser Registry: sie sind die Datenmodi und bestimmen auch das Exportformat.
+
 ---
 
 ## 10 Export und Reset
@@ -975,6 +1035,7 @@ nicht-JSON-Typen (`Date`, `Map`, Funktionen).
   `{ data: <items>, config: <user-config>, suspendedItems: <number[]>, replacements: <replacements> }`.
   `config` enthält neben der Feldkonfiguration die Viewer-Einstellungen, die die Datenquelle überschreibt.
 - **CSV-Export** schreibt nur Nutzdaten (ohne Config, ohne `replacements`, ohne `suspendedItems`).
+  Objekte und Arrays stehen als JSON-Text in der Zelle (`toCsvCell` in `src/domain/csvFormat.js`).
 - Vor jedem Download (JSON und CSV) wird eine noch nicht angewendete User-Config automatisch auf
   `rawItems` angewendet, damit Exportdaten und Konfigurationsstand nicht auseinanderlaufen.
 - Der Download läuft über die zentrale Helper-Funktion `triggerBrowserDownload` (`Blob` + temporärer Link).
@@ -1949,7 +2010,8 @@ Formularzustand, nicht über Layout-Klassen:
 
 **Nicht getestet:** die übrigen Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
 `missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab
-`Konfiguration` und das Layout (Sticky-Stack, Container Queries).
+`Konfiguration` und das Layout (Sticky-Stack, Container Queries), die Plugin-Importknöpfe in
+`DataTransferControls.vue` (der Importweg dahinter ist in `useImportFormatImport.test.js` getestet).
 
 ---
 
@@ -1982,6 +2044,8 @@ Formularzustand, nicht über Layout-Klassen:
 
 ## 18 Erweiterungspunkte
 
+- Weitere Plugin-Erweiterungspunkte (siehe [Plugins](#plugins)): Feldtypen aus Plugins brauchen zuerst,
+  dass die typspezifische Logik außerhalb von `fieldRegistry.js` hinter den Contract wandert
 - Schema-basierte Feldvalidierung (z. B. pro Key-Regeln)
 - Undo/Redo statt nur globalem Reset
 - Virtuelles Scrolling/Pagination für große Datensätze in der Liste

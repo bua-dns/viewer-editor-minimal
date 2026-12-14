@@ -94,7 +94,12 @@ describe('resolveProject', () => {
 
 describe('readProjectConfig', () => {
   test('uses defaults when project.json is missing', () => {
-    expect(readProjectConfig(tempRoot)).toEqual({ base: '', title: '', favicon: '' })
+    expect(readProjectConfig(tempRoot)).toEqual({ base: '', title: '', favicon: '', plugins: [] })
+  })
+
+  test('reads the plugin ids', () => {
+    writeFile('project.json', '{"plugins":["wikitable-import"]}')
+    expect(readProjectConfig(tempRoot).plugins).toEqual(['wikitable-import'])
   })
 
   test('strips a leading slash from the favicon path', () => {

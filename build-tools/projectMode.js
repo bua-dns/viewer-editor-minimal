@@ -4,6 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { isPlainObject } from '../src/domain/objects.js'
+import { readPluginIds } from './pluginLoader.js'
 
 // Modes Vite and Vitest use on their own; they keep the generic build.
 const GENERIC_MODES = new Set(['development', 'production', 'test'])
@@ -12,7 +13,7 @@ export const PROJECTS_DIR_ENV_KEY = 'VIEWER_EDITOR_PROJECTS_DIR'
 const PROJECT_FILE = 'project.json'
 const PROJECT_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]*$/i
 const SECRET_LOOKING_KEY = /TOKEN|SECRET|PASSWORD|PRIVATE|API_?KEY/i
-const DEFAULT_PROJECT_CONFIG = { base: '', title: '', favicon: '' }
+const DEFAULT_PROJECT_CONFIG = { base: '', title: '', favicon: '', plugins: [] }
 
 export function isProjectMode(mode) {
   return Boolean(mode) && !GENERIC_MODES.has(mode)
@@ -36,7 +37,7 @@ function readStringOption(config, key, fileName) {
 // project.json is optional; every key has a default.
 export function readProjectConfig(projectDir) {
   const fileName = path.join(projectDir, PROJECT_FILE)
-  if (!fs.existsSync(fileName)) return { ...DEFAULT_PROJECT_CONFIG }
+  if (!fs.existsSync(fileName)) return { ...DEFAULT_PROJECT_CONFIG, plugins: [] }
 
   let parsed
   try {
@@ -52,6 +53,7 @@ export function readProjectConfig(projectDir) {
     base: readStringOption(parsed, 'base', fileName),
     title: readStringOption(parsed, 'title', fileName),
     favicon: readStringOption(parsed, 'favicon', fileName).replace(/^\/+/, ''),
+    plugins: readPluginIds(parsed.plugins, fileName),
   }
 }
 
@@ -147,6 +149,7 @@ export function projectModePlugin(project, mergeArgs) {
         )
       }
       config.logger.info(`[project ${project.name}] ${project.dir}`)
+      if (project.plugins.length) config.logger.info(`[project ${project.name}] plugins: ${project.plugins.join(', ')}`)
     },
     configureServer(server) {
       watchAndRemerge(server, mergeArgs)

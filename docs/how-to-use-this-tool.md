@@ -32,6 +32,14 @@ Die App hat fünf Tabs:
 4. Am Ende `JSON herunterladen` (oder `CSV herunterladen`). Die Datei heißt wie die geladene, mit dem
    Zusatz `-edited`; mit `Dateiname mit Timestamp` kommen Datum und Uhrzeit dazu.
 
+### Andere Dateiformate (Plugins)
+
+Manche Installationen haben zusätzliche Import-Knöpfe neben `JSON hochladen`, z. B.
+`Wiki-Tabelle importieren`. Sie kommen aus Plugins, die nur für dieses Projekt eingebaut sind. Nach so
+einem Import ist der Datenmodus `JSON` und die Daten gelten als geändert: `JSON herunterladen` liefert sofort
+die JSON-Datei; nach dem Umschalten auf `CSV` liefert `CSV herunterladen` dieselben Daten als CSV.
+Was ein Plugin genau liest, steht in seiner README im Plugins-Repo.
+
 **Wichtig:** Offline wird nichts automatisch gespeichert. Schließen oder Neuladen der Seite verwirft
 alles, was Sie nicht heruntergeladen haben (der Browser fragt vorher nach).
 
@@ -40,7 +48,7 @@ Was in der Datei landet:
 | Export | Enthält |
 |---|---|
 | JSON | Daten, Feldkonfiguration, Ersetzungsregeln, ausgesetzte Einträge, Viewer-Einstellungen |
-| CSV | nur die Daten |
+| CSV | nur die Daten; Listen und Objekte (z. B. Wikidata-Einträge) als JSON-Text in der Zelle |
 
 Wenn Sie später weiterarbeiten wollen, nehmen Sie JSON: Die Datei bringt beim nächsten Laden ihre
 Konfiguration wieder mit.
@@ -194,6 +202,7 @@ Datenbank. `Werte der Grundkonfiguration verwenden` nimmt die Vorgaben der Insta
 | Problem | Was tun |
 |---|---|
 | `Dateityp passt nicht zum gewählten Modus.` | Den Datenmodus (`JSON` / `CSV`) an die Datei anpassen und neu laden. |
+| `Dateityp passt nicht zum gewählten Import.` | Der Plugin-Import erwartet eine andere Dateiendung (z. B. `.txt` oder `.wiki`); die Datei umbenennen oder den richtigen Knopf nehmen. |
 | Fehlermeldung unter der Liste nach dem Laden einer Datei (z. B. `JSON ist ungueltig`, `JSON-Config ist ungueltig: …`) | Die Datei ist kaputt oder ihre eingebettete Konfiguration ungültig. Nichts wurde geladen, Ihr bisheriger Stand ist unverändert. Die Meldung nennt die Stelle; Datei korrigieren oder eine andere wählen. |
 | `Für den Online-Modus wird ein gespeichertes Verbindungsprofil benötigt.` | Im Tab `Einstellungen` ein Profil speichern (siehe [Online arbeiten](#online-arbeiten-mit-der-datenbank)). |
 | `Anmeldung fehlgeschlagen.` | Zugangsdaten prüfen; ein Konto für den Viewer-Editor vergibt die Betreuung des Projekts. |

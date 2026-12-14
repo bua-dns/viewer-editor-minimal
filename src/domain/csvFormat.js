@@ -1,9 +1,16 @@
 // CSV reading and writing shared by the data import, the export and the "start from scratch" URL list.
 // Records are parsed in one pass, so a quoted cell may contain the delimiter, `""` and line breaks.
 
+// Objects and arrays (e.g. Wikidata items `[{ id, label }]`) are written as JSON text, not as
+// `[object Object]`; a CSV import reads them back as that text.
+function toCellText(value) {
+  if (value !== null && typeof value === 'object') return JSON.stringify(value)
+  return String(value ?? '')
+}
+
 /** A cell is quoted when it contains the delimiter, a quote or a line break. */
 export function toCsvCell(value) {
-  const text = String(value ?? '')
+  const text = toCellText(value)
   if (/[,"\n\r]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`
   }

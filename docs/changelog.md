@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12 - Plugins for project-specific features
+
+- Features that only one project needs can now come as a plugin from a separate repo
+  (`../viewer-editor-plugins/`) instead of growing the editor. A project turns a plugin on in its
+  `project.json` (`"plugins": ["wikitable-import"]`); the generic build has none.
+- A plugin can add an import format: an extra button next to `JSON hochladen`. After such an import the
+  data counts as changed, so `JSON herunterladen` (or `CSV herunterladen` after switching to CSV) works at
+  once.
+- Plugin settings go into the basic config under `plugins.<plugin-id>`.
+- The CSV export writes lists and objects (e.g. Wikidata items) as JSON text instead of `[object Object]`.
+
 ## 2026-12 - Large files stay usable
 
 - The item list shows 200 items at first and adds 200 more as you scroll (or with `Weitere anzeigen` at the
