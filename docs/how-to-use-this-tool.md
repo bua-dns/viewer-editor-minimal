@@ -74,7 +74,8 @@ die schon mit Wikidata verknüpft sind (z. B. `Schiffsname` = `Q142450999`), dar
 existiert; Items mit kopierten Werten über einen Wert, der sie eindeutig macht (z. B. die SDL-ID `P14780`).
 Unter der Überschrift der Liste steht `Prüfe auf Wikidata …`, danach `Auf Wikidata gefunden: 3 / 12`
 (gefunden / geprüft) oder warum der Abgleich fehlschlug. Gefundene Items tragen in der Liste das Badge
-`auf Wikidata`; ein Klick darauf öffnet das Item auf Wikidata in einem neuen Tab. `auf Wikidata (2×)` heißt:
+`auf Wikidata`; ein Klick darauf öffnet das Item auf Wikidata in einem neuen Tab. Das Badge `Für Wikidata`
+entfällt bei ihnen, auch wenn Werte kopiert wurden. `auf Wikidata (2×)` heißt:
 mehrere Wikidata-Items tragen denselben Wert (Dublette; der Tooltip nennt alle Q-IDs). Gut für den Schritt
 nach QuickStatements: die heruntergeladene Datei wieder hochladen und sehen, welche Items angelegt wurden.
 Wikidatas Abfragedienst hinkt einige Sekunden bis Minuten hinterher; fehlt ein gerade angelegtes Item, die

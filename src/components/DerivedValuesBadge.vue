@@ -1,9 +1,11 @@
 <script setup>
 // List badge: names the plugins whose values were copied for this item (recorded under the provider's
 // `exportKey`), e.g. „Für Wikidata“. Dashed and marked „geändert“ when a copied value no longer matches
-// what the plugin derives now; the tooltip says which. Nothing when nothing was copied.
+// what the plugin derives now; the tooltip says which. Nothing when nothing was copied, and nothing
+// once the item was found on Wikidata (WikidataPresenceBadge marks it instead).
 import { computed } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
+import { useWikidataPresenceStore } from '../stores/useWikidataPresenceStore'
 import { describeCopiedValues, getDerivedValueProviders } from '../plugins/derivedValues'
 
 const props = defineProps({
@@ -12,10 +14,15 @@ const props = defineProps({
 })
 
 const { t } = useAppConfigStore()
+const { wikidataIdsOf } = useWikidataPresenceStore()
+
+function isOnWikidata(provider) {
+  return wikidataIdsOf(props.item, [provider]).length > 0
+}
 
 const badges = computed(() => (props.item ? props.providers : [])
   .map((provider) => ({ provider, ...describeCopiedValues(provider, props.item) }))
-  .filter((badge) => badge.copied)
+  .filter((badge) => badge.copied && !isOnWikidata(badge.provider))
   .map(({ provider, changed }) => ({
     id: provider.id,
     title: t(provider.titleKey, provider.titleFallback),
