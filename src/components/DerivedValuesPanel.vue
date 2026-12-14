@@ -1,7 +1,7 @@
 <script setup>
 // Right column of the item editor: values that plugins derive from the item's fields (e.g. a
 // Wikidata label), read-only, each with a copy button. Recomputed on every field change.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { deriveValues } from '../plugins/derivedValues'
 import { copyText } from '../services/clipboard'
@@ -16,9 +16,13 @@ const { t } = useAppConfigStore()
 
 const sections = computed(() => props.providers.map((provider) => deriveValues(provider, props.item)))
 
-// `<provider id>/<key>` of the value copied last, for the "Kopiert" feedback.
-const copiedId = ref('')
-const COPIED_FEEDBACK_MS = 1500
+// What was copied on this item: `<provider id>/<key>` (or `<provider id>/*` for "Alle kopieren") →
+// the copied text. A button shows "Kopiert" while its text is unchanged; another item starts afresh.
+const copiedTexts = ref({})
+
+watch(() => props.item, () => {
+  copiedTexts.value = {}
+})
 
 // "Alle kopieren": the filled values of a section, one `key<TAB>value` per line (pastes into a
 // spreadsheet as two columns).
@@ -26,25 +30,27 @@ function allValuesText(section) {
   return section.values.filter((entry) => entry.value).map((entry) => `${entry.key}\t${entry.value}`).join('\n')
 }
 
-async function copyWithFeedback(text, id) {
-  await copyText(text)
-  copiedId.value = id
-  setTimeout(() => {
-    if (copiedId.value === id) copiedId.value = ''
-  }, COPIED_FEEDBACK_MS)
-}
-
-// A value shows "Kopiert" after its own button and after "Alle kopieren" of its section.
 function isCopied(sectionId, entry) {
-  return copiedId.value === `${sectionId}/${entry.key}` || copiedId.value === `${sectionId}/*`
+  return Boolean(entry.value) && copiedTexts.value[`${sectionId}/${entry.key}`] === entry.value
 }
 
-function onCopy(sectionId, entry) {
-  return copyWithFeedback(entry.value, `${sectionId}/${entry.key}`)
+function isAllCopied(section) {
+  const text = allValuesText(section)
+  return Boolean(text) && copiedTexts.value[`${section.provider.id}/*`] === text
 }
 
-function onCopyAll(section) {
-  return copyWithFeedback(allValuesText(section), `${section.provider.id}/*`)
+async function onCopy(sectionId, entry) {
+  await copyText(entry.value)
+  copiedTexts.value = { ...copiedTexts.value, [`${sectionId}/${entry.key}`]: entry.value }
+}
+
+async function onCopyAll(section) {
+  const text = allValuesText(section)
+  await copyText(text)
+  const id = section.provider.id
+  const copiedValues = Object.fromEntries(
+    section.values.filter((entry) => entry.value).map((entry) => [`${id}/${entry.key}`, entry.value]))
+  copiedTexts.value = { ...copiedTexts.value, ...copiedValues, [`${id}/*`]: text }
 }
 </script>
 
@@ -57,7 +63,7 @@ function onCopyAll(section) {
         </h3>
         <button type="button" class="derived-values-copy-all" :disabled="!allValuesText(section)"
           @click="onCopyAll(section)">
-          {{ copiedId === `${section.provider.id}/*`
+          {{ isAllCopied(section)
             ? t('derivedValuesCopied', 'Kopiert')
             : t('derivedValuesCopyAll', 'Alle kopieren') }}
         </button>

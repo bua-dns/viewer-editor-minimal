@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { useOnlineUpdatesStore } from '../stores/useOnlineUpdatesStore'
-import { getDerivedValueProviders } from '../plugins/derivedValues'
+import { getDerivedExportKeys, getDerivedValueProviders } from '../plugins/derivedValues'
 import DerivedValuesPanel from './DerivedValuesPanel.vue'
 import ItemFieldEditor from './ItemFieldEditor.vue'
 import SecondaryItemsSection from './SecondaryItemsSection.vue'
@@ -50,6 +50,8 @@ const { saveStatus: onlineSaveStatus } = useOnlineUpdatesStore()
 
 // Plugins register their providers before the app mounts; the list does not change afterwards.
 const derivedValueProviders = getDerivedValueProviders()
+// Fields the download fills from the derived values: shown on the right, not as a field on the left.
+const derivedExportKeys = getDerivedExportKeys()
 
 const scanImageLoadFailed = ref(false)
 const isSavingItem = ref(false)
@@ -172,7 +174,7 @@ function onAcceptCandidate(payload) {
             <div class="sidebar-field-editors">
               <ItemFieldEditor :key="selectedViewItem?._uid" :selected-raw-item="selectedRawItem"
                 :exclude-configured-types="hasScanField ? ['checkbox'] : []"
-                :exclude-keys="hasScanField ? hierarchyFields : []"
+                :exclude-keys="[...(hasScanField ? hierarchyFields : []), ...derivedExportKeys]"
                 :show-raw-data-dev-preview="dataInspectionMode"
                 :raw-data-toggle-label="t('rawDataToggleLabel', 'show raw data')"
                 :raw-data-hide-label="t('rawDataHideLabel', 'hide raw data')"

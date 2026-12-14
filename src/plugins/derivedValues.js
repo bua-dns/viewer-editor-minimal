@@ -15,6 +15,9 @@ function toProvider(definition, pluginId) {
     pluginId,
     titleKey: typeof definition.titleKey === 'string' ? definition.titleKey : '',
     titleFallback: definition.titleFallback,
+    // Set: the download (JSON and CSV) writes the filled values into each item under this key,
+    // e.g. "Für Wikidata": { "label_de": "…" }. The editor hides that field (it is shown on the right).
+    exportKey: isNonEmptyString(definition.exportKey) ? definition.exportKey : '',
     // derive(item) → [{ key, value, hint? }]: `value` is the text to copy, `hint` says why it is
     // empty or incomplete.
     derive: definition.derive,
@@ -47,6 +50,34 @@ export function deriveValues(provider, item) {
   } catch (error) {
     return { provider, values: [], error: error.message }
   }
+}
+
+function filledValues(provider, item) {
+  const { values } = deriveValues(provider, item)
+  return Object.fromEntries(values.filter((entry) => entry.value).map((entry) => [entry.key, entry.value]))
+}
+
+function withExportedValues(item, providers) {
+  const next = { ...item }
+  providers.forEach((provider) => {
+    const values = filledValues(provider, item)
+    // Recomputed on every download: an older copy (e.g. from a re-imported file) is replaced or dropped.
+    if (Object.keys(values).length) next[provider.exportKey] = values
+    else delete next[provider.exportKey]
+  })
+  return next
+}
+
+/** The items for a download, with the derived values of every provider that has an `exportKey`. */
+export function addDerivedValuesForExport(items, providers = getDerivedValueProviders()) {
+  const exporting = providers.filter((provider) => provider.exportKey)
+  if (!exporting.length) return items
+  return items.map((item) => withExportedValues(item, exporting))
+}
+
+// Fields the download fills from derived values; the field editors leave them out.
+export function getDerivedExportKeys(providers = getDerivedValueProviders()) {
+  return providers.map((provider) => provider.exportKey).filter(Boolean)
 }
 
 // The app's registry, filled by installPlugins() before the app mounts.

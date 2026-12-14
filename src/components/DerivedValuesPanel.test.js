@@ -29,6 +29,14 @@ describe('DerivedValuesPanel', () => {
     await nextTick()
     expect(wrapper.find('.derived-value-copy').text()).toBe('Kopiert')
 
+    // "Kopiert" stays while the value is unchanged …
+    await new Promise((resolve) => setTimeout(resolve, 1700))
+    expect(wrapper.find('.derived-value-copy').text()).toBe('Kopiert')
+    // … and goes when it changes.
+    item.name = 'Berta'
+    await nextTick()
+    expect(wrapper.find('.derived-value-copy').text()).toBe('Kopieren')
+
     item.name = ''
     await nextTick()
     expect(wrapper.find('.derived-value-text').text()).toBe('–')
@@ -48,6 +56,15 @@ describe('DerivedValuesPanel', () => {
     expect(wrapper.find('.derived-values-copy-all').text()).toBe('Kopiert')
     // Every copied value shows it too; the empty one has no button.
     expect(wrapper.findAll('.derived-value-copy').map((button) => button.text())).toEqual(['Kopiert', 'Kopiert'])
+  })
+
+  test('another item starts without "Kopiert"', async () => {
+    const wrapper = mount(DerivedValuesPanel, { props: { item: { name: 'Anna' }, providers: [provider] } })
+    await wrapper.find('.derived-value-copy').trigger('click')
+    await nextTick()
+    expect(wrapper.find('.derived-value-copy').text()).toBe('Kopiert')
+    await wrapper.setProps({ item: { name: 'Anna' } })
+    expect(wrapper.find('.derived-value-copy').text()).toBe('Kopieren')
   })
 
   test('"Alle kopieren" is disabled when no value is filled', () => {

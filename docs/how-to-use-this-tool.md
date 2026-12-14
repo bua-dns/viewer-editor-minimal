@@ -49,9 +49,12 @@ Ein Plugin kann auch **abgeleitete Werte** liefern. Dann ist der Editierbereich 
 gewohnt, rechts die abgeleiteten Werte (bei schmalem Fenster darunter), z. B. unter `Für Wikidata` ein
 `label_de` „Juffrouw Anna (Schiff, 1760)“ aus Schiffsname und Baujahr. Die Werte ändern sich sofort mit den
 Feldern; `Kopieren` legt einen Wert in die Zwischenablage, `Alle kopieren` alle gefüllten Werte des Items
-(je Zeile Name und Wert, durch Tab getrennt; in eine Tabelle eingefügt zwei Spalten). Steht dort `–`, sagt der Hinweis darunter warum
-(z. B. `fehlt: Baujahr`). Die Werte werden nicht gespeichert und nicht heruntergeladen; wie sie gebildet
-werden, steht in der Grundkonfiguration des Projekts (siehe README des Plugins).
+(je Zeile Name und Wert, durch Tab getrennt; in eine Tabelle eingefügt zwei Spalten). Kopierte Werte
+zeigen `Kopiert`, bis sich der Wert ändert oder ein anderes Item geöffnet wird. Steht dort `–`, sagt der Hinweis darunter warum
+(z. B. `fehlt: Baujahr`). Je nach Plugin stehen die Werte auch im Download (`JSON herunterladen`, ebenso
+CSV), je Item unter einem eigenen Schlüssel, z. B. `"Für Wikidata": { "label_de": "…" }`; sie werden bei
+jedem Download neu berechnet. Wie sie gebildet werden, steht in der Grundkonfiguration des Projekts (siehe
+README des Plugins).
 
 Ein Plugin kann auch ein **Exportformat** liefern, z. B. `QuickStatements` hinter `JSON herunterladen`. Der
 Knopf öffnet einen Dialog mit dem Ergebnis für alle geladenen Items: oben, was exportiert und was

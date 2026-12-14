@@ -154,7 +154,7 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   |---|---|
   | `importFormats.register({ id, labelKey, labelFallback, extensions, acceptsText?, parse })` | ein Importformat, siehe [9.5](#95-importformate-aus-plugins) |
   | `exportFormats.register({ id, labelKey?, labelFallback, fileName, mimeType?, build })` | ein Exportformat, siehe unten |
-  | `derivedValues.register({ id, titleKey?, titleFallback, derive })` | abgeleitete Werte rechts neben den Feldeditoren, siehe unten |
+  | `derivedValues.register({ id, titleKey?, titleFallback, derive, exportKey? })` | abgeleitete Werte rechts neben den Feldeditoren, siehe unten |
   | `wording.add({ 'plugin.<id>.<handle>': { de, en } })` | Standardtexte; nur Schlüssel unter `plugin.<id>.` werden übernommen, `wording.json` des Projekts überschreibt sie |
   | `config.get()` | der Block `plugins.<id>` der Grundkonfiguration, sonst `{}` |
 
@@ -166,7 +166,12 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   (gefüllte Werte als `key<TAB>wert`-Zeilen); ein leerer Wert zeigt `–` und den `hint`
   (z. B. „fehlt: Baujahr“). Wirft `derive` oder liefert es keine Liste, zeigt der Abschnitt die Meldung
   `derivedValuesError` statt den Editor zu stören (`deriveValues()` in `src/plugins/derivedValues.js`).
-  Die Werte werden nicht gespeichert und nicht exportiert.
+  Nach `Kopieren`/`Alle kopieren` zeigt ein Knopf `Kopiert`, solange sein Wert unverändert ist; ein anderes
+  Item beginnt ohne. Mit `exportKey` schreibt der Download (JSON und CSV, `createExportPayload` /
+  `createCsvExportText` in `useViewerData.js`) die gefüllten Werte je Item unter diesen Schlüssel
+  (`addDerivedValuesForExport()`), bei jedem Download neu berechnet; ohne gefüllten Wert fehlt der Schlüssel.
+  Die geladenen Items bleiben unverändert, und `ItemSidebar.vue` blendet den Schlüssel bei den Feldeditoren
+  aus (`getDerivedExportKeys()`), damit eine wieder geladene Datei ihn nicht doppelt zeigt.
 - **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
   geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems)` auf
   (`buildExport()` in `src/plugins/exportFormats.js`) und zeigt `summary` (Zeilen, z. B. was übersprungen

@@ -8,6 +8,7 @@ import { tokenizeSearchQuery } from '../domain/searchQuery'
 import { parseCsvRecords, splitCsvLine, toCsvCell } from '../domain/csvFormat'
 import { isPlainObject } from '../domain/objects'
 import { validateImportedConfigPayload } from '../domain/userConfigValidation'
+import { addDerivedValuesForExport } from '../plugins/derivedValues'
 
 function uid() {
   if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
@@ -386,12 +387,13 @@ export function useViewerData(options = {}) {
     return true
   }
 
+  // Downloads carry the values plugins derive from each item (see plugins/derivedValues.js).
   function createExportPayload() {
-    return cloneData(rawItems.value)
+    return cloneData(addDerivedValuesForExport(rawItems.value))
   }
 
   function createCsvExportText() {
-    return createCsvTextFromItems(rawItems.value)
+    return createCsvTextFromItems(addDerivedValuesForExport(rawItems.value))
   }
 
   function createSuspendedItemsPayload() {

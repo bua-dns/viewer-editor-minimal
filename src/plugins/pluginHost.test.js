@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import fixturePlugin from '../../test/fixtures/plugins/fixture-format/index.js'
-import { createDerivedValuesRegistry, deriveValues } from './derivedValues'
+import { addDerivedValuesForExport, createDerivedValuesRegistry, deriveValues, getDerivedExportKeys } from './derivedValues'
 import { buildExport, createExportFormatRegistry } from './exportFormats'
 import { createImportFormatRegistry } from './importFormats'
 import { PLUGIN_API_VERSION, installPlugins } from './pluginHost'
@@ -127,6 +127,36 @@ describe('export formats', () => {
     expect(buildExport(definition, [{}, {}])).toEqual({ text: '2', summary: ['ok'], error: '' })
     expect(buildExport({ ...definition, build: () => ({}) }, []).error).toContain('{ text }')
     expect(buildExport({ ...definition, build: () => { throw new Error('boom') } }, []).error).toBe('boom')
+  })
+})
+
+describe('derived values in the download', () => {
+  const provider = {
+    id: 'labels',
+    exportKey: 'Für Wikidata',
+    derive: (item) => [{ key: 'label_de', value: item.name ? `${item.name} (Schiff)` : '' }, { key: 'P31', value: '' }],
+  }
+
+  test('each item gets its filled values under exportKey; the loaded items stay unchanged', () => {
+    const items = [{ name: 'Anna' }, { name: '', 'Für Wikidata': { label_de: 'old' } }]
+    expect(addDerivedValuesForExport(items, [provider])).toEqual([
+      { name: 'Anna', 'Für Wikidata': { label_de: 'Anna (Schiff)' } },
+      { name: '' },
+    ])
+    expect(items[1]['Für Wikidata']).toEqual({ label_de: 'old' })
+  })
+
+  test('providers without exportKey change nothing', () => {
+    const items = [{ name: 'Anna' }]
+    expect(addDerivedValuesForExport(items, [{ ...provider, exportKey: '' }])).toBe(items)
+    expect(getDerivedExportKeys([provider, { ...provider, exportKey: '' }])).toEqual(['Für Wikidata'])
+  })
+
+  test('the registry keeps exportKey', () => {
+    const registry = createDerivedValuesRegistry()
+    registry.register({ id: 'a', titleFallback: 'A', derive: () => [], exportKey: 'Für Wikidata' })
+    registry.register({ id: 'b', titleFallback: 'B', derive: () => [] })
+    expect(registry.list().map((entry) => entry.exportKey)).toEqual(['Für Wikidata', ''])
   })
 })
 
