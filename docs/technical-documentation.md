@@ -171,7 +171,8 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   `exportKey` abgelegt, mit früheren Kopien zusammengeführt (`"Für Wikidata": { "label_de": "…" }`). Das ist
   eine Änderung wie jede andere (Reset, ungespeichert-Hinweis) und steht so im Download (JSON und CSV);
   berechnete, aber nicht kopierte Werte stehen nirgends. Ein Knopf zeigt `Kopiert`, solange die abgelegte
-  Kopie dem jetzt abgeleiteten Wert gleicht (`copiedValuesOf()`). Ohne `exportKey` merkt sich das Panel
+  Kopie dem jetzt abgeleiteten Wert gleicht (`copiedValuesOf()`); ein Klick auf `Kopiert` nimmt die Kopie
+  zurück (`forget-copied` → `forgetCopiedValues()`, ohne verbleibende Kopie entfällt der Schlüssel). Ohne `exportKey` merkt sich das Panel
   Kopien nur, solange das Item offen ist. `ItemSidebar.vue` blendet `exportKey` bei den Feldeditoren aus
   (`getDerivedExportKeys()`), die Werte stehen rechts.
   In der Liste zeigt `DerivedValuesBadge.vue` (in `ListItems.vue`, Zeilen und Karten) den Titel des Anbieters

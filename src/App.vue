@@ -161,6 +161,7 @@ const {
   selectItem,
   updateField,
   recordCopiedValues,
+  forgetCopiedValues,
   applyReplacementsToLoadedItems,
   toggleSuspendEditingByUid,
   resetToImportedSnapshot,
@@ -726,7 +727,8 @@ const { isOnlineItemsLoading } = onlineSession
             @previous="selectPreviousItem" @next="selectNextItem" @toggle-extended="toggleExtendedEditMode"
             @close="clearSelection" @field-change="onFieldChange" @accept-candidate="onAcceptCandidate"
             @toggle-suspend="onSuspendEditingToggle" @open-lightbox="openLightbox"
-            @record-copied="({ key, values }) => recordCopiedValues(key, values)" />
+            @record-copied="({ key, values }) => recordCopiedValues(key, values)"
+            @forget-copied="({ key, valueKeys }) => forgetCopiedValues(key, valueKeys)" />
 
           <section class="status-panel">
             <div>

@@ -44,6 +44,7 @@ const emit = defineEmits([
   'toggle-suspend',
   'open-lightbox',
   'record-copied',
+  'forget-copied',
 ])
 
 const { t, dataInspectionMode } = useAppConfigStore()
@@ -188,7 +189,7 @@ function onAcceptCandidate(payload) {
             </div>
             <DerivedValuesPanel v-if="derivedValueProviders.length" class="sidebar-derived-values"
               :item="selectedRawItem" :providers="derivedValueProviders"
-              @record-copied="emit('record-copied', $event)" />
+              @record-copied="emit('record-copied', $event)" @forget-copied="emit('forget-copied', $event)" />
           </div>
           <SecondaryItemsSection v-if="secondaryItems.sections.length" :linked="secondaryItems"
             :is-editable-simple-value="isEditableSimpleValue" :can-save="canSaveItem" />

@@ -159,6 +159,19 @@ describe('useViewerData flow', () => {
     expect(model.rawItems.value[0]).toEqual({ name: 'Anna' })
   })
 
+  test('a copy can be undone; the key goes when nothing is left', () => {
+    const model = useViewerData()
+    model.initializeFromJsonArray([{ name: 'Anna' }], 'ships.json')
+    model.selectItem(model.viewItems.value[0]._uid)
+    model.recordCopiedValues('Für Wikidata', { label_de: 'A', P31: 'Q1' })
+
+    expect(model.forgetCopiedValues('Für Wikidata', ['P31'])).toBe(true)
+    expect(model.rawItems.value[0]['Für Wikidata']).toEqual({ label_de: 'A' })
+    expect(model.forgetCopiedValues('Für Wikidata', ['P31'])).toBe(false)
+    expect(model.forgetCopiedValues('Für Wikidata', ['label_de'])).toBe(true)
+    expect(model.rawItems.value[0]).toEqual({ name: 'Anna' })
+  })
+
   // The image-failure marks in App.vue are kept per uid and never cleared: they rely on this.
   test('replacing the items gives every item a new uid', () => {
     const model = useViewerData()

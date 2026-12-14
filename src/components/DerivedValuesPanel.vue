@@ -17,7 +17,7 @@ const { t } = useAppConfigStore()
 
 const sections = computed(() => props.providers.map((provider) => deriveValues(provider, props.item)))
 
-const emit = defineEmits(['record-copied'])
+const emit = defineEmits(['record-copied', 'forget-copied'])
 
 // Copied values of a provider without `exportKey` are only remembered here, for this item.
 const localCopies = ref({})
@@ -60,12 +60,31 @@ function recordCopies(provider, entries) {
   localCopies.value = { ...localCopies.value, [provider.id]: { ...copiesOf(provider), ...values } }
 }
 
+// A click on "Kopiert" undoes the copy (e.g. one marked by mistake); nothing is copied then.
+function forgetCopies(provider, entries) {
+  const valueKeys = entries.map((entry) => entry.key)
+  if (provider.exportKey) {
+    emit('forget-copied', { key: provider.exportKey, valueKeys })
+    return
+  }
+  const kept = Object.fromEntries(Object.entries(copiesOf(provider)).filter(([key]) => !valueKeys.includes(key)))
+  localCopies.value = { ...localCopies.value, [provider.id]: kept }
+}
+
 async function onCopy(section, entry) {
+  if (isCopied(section, entry)) {
+    forgetCopies(section.provider, [entry])
+    return
+  }
   await copyText(entry.value)
   recordCopies(section.provider, [entry])
 }
 
 async function onCopyAll(section) {
+  if (isAllCopied(section)) {
+    forgetCopies(section.provider, filledEntries(section))
+    return
+  }
   await copyText(allValuesText(section))
   recordCopies(section.provider, filledEntries(section))
 }
@@ -79,6 +98,7 @@ async function onCopyAll(section) {
           {{ t(section.provider.titleKey, section.provider.titleFallback) }}
         </h3>
         <button type="button" class="derived-values-copy-all" :disabled="!allValuesText(section)"
+          :title="isAllCopied(section) ? t('derivedValuesUncopyHint', 'Klicken, um die Markierung als kopiert zu entfernen') : undefined"
           @click="onCopyAll(section)">
           {{ isAllCopied(section)
             ? t('derivedValuesCopied', 'Kopiert')
@@ -96,6 +116,7 @@ async function onCopyAll(section) {
               {{ entry.value || '–' }}
             </span>
             <button v-if="entry.value" type="button" class="derived-value-copy"
+              :title="isCopied(section, entry) ? t('derivedValuesUncopyHint', 'Klicken, um die Markierung als kopiert zu entfernen') : undefined"
               :aria-label="`${t('derivedValuesCopy', 'Kopieren')}: ${entry.key}`"
               @click="onCopy(section, entry)">
               {{ isCopied(section, entry)

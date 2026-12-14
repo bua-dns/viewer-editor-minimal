@@ -408,6 +408,19 @@ export function useViewerData(options = {}) {
     return true
   }
 
+  // Undoes copies on the selected item: drops `valueKeys` from item[key], and the key when it is empty.
+  function forgetCopiedValues(key, valueKeys) {
+    const item = selectedViewItem.value ? rawItems.value[selectedViewItem.value._index] : null
+    if (!item || !isPlainObject(item[key])) return false
+    const remaining = Object.fromEntries(Object.entries(item[key]).filter(([valueKey]) => !valueKeys.includes(valueKey)))
+    if (Object.keys(remaining).length === Object.keys(item[key]).length) return false
+    if (Object.keys(remaining).length) item[key] = remaining
+    else delete item[key]
+    refreshSearchText(selectedViewItem.value, item)
+    isDirty.value = true
+    return true
+  }
+
   function createSuspendedItemsPayload() {
     return cloneData(suspendedItemIndices.value)
   }
@@ -498,6 +511,7 @@ export function useViewerData(options = {}) {
     selectItem,
     updateField,
     recordCopiedValues,
+    forgetCopiedValues,
     applyReplacementsToLoadedItems,
     toggleSuspendEditingByUid,
     resetToImportedSnapshot,

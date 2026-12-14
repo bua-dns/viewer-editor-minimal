@@ -22,7 +22,7 @@
   with a `Kopieren` button, and `Alle kopieren` for all of them (one `key<TAB>value` line each); they update
   as the fields change. Only copied values count: copying records them in the item (e.g. under
   `Für Wikidata`), as a change that `Reset` undoes and that the download (JSON and CSV) carries; the button
-  shows `Kopiert` while the copy matches the value. The item list marks items with copied values by a badge
+  shows `Kopiert` while the copy matches the value; clicking `Kopiert` undoes the copy. The item list marks items with copied values by a badge
   (`Für Wikidata`, or dashed `Für Wikidata (geändert)` when a copy no longer matches, old and new as
   tooltip).
 - A plugin can add an export format, e.g. `QuickStatements`: a button after the download opens a dialog with

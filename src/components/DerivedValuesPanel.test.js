@@ -93,5 +93,17 @@ describe('DerivedValuesPanel', () => {
     expect(wrapper.find('.derived-value-copy').text()).toBe('Kopiert')
     expect(wrapper.find('.derived-values-copy-all').text()).toBe('Kopiert')
   })
+
+  test('a click on "Kopiert" undoes the copy instead of copying again', async () => {
+    const recorded = { ...provider, exportKey: 'Für Wikidata' }
+    const item = reactive({ name: 'Anna', 'Für Wikidata': { label_de: 'Anna (Schiff)' } })
+    const wrapper = mount(DerivedValuesPanel, { props: { item, providers: [recorded] } })
+    copyText.mockClear()
+
+    await wrapper.find('.derived-value-copy').trigger('click')
+    expect(wrapper.emitted('forget-copied')).toEqual([[{ key: 'Für Wikidata', valueKeys: ['label_de'] }]])
+    expect(wrapper.emitted('record-copied')).toBeUndefined()
+    expect(copyText).not.toHaveBeenCalled()
+  })
 })
 

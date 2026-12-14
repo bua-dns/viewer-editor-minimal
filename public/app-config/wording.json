@@ -319,6 +319,10 @@
     "de": "Alle kopieren",
     "en": "Copy all"
   },
+  "derivedValuesUncopyHint": {
+    "de": "Klicken, um die Markierung als kopiert zu entfernen",
+    "en": "Click to remove the copied mark"
+  },
   "derivedValuesChanged": {
     "de": "geändert",
     "en": "changed"
