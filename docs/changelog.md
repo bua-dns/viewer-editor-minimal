@@ -17,6 +17,9 @@
 - Lists and objects in the editor are shown readably instead of as JSON: Wikidata items as their label with
   the Q-id, linked to Wikidata; links `{ url, label }` and Wikipedia sitelinks as linked labels. The item
   list shows their labels too (before: `[object Object]`). Other shapes stay JSON.
+- A plugin can derive values from an item's fields (e.g. a Wikidata label "Juffrouw Anna (Schiff, 1760)"
+  from ship name and year). The editing area then has a second column on the right with these values, each
+  with a `Kopieren` button; they update as the fields change.
 
 ## 2026-12 - Large files stay usable
 

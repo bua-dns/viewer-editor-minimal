@@ -45,6 +45,13 @@ Korrigieren erhalten. Nach so einem Import ist der Datenmodus `JSON`: `JSON heru
 die JSON-Datei; nach dem Umschalten auf `CSV` liefert `CSV herunterladen` dieselben Daten als CSV.
 Was ein Plugin genau liest, steht in seiner README im Plugins-Repo.
 
+Ein Plugin kann auch **abgeleitete Werte** liefern. Dann ist der Editierbereich geteilt: links die Felder wie
+gewohnt, rechts die abgeleiteten Werte (bei schmalem Fenster darunter), z. B. unter `Für Wikidata` ein
+`label_de` „Juffrouw Anna (Schiff, 1760)“ aus Schiffsname und Baujahr. Die Werte ändern sich sofort mit den
+Feldern; `Kopieren` legt einen Wert in die Zwischenablage. Steht dort `–`, sagt der Hinweis darunter warum
+(z. B. `fehlt: Baujahr`). Die Werte werden nicht gespeichert und nicht heruntergeladen; wie sie gebildet
+werden, steht in der Grundkonfiguration des Projekts (siehe README des Plugins).
+
 **Wichtig:** Offline wird nichts automatisch gespeichert. Schließen oder Neuladen der Seite verwirft
 alles, was Sie nicht heruntergeladen haben (der Browser fragt vorher nach).
 

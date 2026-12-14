@@ -389,6 +389,32 @@
 
 .sidebar-field-column {
   min-width: 0;
+  container: sidebar-field-column / inline-size;
+}
+
+// Field editors | derived values (plugins): side by side when there is room, else stacked.
+.sidebar-field-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ve-space-4);
+  align-items: start;
+}
+
+.sidebar-derived-values {
+  padding: var(--ve-space-3);
+  border: 1px solid var(--ve-color-border);
+  border-radius: 8px;
+}
+
+@container sidebar-field-column (min-width: 40rem) {
+  .sidebar-field-split.sidebar-field-split-derived {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .sidebar-derived-values {
+    position: sticky;
+    top: 0;
+  }
 }
 
 // Hierarchy fields under the scan: compact, two per row whatever field width is configured.

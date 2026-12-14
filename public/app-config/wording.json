@@ -311,6 +311,18 @@
     "de": "Importieren",
     "en": "Import"
   },
+  "derivedValuesCopy": {
+    "de": "Kopieren",
+    "en": "Copy"
+  },
+  "derivedValuesCopied": {
+    "de": "Kopiert",
+    "en": "Copied"
+  },
+  "derivedValuesError": {
+    "de": "Werte konnten nicht abgeleitet werden:",
+    "en": "Values could not be derived:"
+  },
   "sampleDataLoadError": {
     "de": "Beispieldaten konnten nicht geladen werden.",
     "en": "Could not load sample data."

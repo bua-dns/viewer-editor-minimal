@@ -144,16 +144,27 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   Vue-Instanz, `server.fs.allow` lässt den Dev-Server die Dateien außerhalb des Repos ausliefern. Fehlt ein
   Plugin oder ist eine Id ungültig, bricht der Build ab und nennt die vorhandenen Plugins.
 - **Start:** `main.js` lädt erst die Grundkonfiguration, dann `installPlugins()`
-  (`src/plugins/pluginHost.js`), dann mountet es die App. Danach nimmt die Registry keine Formate mehr an.
+  (`src/plugins/pluginHost.js`), dann mountet es die App. Danach nehmen die Registries nichts mehr an (`seal()`). Alle Erweiterungspunkte
+  teilen `createPluginRegistry()` (`src/plugins/pluginRegistry.js`): Regeltabelle zur Prüfung, eindeutige
+  Id, eingefrorene Einträge.
 - **Plugin-Vertrag (API-Version 1):** `export default { id, apiVersion: 1, setup(host) }`. Ein Plugin
   sieht nur `host`, nie Stores oder Composables:
 
   | `host.…` | Zweck |
   |---|---|
   | `importFormats.register({ id, labelKey, labelFallback, extensions, acceptsText?, parse })` | ein Importformat, siehe [9.5](#95-importformate-aus-plugins) |
+  | `derivedValues.register({ id, titleKey?, titleFallback, derive })` | abgeleitete Werte rechts neben den Feldeditoren, siehe unten |
   | `wording.add({ 'plugin.<id>.<handle>': { de, en } })` | Standardtexte; nur Schlüssel unter `plugin.<id>.` werden übernommen, `wording.json` des Projekts überschreibt sie |
   | `config.get()` | der Block `plugins.<id>` der Grundkonfiguration, sonst `{}` |
 
+- **Abgeleitete Werte:** `derive(item)` liefert `[{ key, value, hint? }]` für das gewählte Item (z. B. ein
+  Wikidata-Label aus Schiffsname und Baujahr). Gibt es mindestens einen Anbieter, teilt `ItemSidebar.vue` die
+  Feldspalte: links die Feldeditoren, rechts `DerivedValuesPanel.vue` (ab 40rem Spaltenbreite nebeneinander,
+  sonst darunter; Container Query `sidebar-field-column`). Die Werte sind schreibgeschützt, werden bei jeder
+  Feldänderung neu berechnet und haben je einen `Kopieren`-Knopf; ein leerer Wert zeigt `–` und den `hint`
+  (z. B. „fehlt: Baujahr“). Wirft `derive` oder liefert es keine Liste, zeigt der Abschnitt die Meldung
+  `derivedValuesError` statt den Editor zu stören (`deriveValues()` in `src/plugins/derivedValues.js`).
+  Die Werte werden nicht gespeichert und nicht exportiert.
 - **Fehler:** Ein Plugin mit anderer `apiVersion` oder einem `setup`, das wirft, wird übersprungen und per
   `console.warn` gemeldet; die App startet trotzdem. Plugins laufen mit allen Rechten der Seite (eigener,
   vertrauenswürdiger Code, keine Sandbox).
@@ -257,6 +268,8 @@ Entscheidungen und Fallstricke:
 - `ItemSidebar.vue` - Editierbereich des gewählten Items (die `<aside>`): Vor/Zurück, volle Breite,
   `Item speichern`, `Item ableiten`, Aussetzen-Checkbox, Scan und Feldeditoren; hält nur eigenen UI-State
   (Bildfehler des Scans, Speichern läuft)
+- `DerivedValuesPanel.vue` - rechte Spalte des Editierbereichs: abgeleitete Werte aus Plugins mit
+  `Kopieren`-Knopf (siehe [Plugins](#plugins))
 - `ComplexValueView.vue` - Lese-Anzeige für Listen und Objekte in der Sidebar (Labels mit Link statt JSON)
 - `ItemFieldEditor.vue` - Sidebar-Feldeditor; rendert Felder über die Registry und optional die
   Raw-Data-Dev-Preview
@@ -414,10 +427,14 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 ### Plugins (`src/plugins/`)
 
 - `pluginHost.js` - `installPlugins()`, `PLUGIN_API_VERSION`, das `host`-Objekt für Plugins
+- `pluginRegistry.js` - `createPluginRegistry()`: gemeinsame Form aller Erweiterungspunkte (prüfen,
+  registrieren, versiegeln)
 - `importFormats.js` - Registry der Importformate aus Plugins
+- `derivedValues.js` - Registry der Anbieter abgeleiteter Werte und `deriveValues()` (fängt Fehler ab)
 
 ### Services (`src/services/`)
 
+- `clipboard.js` - `copyText()`: Zwischenablage mit Fallback ohne Clipboard-API
 - `strapiApi.js` - Basis des Strapi-HTTP-Zugriffs (`strapiFetchJson` mit Timeout und Fehlerform), Login,
   `/api/users/me`, v1-Settings schreiben, paginiertes Item-Fetching, Item-Create/Update,
   Item-Normalisierung; Query-Aufbau und Wikidata-Abbildung kommen aus `domain/` (`strapiQuery.js`,

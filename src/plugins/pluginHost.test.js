@@ -1,11 +1,13 @@
 import { describe, expect, test, vi } from 'vitest'
 import fixturePlugin from '../../test/fixtures/plugins/fixture-format/index.js'
+import { createDerivedValuesRegistry, deriveValues } from './derivedValues'
 import { createImportFormatRegistry } from './importFormats'
 import { PLUGIN_API_VERSION, installPlugins } from './pluginHost'
 
 function createServices(pluginConfig = {}) {
   return {
     importFormats: createImportFormatRegistry(),
+    derivedValues: createDerivedValuesRegistry(),
     addWording: vi.fn(),
     getPluginConfig: vi.fn((id) => pluginConfig[id] || {}),
   }
@@ -79,3 +81,32 @@ describe('import format registry', () => {
     expect(registry.find('b').acceptsText).toBe(true)
   })
 })
+
+describe('derived values', () => {
+  const definition = { id: 'labels', titleFallback: 'Für Wikidata', derive: (item) => [{ key: 'label_de', value: item.name }] }
+
+  test('a plugin registers a provider; it is read-only after setup', () => {
+    const services = createServices()
+    let lateHost = null
+    const plugin = { id: 'p', apiVersion: PLUGIN_API_VERSION, setup: (host) => { lateHost = host; host.derivedValues.register(definition) } }
+    expect(installPlugins([plugin], services).installed).toEqual(['p'])
+    expect(services.derivedValues.find('labels')).toMatchObject({ pluginId: 'p', titleFallback: 'Für Wikidata' })
+    expect(() => lateHost.derivedValues.register({ ...definition, id: 'late' })).toThrow('during plugin setup')
+  })
+
+  test('rejects a provider without derive()', () => {
+    expect(() => createDerivedValuesRegistry().register({ id: 'x', titleFallback: 'X' })).toThrow('"derive"')
+  })
+
+  test('deriveValues normalises the result and turns a failing provider into an error', () => {
+    const provider = { ...definition, derive: () => [{ key: 'a', value: 1960 }, { value: 'no key' }, { key: 'b', value: null, hint: 'fehlt: Baujahr' }] }
+    expect(deriveValues(provider, {}).values).toEqual([
+      { key: 'a', value: '1960', hint: '' },
+      { key: 'b', value: '', hint: 'fehlt: Baujahr' },
+    ])
+    const broken = { ...definition, derive: () => { throw new Error('boom') } }
+    expect(deriveValues(broken, {})).toMatchObject({ values: [], error: 'boom' })
+    expect(deriveValues({ ...definition, derive: () => 'x' }, {}).error).toContain('must return a list')
+  })
+})
+

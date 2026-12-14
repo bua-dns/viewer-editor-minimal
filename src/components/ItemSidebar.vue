@@ -2,6 +2,8 @@
 import { ref, watch } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { useOnlineUpdatesStore } from '../stores/useOnlineUpdatesStore'
+import { getDerivedValueProviders } from '../plugins/derivedValues'
+import DerivedValuesPanel from './DerivedValuesPanel.vue'
 import ItemFieldEditor from './ItemFieldEditor.vue'
 import SecondaryItemsSection from './SecondaryItemsSection.vue'
 import maximizeIcon from '../assets/icons/maximize-2.svg'
@@ -45,6 +47,9 @@ const emit = defineEmits([
 
 const { t, dataInspectionMode } = useAppConfigStore()
 const { saveStatus: onlineSaveStatus } = useOnlineUpdatesStore()
+
+// Plugins register their providers before the app mounts; the list does not change afterwards.
+const derivedValueProviders = getDerivedValueProviders()
 
 const scanImageLoadFailed = ref(false)
 const isSavingItem = ref(false)
@@ -162,18 +167,25 @@ function onAcceptCandidate(payload) {
         <!-- Keyed per item: leaving an item unmounts its editors, so a pending Wikidata pick is
           aborted instead of being written to the next item. -->
         <div class="sidebar-field-column">
-          <ItemFieldEditor :key="selectedViewItem?._uid" :selected-raw-item="selectedRawItem"
-            :exclude-configured-types="hasScanField ? ['checkbox'] : []"
-            :exclude-keys="hasScanField ? hierarchyFields : []"
-            :show-raw-data-dev-preview="dataInspectionMode"
-            :raw-data-toggle-label="t('rawDataToggleLabel', 'show raw data')"
-            :raw-data-hide-label="t('rawDataHideLabel', 'hide raw data')"
-            :copy-raw-data-label="t('copyRawDataLabel', 'Copy raw data')"
-            :candidate-apply-to-label="t('candidateApplyToLabel', 'Uebernehmen in')"
-            :candidate-choose-target-label="t('candidateChooseTargetLabel', 'Bitte Ziel-Feld in Konfiguration waehlen')"
-            :candidate-autosuggest-prefills="candidateAutosuggestPrefills"
-            :is-editable-simple-value="isEditableSimpleValue" @field-change="onFieldChange"
-            @accept-candidate="onAcceptCandidate" />
+          <!-- Left the field editors, right the values plugins derive from them (if any). -->
+          <div class="sidebar-field-split" :class="{ 'sidebar-field-split-derived': derivedValueProviders.length }">
+            <div class="sidebar-field-editors">
+              <ItemFieldEditor :key="selectedViewItem?._uid" :selected-raw-item="selectedRawItem"
+                :exclude-configured-types="hasScanField ? ['checkbox'] : []"
+                :exclude-keys="hasScanField ? hierarchyFields : []"
+                :show-raw-data-dev-preview="dataInspectionMode"
+                :raw-data-toggle-label="t('rawDataToggleLabel', 'show raw data')"
+                :raw-data-hide-label="t('rawDataHideLabel', 'hide raw data')"
+                :copy-raw-data-label="t('copyRawDataLabel', 'Copy raw data')"
+                :candidate-apply-to-label="t('candidateApplyToLabel', 'Uebernehmen in')"
+                :candidate-choose-target-label="t('candidateChooseTargetLabel', 'Bitte Ziel-Feld in Konfiguration waehlen')"
+                :candidate-autosuggest-prefills="candidateAutosuggestPrefills"
+                :is-editable-simple-value="isEditableSimpleValue" @field-change="onFieldChange"
+                @accept-candidate="onAcceptCandidate" />
+            </div>
+            <DerivedValuesPanel v-if="derivedValueProviders.length" class="sidebar-derived-values"
+              :item="selectedRawItem" :providers="derivedValueProviders" />
+          </div>
           <SecondaryItemsSection v-if="secondaryItems.sections.length" :linked="secondaryItems"
             :is-editable-simple-value="isEditableSimpleValue" :can-save="canSaveItem" />
         </div>

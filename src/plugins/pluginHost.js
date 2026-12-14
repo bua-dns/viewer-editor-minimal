@@ -34,6 +34,9 @@ function createHost(pluginId, services) {
     importFormats: Object.freeze({
       register: (definition) => services.importFormats.register(definition, pluginId),
     }),
+    derivedValues: Object.freeze({
+      register: (definition) => services.derivedValues.register(definition, pluginId),
+    }),
     wording: Object.freeze({
       add: (wording) => services.addWording(pickOwnWording(pluginId, wording)),
     }),
@@ -54,7 +57,7 @@ function installOne(plugin, services, installedIds) {
 
 /**
  * Sets up every plugin; one that fails is skipped and reported, the others still run.
- * `services`: { importFormats: registry, addWording(dict), getPluginConfig(id) }.
+ * `services`: { importFormats, derivedValues: registries; addWording(dict), getPluginConfig(id) }.
  * Returns { installed: string[], failed: [{ id, error }] }.
  */
 export function installPlugins(plugins, services) {
@@ -68,5 +71,6 @@ export function installPlugins(plugins, services) {
     }
   }
   services.importFormats.seal()
+  services.derivedValues.seal()
   return { installed: [...installedIds], failed }
 }

@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import plugins from 'virtual:viewer-editor-plugins'
 import App from './App.vue'
 import { useAppConfigStore } from './stores/useAppConfigStore'
+import { derivedValuesRegistry } from './plugins/derivedValues'
 import { importFormatRegistry } from './plugins/importFormats'
 import { installPlugins } from './plugins/pluginHost'
 import './assets/styles/index.scss'
@@ -10,6 +11,7 @@ import './assets/styles/index.scss'
 function setUpPlugins(appConfig) {
   const { failed } = installPlugins(plugins, {
     importFormats: importFormatRegistry,
+    derivedValues: derivedValuesRegistry,
     addWording: appConfig.addPluginWording,
     getPluginConfig: appConfig.getPluginConfig,
   })
