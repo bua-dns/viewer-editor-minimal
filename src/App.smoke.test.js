@@ -132,12 +132,16 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+// The first mount transforms the whole app (~3.5 s alone, more while the other test files run in
+// parallel); the following mounts reuse the transformed modules.
+const COLD_FIRST_MOUNT_TIMEOUT_MS = 20_000
+
 describe('App.vue offline', () => {
   test('mounting sends no request and starts without data', async () => {
     await mountApp()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(cards()).toHaveLength(0)
-  })
+  }, COLD_FIRST_MOUNT_TIMEOUT_MS)
 
   test('a JSON file with two hierarchy fields opens in the hierarchy view', async () => {
     await mountApp()

@@ -74,5 +74,8 @@ describe('import format registry', () => {
     registry.register({ id: 'a', labelFallback: 'A', extensions: ['.txt'], parse() {} })
     expect(() => registry.register({ id: 'a', labelFallback: 'A', extensions: ['.txt'], parse() {} })).toThrow('already')
     expect(registry.list().map((format) => format.id)).toEqual(['a'])
+    expect(registry.find('a').acceptsText).toBe(false)
+    registry.register({ id: 'b', labelFallback: 'B', extensions: ['.txt'], acceptsText: true, parse() {} })
+    expect(registry.find('b').acceptsText).toBe(true)
   })
 })

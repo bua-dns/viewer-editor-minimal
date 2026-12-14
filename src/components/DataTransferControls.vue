@@ -12,7 +12,7 @@ const props = defineProps({
   appMode: { type: String, default: 'offline' },
 })
 
-const emit = defineEmits(['file-selected', 'import-format-file-selected', 'download', 'start-from-scratch', 'reset', 'mode-changed', 'load-sample-data'])
+const emit = defineEmits(['file-selected', 'import-format-file-selected', 'import-format-text-open', 'download', 'start-from-scratch', 'reset', 'mode-changed', 'load-sample-data'])
 
 const fileInput = ref(null)
 const importFormatInput = ref(null)
@@ -42,7 +42,12 @@ function onFileChange(event) {
   event.target.value = ''
 }
 
-function triggerImportFormatUpload(format) {
+// A format that accepts pasted text opens the paste dialog; the others open the file dialog.
+function onImportFormatClick(format) {
+  if (format.acceptsText) {
+    emit('import-format-text-open', format.id)
+    return
+  }
   pendingImportFormat.value = format
   // The accept filter must be set before the file dialog opens.
   importFormatInput.value.accept = format.extensions.join(',')
@@ -84,7 +89,7 @@ function onModeChange(nextMode) {
     </button>
     <button type="button" class="transfer-btn transfer-btn-mode" @click="triggerUpload">{{ uploadButtonLabel }}</button>
     <button v-for="format in importFormats" :key="format.id" type="button" class="transfer-btn transfer-btn-mode"
-      @click="triggerImportFormatUpload(format)">
+      @click="onImportFormatClick(format)">
       {{ t(format.labelKey, format.labelFallback) }}
     </button>
     <button type="button" class="transfer-btn transfer-btn-mode" :disabled="!props.hasData" @click="emit('download')">

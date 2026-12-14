@@ -58,3 +58,33 @@ describe('useImportFormatImport', () => {
     expect(model.openDataFromText).not.toHaveBeenCalled()
   })
 })
+
+describe('useImportFormatImport pasted text', () => {
+  test('imports pasted text, named after the format', async () => {
+    const model = createModel()
+    const result = await model.onImportFormatTextSubmitted({ formatId: 'lines', text: 'a' })
+    expect(result).toEqual({ ok: true })
+    expect(model.setDataMode).toHaveBeenCalledWith('json')
+    expect(model.openDataFromText).toHaveBeenCalledWith(JSON.stringify({ data: [{ line: 'a' }] }), 'lines.json')
+  })
+
+  test('a file read into the dialog keeps its name', async () => {
+    const model = createModel()
+    await model.onImportFormatTextSubmitted({ formatId: 'lines', text: 'a', fileName: 'ships.lines' })
+    expect(model.openDataFromText).toHaveBeenCalledWith(expect.any(String), 'ships.json')
+  })
+
+  test('errors go back to the dialog, not under the list', async () => {
+    const model = createModel({ format: { ...linesFormat, parse: () => ({ ok: false, error: 'Zeile 2: kaputt' }) } })
+    const result = await model.onImportFormatTextSubmitted({ formatId: 'lines', text: 'x' })
+    expect(result).toEqual({ ok: false, error: 'Zeile 2: kaputt' })
+    expect(model.errorMessage.value).toBe('')
+    expect(model.openDataFromText).not.toHaveBeenCalled()
+  })
+
+  test('empty text is refused before parsing', async () => {
+    const model = createModel()
+    const result = await model.onImportFormatTextSubmitted({ formatId: 'lines', text: '  \n' })
+    expect(result).toEqual({ ok: false, error: 'Bitte zuerst Text einfügen.' })
+  })
+})

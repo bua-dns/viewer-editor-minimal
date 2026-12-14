@@ -14,6 +14,8 @@ import { useDataTransferStore } from './stores/useDataTransferStore'
 import { useReplacementsStore } from './stores/useReplacementsStore'
 import DataTransferControls from './components/DataTransferControls.vue'
 import StartFromScratchModal from './components/StartFromScratchModal.vue'
+import ImportTextDialog from './components/ImportTextDialog.vue'
+import { findImportFormat } from './plugins/importFormats'
 import ConfirmDiscardModal from './components/ConfirmDiscardModal.vue'
 import LightboxModal from './components/LightboxModal.vue'
 import ListPanel from './components/ListPanel.vue'
@@ -446,7 +448,7 @@ const {
   onDataSourceOpened: () => hierarchy.resetSelection(),
 })
 
-const { onImportFormatFileSelected } = useImportFormatImport({
+const { onImportFormatFileSelected, onImportFormatTextSubmitted } = useImportFormatImport({
   setDataMode,
   setModeErrorMessage,
   errorMessage,
@@ -459,6 +461,25 @@ function onReset() {
   if (hasReset) {
     discardPendingChanges({ reason: 'reset' })
   }
+}
+
+// Paste dialog of a plugin import format (ImportTextDialog.vue).
+const importTextFormat = ref(null)
+const importTextError = ref('')
+
+function onImportTextOpen(formatId) {
+  importTextError.value = ''
+  importTextFormat.value = findImportFormat(formatId)
+}
+
+function onImportTextClose() {
+  importTextFormat.value = null
+}
+
+async function onImportTextSubmit(input) {
+  const result = await onImportFormatTextSubmitted(input)
+  if (result.ok) onImportTextClose()
+  else importTextError.value = result.error
 }
 
 function onStartFromScratchOpen() {
@@ -642,6 +663,7 @@ const { isOnlineItemsLoading } = onlineSession
           :show-sample-data-button="showSampleDataButton" :show-start-from-scratch-button="showStartFromScratchButton"
           @file-selected="onDataFileSelected"
           @import-format-file-selected="({ file, formatId }) => onImportFormatFileSelected(file, formatId)"
+          @import-format-text-open="onImportTextOpen"
           @download="onDownload" @start-from-scratch="onStartFromScratchOpen"
           @reset="onReset" @load-sample-data="onLoadSampleData" />
       </div>
@@ -749,5 +771,7 @@ const { isOnlineItemsLoading } = onlineSession
 
     <StartFromScratchModal :is-open="isStartFromScratchModalOpen" :error-message="startFromScratchModalError"
       @close="onStartFromScratchClose" @submit="onStartFromScratchSubmit" />
+    <ImportTextDialog :format="importTextFormat" :error-message="importTextError"
+      @close="onImportTextClose" @submit="onImportTextSubmit" />
   </div>
 </template>

@@ -42,6 +42,8 @@ export function createImportFormatRegistry() {
       labelKey: typeof definition.labelKey === 'string' ? definition.labelKey : '',
       labelFallback: definition.labelFallback,
       extensions: [...definition.extensions],
+      // true: the button opens a dialog to paste the text (a file can still be chosen there).
+      acceptsText: definition.acceptsText === true,
       parse: definition.parse,
     }))
   }

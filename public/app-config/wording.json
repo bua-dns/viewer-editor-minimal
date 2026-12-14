@@ -295,6 +295,22 @@
     "de": "Die Datei konnte nicht gelesen werden.",
     "en": "The file could not be read."
   },
+  "importFormatEmptyText": {
+    "de": "Bitte zuerst Text einfügen.",
+    "en": "Please paste some text first."
+  },
+  "importTextLabel": {
+    "de": "Quelltext einfügen",
+    "en": "Paste the source text"
+  },
+  "importTextChooseFile": {
+    "de": "Oder Datei wählen …",
+    "en": "Or choose a file …"
+  },
+  "importTextSubmit": {
+    "de": "Importieren",
+    "en": "Import"
+  },
   "sampleDataLoadError": {
     "de": "Beispieldaten konnten nicht geladen werden.",
     "en": "Could not load sample data."

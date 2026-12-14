@@ -35,8 +35,11 @@ Die App hat fünf Tabs:
 ### Andere Dateiformate (Plugins)
 
 Manche Installationen haben zusätzliche Import-Knöpfe neben `JSON hochladen`, z. B.
-`Wiki-Tabelle importieren`. Sie kommen aus Plugins, die nur für dieses Projekt eingebaut sind. Nach so
-einem Import ist der Datenmodus `JSON`: `JSON herunterladen` liefert sofort
+`Wiki-Tabelle importieren`. Sie kommen aus Plugins, die nur für dieses Projekt eingebaut sind. Je nach
+Plugin öffnet der Knopf die Dateiauswahl oder einen Dialog: Text hineinkopieren (bei einer Wiki-Tabelle den
+Quelltext aus `Quelltext bearbeiten` der Wiki-Seite) und `Importieren`; `Oder Datei wählen …` liest statt
+dessen eine Datei ein. Eine Fehlermeldung (mit Zeilennummer) bleibt im Dialog stehen, der Text bleibt zum
+Korrigieren erhalten. Nach so einem Import ist der Datenmodus `JSON`: `JSON herunterladen` liefert sofort
 die JSON-Datei; nach dem Umschalten auf `CSV` liefert `CSV herunterladen` dieselben Daten als CSV.
 Was ein Plugin genau liest, steht in seiner README im Plugins-Repo.
 
@@ -202,6 +205,7 @@ Datenbank. `Werte der Grundkonfiguration verwenden` nimmt die Vorgaben der Insta
 | Problem | Was tun |
 |---|---|
 | `Dateityp passt nicht zum gewählten Modus.` | Den Datenmodus (`JSON` / `CSV`) an die Datei anpassen und neu laden. |
+| `Bitte zuerst Text einfügen.` | Im Import-Dialog ist das Textfeld leer: Text einfügen oder `Oder Datei wählen …`. |
 | `Dateityp passt nicht zum gewählten Import.` | Der Plugin-Import erwartet eine andere Dateiendung (z. B. `.txt` oder `.wiki`); die Datei umbenennen oder den richtigen Knopf nehmen. |
 | Fehlermeldung unter der Liste nach dem Laden einer Datei (z. B. `JSON ist ungueltig`, `JSON-Config ist ungueltig: …`) | Die Datei ist kaputt oder ihre eingebettete Konfiguration ungültig. Nichts wurde geladen, Ihr bisheriger Stand ist unverändert. Die Meldung nennt die Stelle; Datei korrigieren oder eine andere wählen. |
 | `Für den Online-Modus wird ein gespeichertes Verbindungsprofil benötigt.` | Im Tab `Einstellungen` ein Profil speichern (siehe [Online arbeiten](#online-arbeiten-mit-der-datenbank)). |

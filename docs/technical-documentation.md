@@ -150,7 +150,7 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
 
   | `host.…` | Zweck |
   |---|---|
-  | `importFormats.register({ id, labelKey, labelFallback, extensions, parse })` | ein Importformat, siehe [9.5](#95-importformate-aus-plugins) |
+  | `importFormats.register({ id, labelKey, labelFallback, extensions, acceptsText?, parse })` | ein Importformat, siehe [9.5](#95-importformate-aus-plugins) |
   | `wording.add({ 'plugin.<id>.<handle>': { de, en } })` | Standardtexte; nur Schlüssel unter `plugin.<id>.` werden übernommen, `wording.json` des Projekts überschreibt sie |
   | `config.get()` | der Block `plugins.<id>` der Grundkonfiguration, sonst `{}` |
 
@@ -264,7 +264,9 @@ Entscheidungen und Fallstricke:
 - `config/AutosuggestFieldConfig.vue` - GUI-Editor für autosuggest-spezifische Feldoptionen
 - `ViewerWikidataField.vue` - Viewer-Wrapper für den Feldtyp `wikidata-autosuggest`
 - `WikidataAutosuggestInput.vue` - generische Autosuggest-Eingabe (Konfiguration als Pass-through)
-- `DataTransferControls.vue` - Upload/Download/Reset/Datenmodus/Beispieldaten im Header
+- `DataTransferControls.vue` - Upload/Download/Reset/Datenmodus/Beispieldaten im Header, Knöpfe der
+  Plugin-Importformate
+- `ImportTextDialog.vue` - Dialog zum Einfügen von Text für ein Plugin-Importformat mit `acceptsText`
 - `DatabaseConnectionPanel.vue` - Tab `Einstellungen`: Verbindungsprofil, Verbindungstest,
   Datenmodell-Prüfung, Viewer-Einstellungen der Datenquelle und Anzeige/Download der Grundkonfiguration
 - `OnlineAccessPanel.vue` - Offline/Online-Umschalter, Login/Logout, Status- und Save-Controls; der
@@ -292,7 +294,7 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useViewerData.js` - Datenmodell, Import/Parsing, Validierung, Suche, Sortierung, Edit-Logik;
   `selectItem` nimmt ein ausgesetztes Item bei der Auswahl wieder auf (nicht beim erneuten Wählen desselben)
 - `useDataImportExport.js` - Datei-Import/Export-Flow, Beispieldaten, Start-from-Scratch, Reset
-- `useImportFormatImport.js` - Import über ein Format aus einem Plugin (siehe [9.5](#95-importformate-aus-plugins))
+- `useImportFormatImport.js` - Import über ein Format aus einem Plugin, aus Datei oder eingefügtem Text (siehe [9.5](#95-importformate-aus-plugins))
 - `useFieldMapping.js` - Label-/Placeholder-/Hint-/Sortier-Mapping und Binding an die Feld-Registry
 - `useSelectionNavigation.js` - Auswahlindex, Vor/Zurück-Navigation, Auswahl aufheben
 - `useIncrementalList.js` - rendert eine lange Liste blockweise: ein `IntersectionObserver` auf ein
@@ -1015,8 +1017,13 @@ nicht-JSON-Typen (`Date`, `Map`, Funktionen).
 ### 9.5 Importformate aus Plugins
 
 - Ein Plugin registriert ein Format (`host.importFormats.register`); `DataTransferControls.vue` zeigt je Format
-  einen Knopf (`t(labelKey, labelFallback)`) und öffnet die Dateiauswahl mit `accept` = `extensions`.
-- `onImportFormatFileSelected(file, formatId)` (`useImportFormatImport.js`) prüft die Endung, ruft
+  einen Knopf (`t(labelKey, labelFallback)`). Ohne `acceptsText` öffnet er die Dateiauswahl mit
+  `accept` = `extensions`; mit `acceptsText: true` den Dialog `ImportTextDialog.vue` (Zustand in `App.vue`):
+  ein Textfeld zum Einfügen, `Oder Datei wählen …` liest eine Datei in das Feld. `Importieren` ruft
+  `onImportFormatTextSubmitted({ formatId, text, fileName })`; ein Fehler (auch leerer Text) kommt an den
+  Dialog zurück und bleibt dort stehen, der Text bleibt zum Korrigieren erhalten. Ohne Datei heißen die
+  Daten nach dem Format (`<id>.json`).
+- Datei-Weg: `onImportFormatFileSelected(file, formatId)` (`useImportFormatImport.js`) prüft die Endung, ruft
   `parse(text, fileName)` auf und erwartet `{ ok: true, payload: { data, config? } }` oder
   `{ ok: false, error }` (eine geworfene Exception zählt als Fehler). Bei Fehler bleibt der alte Stand
   erhalten und `error` steht unter der Liste.
@@ -2013,7 +2020,8 @@ Formularzustand, nicht über Layout-Klassen:
 **Nicht getestet:** die übrigen Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
 `missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab
 `Konfiguration` und das Layout (Sticky-Stack, Container Queries), die Plugin-Importknöpfe in
-`DataTransferControls.vue` (der Importweg dahinter ist in `useImportFormatImport.test.js` getestet).
+`DataTransferControls.vue` (der Importweg dahinter ist in `useImportFormatImport.test.js`, der Einfüge-Dialog in
+`ImportTextDialog.test.js` getestet).
 
 ---
 
