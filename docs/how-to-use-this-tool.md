@@ -50,14 +50,15 @@ gewohnt, rechts die abgeleiteten Werte (bei schmalem Fenster darunter), z. B. un
 `label_de` „Juffrouw Anna (Schiff, 1760)“ aus Schiffsname und Baujahr. Die Werte ändern sich sofort mit den
 Feldern; `Kopieren` legt einen Wert in die Zwischenablage, `Alle kopieren` alle gefüllten Werte des Items
 (je Zeile Name und Wert, durch Tab getrennt; in eine Tabelle eingefügt zwei Spalten). Kopierte Werte
-zeigen `Kopiert`, bis sich der Wert ändert oder ein anderes Item geöffnet wird. In der Item-Liste trägt
-jedes Item mit solchen Werten ein Badge mit dem Titel der Spalte, z. B. `Für Wikidata`; fehlen einzelne
-Werte, steht `Für Wikidata (unvollständig)` (gestrichelt), und der Tooltip nennt, was fehlt (z. B.
-`label_de: fehlt: Baujahr`). Items ohne Badge brauchen nichts, z. B. schon verknüpfte Schiffe. Steht dort `–`, sagt der Hinweis darunter warum
-(z. B. `fehlt: Baujahr`). Je nach Plugin stehen die Werte auch im Download (`JSON herunterladen`, ebenso
-CSV), je Item unter einem eigenen Schlüssel, z. B. `"Für Wikidata": { "label_de": "…" }`; sie werden bei
-jedem Download neu berechnet. Wie sie gebildet werden, steht in der Grundkonfiguration des Projekts (siehe
-README des Plugins).
+zeigen `Kopiert`. **Nur kopierte Werte zählen:** Kopieren legt den Wert im Item ab (z. B. unter
+`Für Wikidata`); das ist eine Änderung (`Reset` nimmt sie zurück) und steht im Download. Berechnete, aber
+nicht kopierte Werte werden nirgends gespeichert. Ändert sich ein Feld danach, zeigt der Wert wieder
+`Kopieren`. In der Item-Liste tragen Items mit kopierten Werten ein Badge, z. B. `Für Wikidata`; passt eine
+Kopie nicht mehr zum aktuellen Wert, steht `Für Wikidata (geändert)` (gestrichelt), der Tooltip zeigt alt
+und neu. Steht dort `–`, sagt der Hinweis darunter warum
+(z. B. `fehlt: Baujahr`). Kopierte Werte stehen im Download (`JSON herunterladen`, ebenso CSV) je Item unter
+einem eigenen Schlüssel, z. B. `"Für Wikidata": { "label_de": "…" }`. Wie die Werte gebildet werden, steht in
+der Grundkonfiguration des Projekts (siehe README des Plugins).
 
 Ein Plugin kann auch ein **Exportformat** liefern, z. B. `QuickStatements` hinter `JSON herunterladen`. Der
 Knopf öffnet einen Dialog mit dem Ergebnis für alle geladenen Items: oben, was exportiert und was

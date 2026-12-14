@@ -319,9 +319,9 @@
     "de": "Alle kopieren",
     "en": "Copy all"
   },
-  "derivedValuesPartial": {
-    "de": "unvollständig",
-    "en": "incomplete"
+  "derivedValuesChanged": {
+    "de": "geändert",
+    "en": "changed"
   },
   "derivedValuesCopied": {
     "de": "Kopiert",

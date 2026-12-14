@@ -166,15 +166,17 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   (gefüllte Werte als `key<TAB>wert`-Zeilen); ein leerer Wert zeigt `–` und den `hint`
   (z. B. „fehlt: Baujahr“). Wirft `derive` oder liefert es keine Liste, zeigt der Abschnitt die Meldung
   `derivedValuesError` statt den Editor zu stören (`deriveValues()` in `src/plugins/derivedValues.js`).
-  Nach `Kopieren`/`Alle kopieren` zeigt ein Knopf `Kopiert`, solange sein Wert unverändert ist; ein anderes
-  Item beginnt ohne. Mit `exportKey` schreibt der Download (JSON und CSV, `createExportPayload` /
-  `createCsvExportText` in `useViewerData.js`) die gefüllten Werte je Item unter diesen Schlüssel
-  (`addDerivedValuesForExport()`), bei jedem Download neu berechnet; ohne gefüllten Wert fehlt der Schlüssel.
-  Die geladenen Items bleiben unverändert, und `ItemSidebar.vue` blendet den Schlüssel bei den Feldeditoren
-  aus (`getDerivedExportKeys()`), damit eine wieder geladene Datei ihn nicht doppelt zeigt.
+  **Nur kopierte Werte zählen:** Mit `exportKey` meldet `Kopieren`/`Alle kopieren` die kopierten Werte
+  (`record-copied` → `recordCopiedValues(key, values)` in `useViewerData.js`); sie werden im Item unter
+  `exportKey` abgelegt, mit früheren Kopien zusammengeführt (`"Für Wikidata": { "label_de": "…" }`). Das ist
+  eine Änderung wie jede andere (Reset, ungespeichert-Hinweis) und steht so im Download (JSON und CSV);
+  berechnete, aber nicht kopierte Werte stehen nirgends. Ein Knopf zeigt `Kopiert`, solange die abgelegte
+  Kopie dem jetzt abgeleiteten Wert gleicht (`copiedValuesOf()`). Ohne `exportKey` merkt sich das Panel
+  Kopien nur, solange das Item offen ist. `ItemSidebar.vue` blendet `exportKey` bei den Feldeditoren aus
+  (`getDerivedExportKeys()`), die Werte stehen rechts.
   In der Liste zeigt `DerivedValuesBadge.vue` (in `ListItems.vue`, Zeilen und Karten) den Titel des Anbieters
-  als Badge, sobald er für das Item mindestens einen gefüllten Wert liefert; bleiben andere Werte leer,
-  gestrichelt mit `derivedValuesPartial` und den Hinweisen als Tooltip (`describeDerivedValues()`).
+  als Badge, sobald für das Item Werte kopiert wurden; weicht eine Kopie vom jetzt abgeleiteten Wert ab,
+  gestrichelt mit `derivedValuesChanged` („geändert“) und alt/neu als Tooltip (`describeCopiedValues()`).
 - **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
   geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems)` auf
   (`buildExport()` in `src/plugins/exportFormats.js`) und zeigt `summary` (Zeilen, z. B. was übersprungen
@@ -289,8 +291,8 @@ Entscheidungen und Fallstricke:
   `assets/styles/components/` teilt er mit `ImportTextDialog.vue`
 - `DerivedValuesPanel.vue` - rechte Spalte des Editierbereichs: abgeleitete Werte aus Plugins mit
   `Kopieren`-Knopf (siehe [Plugins](#plugins))
-- `DerivedValuesBadge.vue` - Badge in der Item-Liste: das Item hat abgeleitete Werte (vollständig oder
-  `unvollständig`, Tooltip mit den fehlenden)
+- `DerivedValuesBadge.vue` - Badge in der Item-Liste: für das Item wurden abgeleitete Werte kopiert
+  (`geändert`, wenn eine Kopie nicht mehr zum Wert passt; Tooltip mit alt/neu)
 - `ComplexValueView.vue` - Lese-Anzeige für Listen und Objekte in der Sidebar (Labels mit Link statt JSON)
 - `ItemFieldEditor.vue` - Sidebar-Feldeditor; rendert Felder über die Registry und optional die
   Raw-Data-Dev-Preview

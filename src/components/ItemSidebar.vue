@@ -43,6 +43,7 @@ const emit = defineEmits([
   'accept-candidate',
   'toggle-suspend',
   'open-lightbox',
+  'record-copied',
 ])
 
 const { t, dataInspectionMode } = useAppConfigStore()
@@ -50,7 +51,7 @@ const { saveStatus: onlineSaveStatus } = useOnlineUpdatesStore()
 
 // Plugins register their providers before the app mounts; the list does not change afterwards.
 const derivedValueProviders = getDerivedValueProviders()
-// Fields the download fills from the derived values: shown on the right, not as a field on the left.
+// Fields holding the copied derived values: shown on the right, not as a field on the left.
 const derivedExportKeys = getDerivedExportKeys()
 
 const scanImageLoadFailed = ref(false)
@@ -186,7 +187,8 @@ function onAcceptCandidate(payload) {
                 @accept-candidate="onAcceptCandidate" />
             </div>
             <DerivedValuesPanel v-if="derivedValueProviders.length" class="sidebar-derived-values"
-              :item="selectedRawItem" :providers="derivedValueProviders" />
+              :item="selectedRawItem" :providers="derivedValueProviders"
+              @record-copied="emit('record-copied', $event)" />
           </div>
           <SecondaryItemsSection v-if="secondaryItems.sections.length" :linked="secondaryItems"
             :is-editable-simple-value="isEditableSimpleValue" :can-save="canSaveItem" />

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import fixturePlugin from '../../test/fixtures/plugins/fixture-format/index.js'
-import { addDerivedValuesForExport, createDerivedValuesRegistry, deriveValues, getDerivedExportKeys } from './derivedValues'
+import { copiedValuesOf, createDerivedValuesRegistry, deriveValues, describeCopiedValues, getDerivedExportKeys } from './derivedValues'
 import { buildExport, createExportFormatRegistry } from './exportFormats'
 import { createImportFormatRegistry } from './importFormats'
 import { PLUGIN_API_VERSION, installPlugins } from './pluginHost'
@@ -130,26 +130,26 @@ describe('export formats', () => {
   })
 })
 
-describe('derived values in the download', () => {
+describe('copied derived values', () => {
   const provider = {
     id: 'labels',
     exportKey: 'Für Wikidata',
     derive: (item) => [{ key: 'label_de', value: item.name ? `${item.name} (Schiff)` : '' }, { key: 'P31', value: '' }],
   }
 
-  test('each item gets its filled values under exportKey; the loaded items stay unchanged', () => {
-    const items = [{ name: 'Anna' }, { name: '', 'Für Wikidata': { label_de: 'old' } }]
-    expect(addDerivedValuesForExport(items, [provider])).toEqual([
-      { name: 'Anna', 'Für Wikidata': { label_de: 'Anna (Schiff)' } },
-      { name: '' },
-    ])
-    expect(items[1]['Für Wikidata']).toEqual({ label_de: 'old' })
+  test('copiedValuesOf reads the recorded copies; nothing without exportKey or record', () => {
+    expect(copiedValuesOf(provider, { 'Für Wikidata': { label_de: 'x' } })).toEqual({ label_de: 'x' })
+    expect(copiedValuesOf(provider, { name: 'Anna' })).toEqual({})
+    expect(copiedValuesOf({ ...provider, exportKey: '' }, { 'Für Wikidata': { label_de: 'x' } })).toEqual({})
+    expect(getDerivedExportKeys([provider, { ...provider, exportKey: '' }])).toEqual(['Für Wikidata'])
   })
 
-  test('providers without exportKey change nothing', () => {
-    const items = [{ name: 'Anna' }]
-    expect(addDerivedValuesForExport(items, [{ ...provider, exportKey: '' }])).toBe(items)
-    expect(getDerivedExportKeys([provider, { ...provider, exportKey: '' }])).toEqual(['Für Wikidata'])
+  test('describeCopiedValues: only copied values count, changed ones are named', () => {
+    expect(describeCopiedValues(provider, { name: 'Anna' })).toEqual({ copied: false, changed: [] })
+    expect(describeCopiedValues(provider, { name: 'Anna', 'Für Wikidata': { label_de: 'Anna (Schiff)' } }))
+      .toEqual({ copied: true, changed: [] })
+    expect(describeCopiedValues(provider, { name: 'Berta', 'Für Wikidata': { label_de: 'Anna (Schiff)' } }).changed)
+      .toEqual(['label_de: kopiert „Anna (Schiff)“, jetzt „Berta (Schiff)“'])
   })
 
   test('the registry keeps exportKey', () => {
@@ -159,4 +159,3 @@ describe('derived values in the download', () => {
     expect(registry.list().map((entry) => entry.exportKey)).toEqual(['Für Wikidata', ''])
   })
 })
-

@@ -20,10 +20,11 @@
 - A plugin can derive values from an item's fields (e.g. a Wikidata label "Juffrouw Anna (Schiff, 1760)"
   from ship name and year). The editing area then has a second column on the right with these values, each
   with a `Kopieren` button, and `Alle kopieren` for all of them (one `key<TAB>value` line each); they update
-  as the fields change. A copied value keeps showing `Kopiert` until it changes or another item is opened.
-  A plugin can have the values written into the download (JSON and CSV), e.g. under `Für Wikidata` in each
-  item. The item list marks items with such values by a badge (`Für Wikidata`, or dashed
-  `Für Wikidata (unvollständig)` with the missing values as tooltip).
+  as the fields change. Only copied values count: copying records them in the item (e.g. under
+  `Für Wikidata`), as a change that `Reset` undoes and that the download (JSON and CSV) carries; the button
+  shows `Kopiert` while the copy matches the value. The item list marks items with copied values by a badge
+  (`Für Wikidata`, or dashed `Für Wikidata (geändert)` when a copy no longer matches, old and new as
+  tooltip).
 - A plugin can add an export format, e.g. `QuickStatements`: a button after the download opens a dialog with
   the result for all loaded items (what was exported, what was skipped and why) and buttons to copy or
   download it.

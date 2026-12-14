@@ -8,28 +8,27 @@ const provider = {
   id: 'labels',
   titleKey: '',
   titleFallback: 'Für Wikidata',
-  derive: (item) => [
-    { key: 'label_de', value: item.linked ? '' : item.name },
-    { key: 'P571', value: item.year || '', hint: item.year ? '' : 'fehlt: Baujahr' },
-  ],
+  exportKey: 'Für Wikidata',
+  derive: (item) => [{ key: 'label_de', value: item.name }],
 }
 
 describe('DerivedValuesBadge', () => {
-  test('shows the provider title while the item has filled values, and follows changes', async () => {
-    const item = reactive({ name: 'Anna', linked: false, year: '1760' })
+  test('only copied values count: no badge for values that were only derived', () => {
+    const wrapper = mount(DerivedValuesBadge, { props: { item: { name: 'Anna' }, providers: [provider] } })
+    expect(wrapper.find('.derived-values-badge').exists()).toBe(false)
+  })
+
+  test('a badge once values were copied; "geändert" when the copy no longer matches', async () => {
+    const item = reactive({ name: 'Anna', 'Für Wikidata': { label_de: 'Anna' } })
     const wrapper = mount(DerivedValuesBadge, { props: { item, providers: [provider] } })
     expect(wrapper.find('.derived-values-badge').text()).toBe('Für Wikidata')
-    expect(wrapper.find('.derived-values-badge-partial').exists()).toBe(false)
+    expect(wrapper.find('.derived-values-badge-changed').exists()).toBe(false)
 
-    item.year = ''
+    item.name = 'Berta'
     await nextTick()
-    const badge = wrapper.find('.derived-values-badge-partial')
-    expect(badge.text()).toBe('Für Wikidata (unvollständig)')
-    expect(badge.attributes('title')).toBe('P571: fehlt: Baujahr')
-
-    item.linked = true
-    await nextTick()
-    expect(wrapper.find('.derived-values-badge').exists()).toBe(false)
+    const badge = wrapper.find('.derived-values-badge-changed')
+    expect(badge.text()).toBe('Für Wikidata (geändert)')
+    expect(badge.attributes('title')).toBe('label_de: kopiert „Anna“, jetzt „Berta“')
   })
 
   test('nothing without providers or without an item', () => {

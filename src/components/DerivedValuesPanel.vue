@@ -1,9 +1,10 @@
 <script setup>
 // Right column of the item editor: values that plugins derive from the item's fields (e.g. a
-// Wikidata label), read-only, each with a copy button. Recomputed on every field change.
+// Wikidata label), read-only, each with a copy button. Recomputed on every field change. A copied
+// value is recorded (`record-copied`); a button shows "Kopiert" while that copy matches the value.
 import { computed, ref, watch } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
-import { deriveValues } from '../plugins/derivedValues'
+import { copiedValuesOf, deriveValues } from '../plugins/derivedValues'
 import { copyText } from '../services/clipboard'
 
 const props = defineProps({
@@ -16,41 +17,57 @@ const { t } = useAppConfigStore()
 
 const sections = computed(() => props.providers.map((provider) => deriveValues(provider, props.item)))
 
-// What was copied on this item: `<provider id>/<key>` (or `<provider id>/*` for "Alle kopieren") →
-// the copied text. A button shows "Kopiert" while its text is unchanged; another item starts afresh.
-const copiedTexts = ref({})
+const emit = defineEmits(['record-copied'])
+
+// Copied values of a provider without `exportKey` are only remembered here, for this item.
+const localCopies = ref({})
 
 watch(() => props.item, () => {
-  copiedTexts.value = {}
+  localCopies.value = {}
 })
+
+function copiesOf(provider) {
+  return provider.exportKey ? copiedValuesOf(provider, props.item) : localCopies.value[provider.id] || {}
+}
 
 // "Alle kopieren": the filled values of a section, one `key<TAB>value` per line (pastes into a
 // spreadsheet as two columns).
-function allValuesText(section) {
-  return section.values.filter((entry) => entry.value).map((entry) => `${entry.key}\t${entry.value}`).join('\n')
+function filledEntries(section) {
+  return section.values.filter((entry) => entry.value)
 }
 
-function isCopied(sectionId, entry) {
-  return Boolean(entry.value) && copiedTexts.value[`${sectionId}/${entry.key}`] === entry.value
+function allValuesText(section) {
+  return filledEntries(section).map((entry) => `${entry.key}\t${entry.value}`).join('\n')
+}
+
+// "Kopiert" while the recorded copy equals the value shown now.
+function isCopied(section, entry) {
+  return Boolean(entry.value) && copiesOf(section.provider)[entry.key] === entry.value
 }
 
 function isAllCopied(section) {
-  const text = allValuesText(section)
-  return Boolean(text) && copiedTexts.value[`${section.provider.id}/*`] === text
+  const entries = filledEntries(section)
+  return entries.length > 0 && entries.every((entry) => isCopied(section, entry))
 }
 
-async function onCopy(sectionId, entry) {
+// Only what was copied counts: with `exportKey` it is recorded in the item (and downloaded).
+function recordCopies(provider, entries) {
+  const values = Object.fromEntries(entries.map((entry) => [entry.key, entry.value]))
+  if (provider.exportKey) {
+    emit('record-copied', { key: provider.exportKey, values })
+    return
+  }
+  localCopies.value = { ...localCopies.value, [provider.id]: { ...copiesOf(provider), ...values } }
+}
+
+async function onCopy(section, entry) {
   await copyText(entry.value)
-  copiedTexts.value = { ...copiedTexts.value, [`${sectionId}/${entry.key}`]: entry.value }
+  recordCopies(section.provider, [entry])
 }
 
 async function onCopyAll(section) {
-  const text = allValuesText(section)
-  await copyText(text)
-  const id = section.provider.id
-  const copiedValues = Object.fromEntries(
-    section.values.filter((entry) => entry.value).map((entry) => [`${id}/${entry.key}`, entry.value]))
-  copiedTexts.value = { ...copiedTexts.value, ...copiedValues, [`${id}/*`]: text }
+  await copyText(allValuesText(section))
+  recordCopies(section.provider, filledEntries(section))
 }
 </script>
 
@@ -80,8 +97,8 @@ async function onCopyAll(section) {
             </span>
             <button v-if="entry.value" type="button" class="derived-value-copy"
               :aria-label="`${t('derivedValuesCopy', 'Kopieren')}: ${entry.key}`"
-              @click="onCopy(section.provider.id, entry)">
-              {{ isCopied(section.provider.id, entry)
+              @click="onCopy(section, entry)">
+              {{ isCopied(section, entry)
                 ? t('derivedValuesCopied', 'Kopiert')
                 : t('derivedValuesCopy', 'Kopieren') }}
             </button>

@@ -160,6 +160,7 @@ const {
   importFromCsvText,
   selectItem,
   updateField,
+  recordCopiedValues,
   applyReplacementsToLoadedItems,
   toggleSuspendEditingByUid,
   resetToImportedSnapshot,
@@ -724,7 +725,8 @@ const { isOnlineItemsLoading } = onlineSession
             :item-has-pending-changes="selectedItemHasPendingChanges" :save-item="saveOnlineItemChanges"
             @previous="selectPreviousItem" @next="selectNextItem" @toggle-extended="toggleExtendedEditMode"
             @close="clearSelection" @field-change="onFieldChange" @accept-candidate="onAcceptCandidate"
-            @toggle-suspend="onSuspendEditingToggle" @open-lightbox="openLightbox" />
+            @toggle-suspend="onSuspendEditingToggle" @open-lightbox="openLightbox"
+            @record-copied="({ key, values }) => recordCopiedValues(key, values)" />
 
           <section class="status-panel">
             <div>

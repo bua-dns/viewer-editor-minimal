@@ -8,7 +8,6 @@ import { tokenizeSearchQuery } from '../domain/searchQuery'
 import { parseCsvRecords, splitCsvLine, toCsvCell } from '../domain/csvFormat'
 import { isPlainObject } from '../domain/objects'
 import { validateImportedConfigPayload } from '../domain/userConfigValidation'
-import { addDerivedValuesForExport } from '../plugins/derivedValues'
 
 function uid() {
   if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
@@ -387,13 +386,26 @@ export function useViewerData(options = {}) {
     return true
   }
 
-  // Downloads carry the values plugins derive from each item (see plugins/derivedValues.js).
   function createExportPayload() {
-    return cloneData(addDerivedValuesForExport(rawItems.value))
+    return cloneData(rawItems.value)
   }
 
   function createCsvExportText() {
-    return createCsvTextFromItems(addDerivedValuesForExport(rawItems.value))
+    return createCsvTextFromItems(rawItems.value)
+  }
+
+  // Values copied in the derived values column (plugins/derivedValues.js) are recorded in the selected
+  // item under `key`, merged with those copied before; a change like any other (Reset, download).
+  function recordCopiedValues(key, values) {
+    const item = selectedViewItem.value ? rawItems.value[selectedViewItem.value._index] : null
+    if (!item) return false
+    const current = isPlainObject(item[key]) ? item[key] : {}
+    const isNew = Object.entries(values).some(([valueKey, value]) => current[valueKey] !== value)
+    if (!isNew) return false
+    item[key] = { ...current, ...values }
+    refreshSearchText(selectedViewItem.value, item)
+    isDirty.value = true
+    return true
   }
 
   function createSuspendedItemsPayload() {
@@ -485,6 +497,7 @@ export function useViewerData(options = {}) {
     importFromCsvText,
     selectItem,
     updateField,
+    recordCopiedValues,
     applyReplacementsToLoadedItems,
     toggleSuspendEditingByUid,
     resetToImportedSnapshot,

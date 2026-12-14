@@ -77,4 +77,21 @@ describe('DerivedValuesPanel', () => {
     const wrapper = mount(DerivedValuesPanel, { props: { item: {}, providers: [broken] } })
     expect(wrapper.find('[role="alert"]').text()).toContain('boom')
   })
+
+  test('with exportKey a copy is recorded in the item, and "Kopiert" follows that record', async () => {
+    const recorded = { ...provider, exportKey: 'Für Wikidata' }
+    const item = reactive({ name: 'Anna' })
+    const wrapper = mount(DerivedValuesPanel, { props: { item, providers: [recorded] } })
+
+    await wrapper.find('.derived-values-copy-all').trigger('click')
+    expect(wrapper.emitted('record-copied')).toEqual([[{ key: 'Für Wikidata', values: { label_de: 'Anna (Schiff)' } }]])
+    expect(wrapper.find('.derived-value-copy').text()).toBe('Kopieren')
+
+    // The app records it in the item; then the button shows it.
+    item['Für Wikidata'] = { label_de: 'Anna (Schiff)' }
+    await nextTick()
+    expect(wrapper.find('.derived-value-copy').text()).toBe('Kopiert')
+    expect(wrapper.find('.derived-values-copy-all').text()).toBe('Kopiert')
+  })
 })
+

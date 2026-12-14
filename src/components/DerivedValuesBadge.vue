@@ -1,10 +1,10 @@
 <script setup>
-// List badge: names the plugins that derive filled values for this item (e.g. „Für Wikidata“ for a
-// ship that is not yet linked). Dashed and marked „unvollständig“ when some values stay empty; the
-// tooltip says which and why. Nothing when there are no filled values.
+// List badge: names the plugins whose values were copied for this item (recorded under the provider's
+// `exportKey`), e.g. „Für Wikidata“. Dashed and marked „geändert“ when a copied value no longer matches
+// what the plugin derives now; the tooltip says which. Nothing when nothing was copied.
 import { computed } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
-import { describeDerivedValues, getDerivedValueProviders } from '../plugins/derivedValues'
+import { describeCopiedValues, getDerivedValueProviders } from '../plugins/derivedValues'
 
 const props = defineProps({
   item: { type: Object, default: null },
@@ -14,20 +14,20 @@ const props = defineProps({
 const { t } = useAppConfigStore()
 
 const badges = computed(() => (props.item ? props.providers : [])
-  .map((provider) => ({ provider, ...describeDerivedValues(provider, props.item) }))
-  .filter((badge) => badge.filled)
-  .map(({ provider, missing }) => ({
+  .map((provider) => ({ provider, ...describeCopiedValues(provider, props.item) }))
+  .filter((badge) => badge.copied)
+  .map(({ provider, changed }) => ({
     id: provider.id,
     title: t(provider.titleKey, provider.titleFallback),
-    isPartial: missing.length > 0,
-    tooltip: missing.join('\n'),
+    isChanged: changed.length > 0,
+    tooltip: changed.join('\n'),
   })))
 </script>
 
 <template>
   <span v-for="badge in badges" :key="badge.id" class="derived-values-badge"
-    :class="{ 'derived-values-badge-partial': badge.isPartial }" :title="badge.tooltip || undefined">
-    {{ badge.title }}<template v-if="badge.isPartial"> ({{ t('derivedValuesPartial', 'unvollständig') }})</template>
+    :class="{ 'derived-values-badge-changed': badge.isChanged }" :title="badge.tooltip || undefined">
+    {{ badge.title }}<template v-if="badge.isChanged"> ({{ t('derivedValuesChanged', 'geändert') }})</template>
   </span>
 </template>
 
@@ -43,7 +43,7 @@ const badges = computed(() => (props.item ? props.providers : [])
   white-space: nowrap;
 }
 
-.derived-values-badge-partial {
+.derived-values-badge-changed {
   border-style: dashed;
   font-weight: 400;
 }
