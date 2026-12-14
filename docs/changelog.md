@@ -30,6 +30,8 @@
   download it.
 - `QuickStatements` exports only items with copied (confirmed) `Für Wikidata` values, and exactly the copied
   values; items without copies are skipped and counted (`übersprungen: nichts kopiert`).
+- `QuickStatements` can add a reference to every statement (e.g. the SDL ID as `S14780`) and fixed
+  statements to every item (e.g. `P5008` → `Q141694588`), set in the plugin's `quickStatements` setting.
 
 ## 2026-12 - Large files stay usable
 
