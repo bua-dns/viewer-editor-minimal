@@ -20,22 +20,43 @@ const sections = computed(() => props.providers.map((provider) => deriveValues(p
 const copiedId = ref('')
 const COPIED_FEEDBACK_MS = 1500
 
-async function onCopy(sectionId, entry) {
-  await copyText(entry.value)
-  const id = `${sectionId}/${entry.key}`
+// "Alle kopieren": the filled values of a section, one `key<TAB>value` per line (pastes into a
+// spreadsheet as two columns).
+function allValuesText(section) {
+  return section.values.filter((entry) => entry.value).map((entry) => `${entry.key}\t${entry.value}`).join('\n')
+}
+
+async function copyWithFeedback(text, id) {
+  await copyText(text)
   copiedId.value = id
   setTimeout(() => {
     if (copiedId.value === id) copiedId.value = ''
   }, COPIED_FEEDBACK_MS)
+}
+
+function onCopy(sectionId, entry) {
+  return copyWithFeedback(entry.value, `${sectionId}/${entry.key}`)
+}
+
+function onCopyAll(section) {
+  return copyWithFeedback(allValuesText(section), `${section.provider.id}/*`)
 }
 </script>
 
 <template>
   <div class="derived-values">
     <section v-for="section in sections" :key="section.provider.id" class="derived-values-section">
-      <h3 class="derived-values-title">
-        {{ t(section.provider.titleKey, section.provider.titleFallback) }}
-      </h3>
+      <div class="derived-values-head">
+        <h3 class="derived-values-title">
+          {{ t(section.provider.titleKey, section.provider.titleFallback) }}
+        </h3>
+        <button type="button" class="derived-values-copy-all" :disabled="!allValuesText(section)"
+          @click="onCopyAll(section)">
+          {{ copiedId === `${section.provider.id}/*`
+            ? t('derivedValuesCopied', 'Kopiert')
+            : t('derivedValuesCopyAll', 'Alle kopieren') }}
+        </button>
+      </div>
       <p v-if="section.error" class="derived-values-error" role="alert">
         {{ t('derivedValuesError', 'Werte konnten nicht abgeleitet werden:') }} {{ section.error }}
       </p>
@@ -67,8 +88,16 @@ async function onCopy(sectionId, entry) {
   gap: var(--ve-space-4);
 }
 
+.derived-values-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: var(--ve-space-2);
+}
+
 .derived-values-title {
-  margin: 0 0 var(--ve-space-2);
+  margin: 0;
   font-size: 1rem;
 }
 

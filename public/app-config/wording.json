@@ -315,6 +315,10 @@
     "de": "Kopieren",
     "en": "Copy"
   },
+  "derivedValuesCopyAll": {
+    "de": "Alle kopieren",
+    "en": "Copy all"
+  },
   "derivedValuesCopied": {
     "de": "Kopiert",
     "en": "Copied"

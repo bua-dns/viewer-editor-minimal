@@ -162,7 +162,8 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   Wikidata-Label aus Schiffsname und Baujahr). Gibt es mindestens einen Anbieter, teilt `ItemSidebar.vue` die
   Feldspalte: links die Feldeditoren, rechts `DerivedValuesPanel.vue` (ab 40rem Spaltenbreite nebeneinander,
   sonst darunter; Container Query `sidebar-field-column`). Die Werte sind schreibgeschützt, werden bei jeder
-  Feldänderung neu berechnet und haben je einen `Kopieren`-Knopf; ein leerer Wert zeigt `–` und den `hint`
+  Feldänderung neu berechnet und haben je einen `Kopieren`-Knopf, dazu je Abschnitt `Alle kopieren`
+  (gefüllte Werte als `key<TAB>wert`-Zeilen); ein leerer Wert zeigt `–` und den `hint`
   (z. B. „fehlt: Baujahr“). Wirft `derive` oder liefert es keine Liste, zeigt der Abschnitt die Meldung
   `derivedValuesError` statt den Editor zu stören (`deriveValues()` in `src/plugins/derivedValues.js`).
   Die Werte werden nicht gespeichert und nicht exportiert.

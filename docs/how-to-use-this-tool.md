@@ -48,7 +48,8 @@ Was ein Plugin genau liest, steht in seiner README im Plugins-Repo.
 Ein Plugin kann auch **abgeleitete Werte** liefern. Dann ist der Editierbereich geteilt: links die Felder wie
 gewohnt, rechts die abgeleiteten Werte (bei schmalem Fenster darunter), z. B. unter `Für Wikidata` ein
 `label_de` „Juffrouw Anna (Schiff, 1760)“ aus Schiffsname und Baujahr. Die Werte ändern sich sofort mit den
-Feldern; `Kopieren` legt einen Wert in die Zwischenablage. Steht dort `–`, sagt der Hinweis darunter warum
+Feldern; `Kopieren` legt einen Wert in die Zwischenablage, `Alle kopieren` alle gefüllten Werte des Items
+(je Zeile Name und Wert, durch Tab getrennt; in eine Tabelle eingefügt zwei Spalten). Steht dort `–`, sagt der Hinweis darunter warum
 (z. B. `fehlt: Baujahr`). Die Werte werden nicht gespeichert und nicht heruntergeladen; wie sie gebildet
 werden, steht in der Grundkonfiguration des Projekts (siehe README des Plugins).
 

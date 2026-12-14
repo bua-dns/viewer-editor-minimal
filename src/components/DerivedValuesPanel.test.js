@@ -36,6 +36,23 @@ describe('DerivedValuesPanel', () => {
     expect(wrapper.find('.derived-value-hint').text()).toBe('fehlt: name')
   })
 
+  test('"Alle kopieren" copies the filled values as key<TAB>value lines', async () => {
+    const twoValues = {
+      ...provider,
+      derive: () => [{ key: 'label_de', value: 'Anna (Schiff)' }, { key: 'P31', value: '' }, { key: 'P14780', value: '908369.01' }],
+    }
+    const wrapper = mount(DerivedValuesPanel, { props: { item: {}, providers: [twoValues] } })
+    await wrapper.find('.derived-values-copy-all').trigger('click')
+    expect(copyText).toHaveBeenLastCalledWith('label_de\tAnna (Schiff)\nP14780\t908369.01')
+    await nextTick()
+    expect(wrapper.find('.derived-values-copy-all').text()).toBe('Kopiert')
+  })
+
+  test('"Alle kopieren" is disabled when no value is filled', () => {
+    const wrapper = mount(DerivedValuesPanel, { props: { item: {}, providers: [provider] } })
+    expect(wrapper.find('.derived-values-copy-all').attributes('disabled')).toBeDefined()
+  })
+
   test('a failing provider shows its error instead of breaking the editor', () => {
     const broken = { ...provider, derive: () => { throw new Error('boom') } }
     const wrapper = mount(DerivedValuesPanel, { props: { item: {}, providers: [broken] } })
