@@ -5,6 +5,7 @@
 import { isCreatedItem } from '../composables/createdItems'
 import { useIncrementalList } from '../composables/useIncrementalList'
 import { hasNonEmptyValue } from '../domain/valueChecks'
+import { toDisplayText } from '../domain/valueDisplay'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 
 const props = defineProps({
@@ -115,7 +116,7 @@ function resolveConfiguredCaption(item) {
   const key = props.itemCaptionFieldKey
   if (!key || !item) return ''
   if (!Object.prototype.hasOwnProperty.call(item, key)) return ''
-  return String(item[key] ?? '').trim()
+  return toDisplayText(item[key]).trim()
 }
 
 function isNewItem(item) {

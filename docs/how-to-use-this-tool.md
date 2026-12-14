@@ -28,7 +28,9 @@ Die App hat fünf Tabs:
 1. Oben `Offline` wählen und den Datenmodus `JSON` oder `CSV` passend zu Ihrer Datei.
 2. `JSON hochladen` bzw. `CSV hochladen` und die Datei wählen. Zum Ausprobieren gibt es
    `Mit Beispieldaten arbeiten`.
-3. Im Tab `Editieren` ein Objekt in der Liste anklicken und rechts die Felder bearbeiten.
+3. Im Tab `Editieren` ein Objekt in der Liste anklicken und rechts die Felder bearbeiten. Felder mit Listen
+   oder Objekten (z. B. verlinkte Wikidata-Einträge oder Links) zeigen ihre Einträge als Kästchen mit Link;
+   bearbeiten lassen sie sich dort nicht (außer im Feldtyp `wikidata-autosuggest`).
 4. Am Ende `JSON herunterladen` (oder `CSV herunterladen`). Die Datei heißt wie die geladene, mit dem
    Zusatz `-edited`; mit `Dateiname mit Timestamp` kommen Datum und Uhrzeit dazu.
 

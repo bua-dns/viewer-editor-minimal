@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useFieldMapping } from '../composables/useFieldMapping'
 import FieldEditorControl from './FieldEditorControl.vue'
+import ComplexValueView from './ComplexValueView.vue'
 
 const props = defineProps({
   selectedRawItem: { type: Object, required: true },
@@ -218,7 +219,7 @@ async function onCopyRawData() {
           @change="onFieldChange(row, $event)"
           @dismiss-proposal="onDismissProposal(row)"
         />
-        <pre v-else>{{ JSON.stringify(row.value) }}</pre>
+        <ComplexValueView v-else :value="row.value" />
         <p v-if="row.hint" class="field-hint">{{ row.hint }}</p>
       </div>
     </template>

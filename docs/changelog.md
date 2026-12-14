@@ -14,6 +14,9 @@
   in the second format.
 - Plugin settings go into the basic config under `plugins.<plugin-id>`.
 - The CSV export writes lists and objects (e.g. Wikidata items) as JSON text instead of `[object Object]`.
+- Lists and objects in the editor are shown readably instead of as JSON: Wikidata items as their label with
+  the Q-id, linked to Wikidata; links `{ url, label }` and Wikipedia sitelinks as linked labels. The item
+  list shows their labels too (before: `[object Object]`). Other shapes stay JSON.
 
 ## 2026-12 - Large files stay usable
 

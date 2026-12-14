@@ -257,6 +257,7 @@ Entscheidungen und Fallstricke:
 - `ItemSidebar.vue` - Editierbereich des gewählten Items (die `<aside>`): Vor/Zurück, volle Breite,
   `Item speichern`, `Item ableiten`, Aussetzen-Checkbox, Scan und Feldeditoren; hält nur eigenen UI-State
   (Bildfehler des Scans, Speichern läuft)
+- `ComplexValueView.vue` - Lese-Anzeige für Listen und Objekte in der Sidebar (Labels mit Link statt JSON)
 - `ItemFieldEditor.vue` - Sidebar-Feldeditor; rendert Felder über die Registry und optional die
   Raw-Data-Dev-Preview
 - `UserConfigPanel.vue` - User-Config-GUI (Feldliste, globale Optionen, Anwenden)
@@ -366,6 +367,8 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
   (`buildItemsPathWithPopulate`), Query-Parameter an einen Pfad hängen, abgelehnten Query-Schlüssel aus
   einer Strapi-Fehlermeldung lesen (`parseInvalidStrapiQueryKey`)
 - `userConfigValidation.js` - zentraler Validator für importierte bzw. geladene JSON-Config
+- `valueDisplay.js` - lesbare Form von Listen und Objekten (`describeComplexValue`, `toDisplayText`), siehe
+  [8.3](#83-wert-normalisierung-beim-editieren)
 - `valueChecks.js` - `hasNonEmptyValue`: Grundlage für "bearbeitet", für die online gesendeten Felder und den
   Konfliktvergleich beim Speichern
 - `wikidataEntityMapping.js` - Wikidata-Felder zwischen Viewer (flaches Objekt mit `id`) und Strapi
@@ -914,8 +917,15 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
   `number` (String via `Number(...)`, nicht-endliche Werte werden verworfen)
 
 Nach erfolgreicher Änderung wird der Wert in `rawItems` aktualisiert, `_searchText` für das Item neu
-berechnet und `isDirty` gesetzt. Nicht editierbare komplexe Werte (Objekte/Arrays) werden als JSON in
-`<pre>` angezeigt.
+berechnet und `isDirty` gesetzt.
+
+**Nicht editierbare Werte** (Listen, Objekte; außer bei `wikidata-autosuggest`) zeigt `ComplexValueView.vue`
+nur lesend, aufbereitet durch `describeComplexValue` (`src/domain/valueDisplay.js`): je Eintrag ein Kästchen mit
+Label (`label`, `title` oder `name`), Detail (Wikidata-Id oder `language`) und Link (`url`, sonst die
+Wikidata-Seite der Id; nur `http(s)`). Erkannt werden so Wikidata-Einträge `{ id, label }`, Links
+`{ url, label }` und Sitelinks `{ language, title, url }`. Hat ein Eintrag kein lesbares Label, bleibt der ganze
+Wert JSON in `<pre>`, damit nichts verschwindet. Die Listenbeschriftung (`itemLabelField`) nutzt
+`toDisplayText` und zeigt bei solchen Werten die Labels, durch `, ` getrennt.
 
 **Konfigurations-Anwendung** (`normalizeValueForConfigApply`) ist für `integer` bewusst best-effort
 statt strikt: Floats werden via `Math.trunc` abgeschnitten, un-parsebare Strings/Booleans/`NaN`/`Infinity`
