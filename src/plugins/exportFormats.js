@@ -21,7 +21,7 @@ function toExportFormat(definition, pluginId) {
     labelFallback: definition.labelFallback,
     fileName: definition.fileName,
     mimeType: isNonEmptyString(definition.mimeType) ? definition.mimeType : 'text/plain',
-    // build(items) → { text, summary?: string[] }
+    // build(items, context) → { text, summary?: string[] }; context: see buildExport()
     build: definition.build,
   }
 }
@@ -30,13 +30,18 @@ export function createExportFormatRegistry() {
   return createPluginRegistry({ kind: 'export format', rules: EXPORT_RULES, toEntry: toExportFormat })
 }
 
+const NO_WIKIDATA_CHECK = Object.freeze({ wikidataCheckStatus: 'idle', wikidataIdsOf: () => [] })
+
 /**
  * Runs an export format on the loaded items. A format that throws or returns no text gives
  * `error` instead of breaking the dialog. Returns { text, summary: string[], error }.
+ * `context` (second argument of build): the Wikidata check after opening the data,
+ * { wikidataCheckStatus: 'idle' | 'checking' | 'done' | 'failed', wikidataIdsOf(item) → ['Q…'] },
+ * so a format can leave out items that already exist on Wikidata.
  */
-export function buildExport(format, items) {
+export function buildExport(format, items, context = NO_WIKIDATA_CHECK) {
   try {
-    const result = format.build(items)
+    const result = format.build(items, Object.freeze({ ...NO_WIKIDATA_CHECK, ...context }))
     if (!isPlainObject(result) || typeof result.text !== 'string') throw new Error('build() must return { text }')
     const summary = Array.isArray(result.summary) ? result.summary.map(String) : []
     return { text: result.text, summary, error: '' }

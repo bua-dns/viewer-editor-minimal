@@ -153,7 +153,7 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   | `host.…` | Zweck |
   |---|---|
   | `importFormats.register({ id, labelKey, labelFallback, extensions, acceptsText?, parse })` | ein Importformat, siehe [9.5](#95-importformate-aus-plugins) |
-  | `exportFormats.register({ id, labelKey?, labelFallback, fileName, mimeType?, build })` | ein Exportformat, siehe unten |
+  | `exportFormats.register({ id, labelKey?, labelFallback, fileName, mimeType?, build(items, context) })` | ein Exportformat, siehe unten |
   | `derivedValues.register({ id, titleKey?, titleFallback, derive, exportKey?, wikidataLookup? })` | abgeleitete Werte rechts neben den Feldeditoren, siehe unten |
   | `wording.add({ 'plugin.<id>.<handle>': { de, en } })` | Standardtexte; nur Schlüssel unter `plugin.<id>.` werden übernommen, `wording.json` des Projekts überschreibt sie |
   | `config.get()` | der Block `plugins.<id>` der Grundkonfiguration, sonst `{}` |
@@ -193,10 +193,11 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   n / m“ (m = geprüfte Werte und Items) oder den Fehler. Der Query Service hinkt Wikidata um Sekunden bis Minuten
   hinterher: frisch angelegte Items erscheinen erst nach einem erneuten Öffnen.
 - **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
-  geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems)` auf
+  geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems, context)` auf
   (`buildExport()` in `src/plugins/exportFormats.js`) und zeigt `summary` (Zeilen, z. B. was übersprungen
   wurde) und `text` schreibgeschützt, mit `Kopieren` und `Herunterladen` (`fileName`, `mimeType`, Standard
-  `text/plain`). Wirft `build` oder fehlt `text`, zeigt der Dialog `exportFormatError`. JSON und CSV bleiben
+  `text/plain`). `context` gibt den Abgleich mit Wikidata weiter, `{ wikidataCheckStatus, wikidataIdsOf(item) }`
+  (siehe unten), damit ein Format schon vorhandene Items auslassen kann (`QuickStatements` tut das). Wirft `build` oder fehlt `text`, zeigt der Dialog `exportFormatError`. JSON und CSV bleiben
   die Datenmodi und sind keine Exportformate.
 - **Fehler:** Ein Plugin mit anderer `apiVersion` oder einem `setup`, das wirft, wird übersprungen und per
   `console.warn` gemeldet; die App startet trotzdem. Plugins laufen mit allen Rechten der Seite (eigener,

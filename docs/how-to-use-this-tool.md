@@ -75,7 +75,9 @@ existiert; Items mit kopierten Werten über einen Wert, der sie eindeutig macht 
 Unter der Überschrift der Liste steht `Prüfe auf Wikidata …`, danach `Auf Wikidata gefunden: 3 / 12`
 (gefunden / geprüft) oder warum der Abgleich fehlschlug. Gefundene Items tragen in der Liste das Badge
 `auf Wikidata`; ein Klick darauf öffnet das Item auf Wikidata in einem neuen Tab. Das Badge `Für Wikidata`
-entfällt bei ihnen, auch wenn Werte kopiert wurden. `auf Wikidata (2×)` heißt:
+entfällt bei ihnen, auch wenn Werte kopiert wurden, und `QuickStatements` lässt sie aus (der Dialog nennt
+sie unter `übersprungen, schon auf Wikidata` mit Q-ID). Läuft der Abgleich beim Export noch oder ist er
+fehlgeschlagen, warnt der Dialog oben: dann können schon vorhandene Items im Text stehen. `auf Wikidata (2×)` heißt:
 mehrere Wikidata-Items tragen denselben Wert (Dublette; der Tooltip nennt alle Q-IDs). Gut für den Schritt
 nach QuickStatements: die heruntergeladene Datei wieder hochladen und sehen, welche Items angelegt wurden.
 Wikidatas Abfragedienst hinkt einige Sekunden bis Minuten hinterher; fehlt ein gerade angelegtes Item, die

@@ -36,7 +36,8 @@
   the setting `wikidataLookup`): items already linked to Wikidata (e.g. `Schiffsname` = `Q142450999`) if that
   item still exists, items with copied values by a copied value that identifies them (e.g. the SDL ID `P14780`). Items found get the list badge `auf Wikidata`, linked to the item (`auf Wikidata (2×)` for
   duplicates); a line under the list heading shows the progress, the count found or why the check failed.
-  Items found there no longer show the `Für Wikidata` badge.
+  Items found there no longer show the `Für Wikidata` badge, and `QuickStatements` leaves them out
+  (`übersprungen, schon auf Wikidata`, with the Q-ids); it warns when the check is still running or failed.
 
 ## 2026-12 - Large files stay usable
 

@@ -128,6 +128,17 @@ describe('export formats', () => {
     expect(buildExport({ ...definition, build: () => ({}) }, []).error).toContain('{ text }')
     expect(buildExport({ ...definition, build: () => { throw new Error('boom') } }, []).error).toBe('boom')
   })
+
+  test('buildExport passes the Wikidata check; without one, nothing counts as found', () => {
+    const seen = []
+    const probe = { ...definition, build: (items, context) => {
+      seen.push([context.wikidataCheckStatus, context.wikidataIdsOf(items[0])])
+      return { text: '' }
+    } }
+    buildExport(probe, [{}])
+    buildExport(probe, [{}], { wikidataCheckStatus: 'done', wikidataIdsOf: () => ['Q1'] })
+    expect(seen).toEqual([['idle', []], ['done', ['Q1']]])
+  })
 })
 
 describe('copied derived values', () => {
