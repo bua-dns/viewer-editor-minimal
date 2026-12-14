@@ -61,7 +61,8 @@ und neu. Steht dort `–`, sagt der Hinweis darunter warum
 einem eigenen Schlüssel, z. B. `"Für Wikidata": { "label_de": "…" }`. Wie die Werte gebildet werden, steht in
 der Grundkonfiguration des Projekts (siehe README des Plugins).
 
-Ein Plugin kann auch ein **Exportformat** liefern, z. B. `QuickStatements` hinter `JSON herunterladen`. Der
+Ein Plugin kann auch ein **Exportformat** liefern, z. B. `QuickStatements` hinter `JSON herunterladen` (es
+enthält nur Items mit kopierten Werten, und zwar genau die kopierten Werte). Der
 Knopf öffnet einen Dialog mit dem Ergebnis für alle geladenen Items: oben, was exportiert und was
 übersprungen wurde (mit Item-Nummer und Grund), darunter der Text. `Kopieren` legt ihn in die
 Zwischenablage (für QuickStatements: unter https://quickstatements.toolforge.org/ einfügen),

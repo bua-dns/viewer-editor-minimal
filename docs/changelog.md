@@ -28,6 +28,8 @@
 - A plugin can add an export format, e.g. `QuickStatements`: a button after the download opens a dialog with
   the result for all loaded items (what was exported, what was skipped and why) and buttons to copy or
   download it.
+- `QuickStatements` exports only items with copied (confirmed) `Für Wikidata` values, and exactly the copied
+  values; items without copies are skipped and counted (`übersprungen: nichts kopiert`).
 
 ## 2026-12 - Large files stay usable
 
