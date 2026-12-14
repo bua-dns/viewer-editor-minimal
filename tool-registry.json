@@ -29,7 +29,7 @@
     "Test the online flow against a real Strapi instance (never done)",
     "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)",
     "dsm-shiplist: unreproduced report that all derived values show 'Kopiert' after copying one",
-    "Decide whether QuickStatements export skips ships with copied values",
+    "dsm-shiplist: try the enriched QuickStatements export (S14780 references, P5008, P571) in a real batch; decide whether P5008 gets the reference",
     "Plugin system phase 4 (author kit) not done; viewer-editor-plugins repo has no remote"
   ],
   "health": {
@@ -96,6 +96,12 @@
       "branch": "session/2026-12-14-plugin-system",
       "kind": "feature",
       "summary": "Build-time plugin system with import formats, derived values and export formats; DSM ship list project: wiki table paste import, Wikidata label column with copy tracking, QuickStatements export."
+    },
+    {
+      "date": "2026-12-14",
+      "branch": "session/2026-12-14-quickstatements-confirmed",
+      "kind": "feature",
+      "summary": "QuickStatements export takes only copied (confirmed) values, adds configurable references and fixed statements; dsm-shiplist exports P571, S14780 and P5008."
     }
   ],
   "categories": [
