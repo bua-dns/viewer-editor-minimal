@@ -153,6 +153,7 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   | `host.…` | Zweck |
   |---|---|
   | `importFormats.register({ id, labelKey, labelFallback, extensions, acceptsText?, parse })` | ein Importformat, siehe [9.5](#95-importformate-aus-plugins) |
+  | `exportFormats.register({ id, labelKey?, labelFallback, fileName, mimeType?, build })` | ein Exportformat, siehe unten |
   | `derivedValues.register({ id, titleKey?, titleFallback, derive })` | abgeleitete Werte rechts neben den Feldeditoren, siehe unten |
   | `wording.add({ 'plugin.<id>.<handle>': { de, en } })` | Standardtexte; nur Schlüssel unter `plugin.<id>.` werden übernommen, `wording.json` des Projekts überschreibt sie |
   | `config.get()` | der Block `plugins.<id>` der Grundkonfiguration, sonst `{}` |
@@ -165,6 +166,12 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   (z. B. „fehlt: Baujahr“). Wirft `derive` oder liefert es keine Liste, zeigt der Abschnitt die Meldung
   `derivedValuesError` statt den Editor zu stören (`deriveValues()` in `src/plugins/derivedValues.js`).
   Die Werte werden nicht gespeichert und nicht exportiert.
+- **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
+  geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems)` auf
+  (`buildExport()` in `src/plugins/exportFormats.js`) und zeigt `summary` (Zeilen, z. B. was übersprungen
+  wurde) und `text` schreibgeschützt, mit `Kopieren` und `Herunterladen` (`fileName`, `mimeType`, Standard
+  `text/plain`). Wirft `build` oder fehlt `text`, zeigt der Dialog `exportFormatError`. JSON und CSV bleiben
+  die Datenmodi und sind keine Exportformate.
 - **Fehler:** Ein Plugin mit anderer `apiVersion` oder einem `setup`, das wirft, wird übersprungen und per
   `console.warn` gemeldet; die App startet trotzdem. Plugins laufen mit allen Rechten der Seite (eigener,
   vertrauenswürdiger Code, keine Sandbox).
@@ -268,6 +275,9 @@ Entscheidungen und Fallstricke:
 - `ItemSidebar.vue` - Editierbereich des gewählten Items (die `<aside>`): Vor/Zurück, volle Breite,
   `Item speichern`, `Item ableiten`, Aussetzen-Checkbox, Scan und Feldeditoren; hält nur eigenen UI-State
   (Bildfehler des Scans, Speichern läuft)
+- `ExportTextDialog.vue` - Ergebnis eines Plugin-Exportformats: Zusammenfassung, Text, `Kopieren`,
+  `Herunterladen` (siehe [Plugins](#plugins)); Dialog-Grundstil `.text-dialog*` in
+  `assets/styles/components/` teilt er mit `ImportTextDialog.vue`
 - `DerivedValuesPanel.vue` - rechte Spalte des Editierbereichs: abgeleitete Werte aus Plugins mit
   `Kopieren`-Knopf (siehe [Plugins](#plugins))
 - `ComplexValueView.vue` - Lese-Anzeige für Listen und Objekte in der Sidebar (Labels mit Link statt JSON)
@@ -430,10 +440,12 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `pluginRegistry.js` - `createPluginRegistry()`: gemeinsame Form aller Erweiterungspunkte (prüfen,
   registrieren, versiegeln)
 - `importFormats.js` - Registry der Importformate aus Plugins
+- `exportFormats.js` - Registry der Exportformate aus Plugins und `buildExport()` (fängt Fehler ab)
 - `derivedValues.js` - Registry der Anbieter abgeleiteter Werte und `deriveValues()` (fängt Fehler ab)
 
 ### Services (`src/services/`)
 
+- `fileDownload.js` - `triggerBrowserDownload()`: Text als Datei-Download (Daten-Download und Exportformate)
 - `clipboard.js` - `copyText()`: Zwischenablage mit Fallback ohne Clipboard-API
 - `strapiApi.js` - Basis des Strapi-HTTP-Zugriffs (`strapiFetchJson` mit Timeout und Fehlerform), Login,
   `/api/users/me`, v1-Settings schreiben, paginiertes Item-Fetching, Item-Create/Update,

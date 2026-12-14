@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { useDataTransferStore } from '../stores/useDataTransferStore'
+import { getExportFormats } from '../plugins/exportFormats'
 import { getImportFormats } from '../plugins/importFormats'
 
 const props = defineProps({
@@ -12,12 +13,13 @@ const props = defineProps({
   appMode: { type: String, default: 'offline' },
 })
 
-const emit = defineEmits(['file-selected', 'import-format-file-selected', 'import-format-text-open', 'download', 'start-from-scratch', 'reset', 'mode-changed', 'load-sample-data'])
+const emit = defineEmits(['file-selected', 'import-format-file-selected', 'import-format-text-open', 'export-format-open', 'download', 'start-from-scratch', 'reset', 'mode-changed', 'load-sample-data'])
 
 const fileInput = ref(null)
 const importFormatInput = ref(null)
 // Import formats of the plugins in this build; fixed once the app has mounted.
 const importFormats = getImportFormats()
+const exportFormats = getExportFormats()
 const pendingImportFormat = ref(null)
 const { t } = useAppConfigStore()
 const { appendEditedTimestamp, dataMode, uploadAccept, setDataMode } = useDataTransferStore()
@@ -94,6 +96,10 @@ function onModeChange(nextMode) {
     </button>
     <button type="button" class="transfer-btn transfer-btn-mode" :disabled="!props.hasData" @click="emit('download')">
       {{ downloadButtonLabel }}
+    </button>
+    <button v-for="format in exportFormats" :key="format.id" type="button" class="transfer-btn transfer-btn-mode"
+      :disabled="!props.hasData" @click="emit('export-format-open', format.id)">
+      {{ t(format.labelKey, format.labelFallback) }}
     </button>
     <button v-if="props.showStartFromScratchButton" type="button" class="transfer-btn transfer-btn-mode" @click="emit('start-from-scratch')">
       {{ t('startFromScratch', 'Neu beginnen') }}

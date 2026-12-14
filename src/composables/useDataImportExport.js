@@ -1,5 +1,6 @@
 import { nextTick } from 'vue'
 import { parseCsvRecords } from '../domain/csvFormat'
+import { triggerBrowserDownload } from '../services/fileDownload'
 
 export function useDataImportExport({
   dataMode,
@@ -225,18 +226,6 @@ export function useDataImportExport({
     } catch {
       errorMessage.value = t('sampleDataLoadError', 'Beispieldaten konnten nicht geladen werden.')
     }
-  }
-
-  function triggerBrowserDownload(content, mimeType, fileName) {
-    const blob = new Blob([content], { type: mimeType })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = fileName
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
   }
 
   function applyPendingUserConfigBeforeExport() {

@@ -319,6 +319,14 @@
     "de": "Kopiert",
     "en": "Copied"
   },
+  "exportFormatDownload": {
+    "de": "Herunterladen",
+    "en": "Download"
+  },
+  "exportFormatError": {
+    "de": "Export fehlgeschlagen:",
+    "en": "Export failed:"
+  },
   "derivedValuesError": {
     "de": "Werte konnten nicht abgeleitet werden:",
     "en": "Values could not be derived:"

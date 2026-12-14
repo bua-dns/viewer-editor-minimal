@@ -15,7 +15,9 @@ import { useReplacementsStore } from './stores/useReplacementsStore'
 import DataTransferControls from './components/DataTransferControls.vue'
 import StartFromScratchModal from './components/StartFromScratchModal.vue'
 import ImportTextDialog from './components/ImportTextDialog.vue'
+import ExportTextDialog from './components/ExportTextDialog.vue'
 import { findImportFormat } from './plugins/importFormats'
+import { findExportFormat } from './plugins/exportFormats'
 import ConfirmDiscardModal from './components/ConfirmDiscardModal.vue'
 import LightboxModal from './components/LightboxModal.vue'
 import ListPanel from './components/ListPanel.vue'
@@ -482,6 +484,13 @@ async function onImportTextSubmit(input) {
   else importTextError.value = result.error
 }
 
+// Result dialog of a plugin export format (ExportTextDialog.vue).
+const exportFormat = ref(null)
+
+function onExportFormatOpen(formatId) {
+  exportFormat.value = findExportFormat(formatId)
+}
+
 function onStartFromScratchOpen() {
   startFromScratchModalError.value = ''
   isStartFromScratchModalOpen.value = true
@@ -664,6 +673,7 @@ const { isOnlineItemsLoading } = onlineSession
           @file-selected="onDataFileSelected"
           @import-format-file-selected="({ file, formatId }) => onImportFormatFileSelected(file, formatId)"
           @import-format-text-open="onImportTextOpen"
+          @export-format-open="onExportFormatOpen"
           @download="onDownload" @start-from-scratch="onStartFromScratchOpen"
           @reset="onReset" @load-sample-data="onLoadSampleData" />
       </div>
@@ -773,5 +783,6 @@ const { isOnlineItemsLoading } = onlineSession
       @close="onStartFromScratchClose" @submit="onStartFromScratchSubmit" />
     <ImportTextDialog :format="importTextFormat" :error-message="importTextError"
       @close="onImportTextClose" @submit="onImportTextSubmit" />
+    <ExportTextDialog :format="exportFormat" :items="rawItems" @close="exportFormat = null" />
   </div>
 </template>

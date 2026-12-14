@@ -1,12 +1,14 @@
 import { describe, expect, test, vi } from 'vitest'
 import fixturePlugin from '../../test/fixtures/plugins/fixture-format/index.js'
 import { createDerivedValuesRegistry, deriveValues } from './derivedValues'
+import { buildExport, createExportFormatRegistry } from './exportFormats'
 import { createImportFormatRegistry } from './importFormats'
 import { PLUGIN_API_VERSION, installPlugins } from './pluginHost'
 
 function createServices(pluginConfig = {}) {
   return {
     importFormats: createImportFormatRegistry(),
+    exportFormats: createExportFormatRegistry(),
     derivedValues: createDerivedValuesRegistry(),
     addWording: vi.fn(),
     getPluginConfig: vi.fn((id) => pluginConfig[id] || {}),
@@ -107,6 +109,24 @@ describe('derived values', () => {
     const broken = { ...definition, derive: () => { throw new Error('boom') } }
     expect(deriveValues(broken, {})).toMatchObject({ values: [], error: 'boom' })
     expect(deriveValues({ ...definition, derive: () => 'x' }, {}).error).toContain('must return a list')
+  })
+})
+
+describe('export formats', () => {
+  const definition = { id: 'qs', labelFallback: 'QuickStatements', fileName: 'quickstatements.txt', build: (items) => ({ text: `${items.length}`, summary: ['ok'] }) }
+
+  test('a plugin registers an export format; invalid file names are rejected', () => {
+    const services = createServices()
+    const plugin = { id: 'p', apiVersion: PLUGIN_API_VERSION, setup: (host) => host.exportFormats.register(definition) }
+    installPlugins([plugin], services)
+    expect(services.exportFormats.find('qs')).toMatchObject({ pluginId: 'p', fileName: 'quickstatements.txt', mimeType: 'text/plain' })
+    expect(() => createExportFormatRegistry().register({ ...definition, fileName: 'no extension' })).toThrow('"fileName"')
+  })
+
+  test('buildExport returns text and summary, or the error of a failing format', () => {
+    expect(buildExport(definition, [{}, {}])).toEqual({ text: '2', summary: ['ok'], error: '' })
+    expect(buildExport({ ...definition, build: () => ({}) }, []).error).toContain('{ text }')
+    expect(buildExport({ ...definition, build: () => { throw new Error('boom') } }, []).error).toBe('boom')
   })
 })
 

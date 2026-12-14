@@ -53,10 +53,10 @@ useModalKeyboard({ isOpen: () => Boolean(props.format), onClose })
 </script>
 
 <template>
-  <div v-if="format" class="import-text-backdrop" @click.self="onClose">
+  <div v-if="format" class="text-dialog-backdrop" @click.self="onClose">
     <div
       ref="modalRef"
-      class="import-text-modal"
+      class="text-dialog import-text-modal"
       role="dialog"
       aria-modal="true"
       :aria-labelledby="dialogTitleId"
@@ -74,8 +74,8 @@ useModalKeyboard({ isOpen: () => Boolean(props.format), onClose })
       </div>
       <input ref="fileInput" type="file" :accept="format.extensions.join(',')" class="import-text-file-input"
         @change="onFileChange" />
-      <p v-if="errorMessage" class="import-text-error" role="alert">{{ errorMessage }}</p>
-      <div class="import-text-actions">
+      <p v-if="errorMessage" class="text-dialog-error" role="alert">{{ errorMessage }}</p>
+      <div class="text-dialog-actions">
         <button type="button" class="transfer-btn transfer-btn-reset" @click="onClose">
           {{ t('cancel', 'Abbrechen') }}
         </button>
@@ -88,38 +88,6 @@ useModalKeyboard({ isOpen: () => Boolean(props.format), onClose })
 </template>
 
 <style scoped lang="scss">
-.import-text-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--ve-color-backdrop);
-  display: grid;
-  place-items: center;
-  padding: var(--ve-space-4);
-}
-
-.import-text-modal {
-  width: min(92vw, 820px);
-  background: var(--ve-color-white);
-  border: 1px solid var(--ve-color-border-default);
-  border-radius: 12px;
-  padding: var(--ve-space-4);
-  display: grid;
-  gap: var(--ve-space-2);
-}
-
-.import-text-modal h2 {
-  margin: 0 0 var(--ve-space-2);
-  font-size: 1.2rem;
-}
-
-.import-text-modal textarea {
-  width: 100%;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.85rem;
-  white-space: pre;
-}
-
 .import-text-file-row {
   display: flex;
   align-items: center;
@@ -142,17 +110,5 @@ useModalKeyboard({ isOpen: () => Boolean(props.format), onClose })
 
 .import-text-file-input {
   display: none;
-}
-
-.import-text-error {
-  margin: 0;
-  color: var(--ve-color-danger);
-  font-weight: 600;
-}
-
-.import-text-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--ve-space-2);
 }
 </style>

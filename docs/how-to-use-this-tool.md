@@ -52,6 +52,12 @@ Feldern; `Kopieren` legt einen Wert in die Zwischenablage. Steht dort `–`, sag
 (z. B. `fehlt: Baujahr`). Die Werte werden nicht gespeichert und nicht heruntergeladen; wie sie gebildet
 werden, steht in der Grundkonfiguration des Projekts (siehe README des Plugins).
 
+Ein Plugin kann auch ein **Exportformat** liefern, z. B. `QuickStatements` hinter `JSON herunterladen`. Der
+Knopf öffnet einen Dialog mit dem Ergebnis für alle geladenen Items: oben, was exportiert und was
+übersprungen wurde (mit Item-Nummer und Grund), darunter der Text. `Kopieren` legt ihn in die
+Zwischenablage (für QuickStatements: unter https://quickstatements.toolforge.org/ einfügen),
+`Herunterladen` speichert ihn als Datei.
+
 **Wichtig:** Offline wird nichts automatisch gespeichert. Schließen oder Neuladen der Seite verwirft
 alles, was Sie nicht heruntergeladen haben (der Browser fragt vorher nach).
 

@@ -20,6 +20,9 @@
 - A plugin can derive values from an item's fields (e.g. a Wikidata label "Juffrouw Anna (Schiff, 1760)"
   from ship name and year). The editing area then has a second column on the right with these values, each
   with a `Kopieren` button; they update as the fields change.
+- A plugin can add an export format, e.g. `QuickStatements`: a button after the download opens a dialog with
+  the result for all loaded items (what was exported, what was skipped and why) and buttons to copy or
+  download it.
 
 ## 2026-12 - Large files stay usable
 
