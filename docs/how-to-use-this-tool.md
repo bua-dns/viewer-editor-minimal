@@ -36,7 +36,7 @@ Die App hat fünf Tabs:
 
 Manche Installationen haben zusätzliche Import-Knöpfe neben `JSON hochladen`, z. B.
 `Wiki-Tabelle importieren`. Sie kommen aus Plugins, die nur für dieses Projekt eingebaut sind. Nach so
-einem Import ist der Datenmodus `JSON` und die Daten gelten als geändert: `JSON herunterladen` liefert sofort
+einem Import ist der Datenmodus `JSON`: `JSON herunterladen` liefert sofort
 die JSON-Datei; nach dem Umschalten auf `CSV` liefert `CSV herunterladen` dieselben Daten als CSV.
 Was ein Plugin genau liest, steht in seiner README im Plugins-Repo.
 

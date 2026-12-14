@@ -87,7 +87,7 @@ function onModeChange(nextMode) {
       @click="triggerImportFormatUpload(format)">
       {{ t(format.labelKey, format.labelFallback) }}
     </button>
-    <button type="button" class="transfer-btn transfer-btn-mode" :disabled="!props.hasData || !props.isDirty" @click="emit('download')">
+    <button type="button" class="transfer-btn transfer-btn-mode" :disabled="!props.hasData" @click="emit('download')">
       {{ downloadButtonLabel }}
     </button>
     <button v-if="props.showStartFromScratchButton" type="button" class="transfer-btn transfer-btn-mode" @click="emit('start-from-scratch')">

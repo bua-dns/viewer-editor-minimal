@@ -25,14 +25,12 @@ export function useImportFormatImport({
   setDataMode,
   setModeErrorMessage,
   errorMessage,
-  isDirty,
   t,
   openDataFromText,
 }) {
   // A plugin format turns the file into the JSON payload `{ data, config? }`, which then takes
   // the normal JSON path. The data mode switches to JSON so an embedded config is applied; the
-  // export format can be switched back afterwards. The state counts as changed, like after
-  // "start from scratch", so the result can be downloaded at once.
+  // export format can be switched to CSV afterwards.
   async function onImportFormatFileSelected(file, formatId) {
     const format = findImportFormat(formatId)
     if (!format) return
@@ -49,9 +47,7 @@ export function useImportFormatImport({
     }
 
     setDataMode('json')
-    if (await openDataFromText(JSON.stringify(result.payload), toJsonFileName(file.name))) {
-      isDirty.value = true
-    }
+    await openDataFromText(JSON.stringify(result.payload), toJsonFileName(file.name))
   }
 
   return { onImportFormatFileSelected }

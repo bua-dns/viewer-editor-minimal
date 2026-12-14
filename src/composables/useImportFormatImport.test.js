@@ -12,34 +12,26 @@ function createFile(name, text) {
   return { name, text: async () => text }
 }
 
-function createModel({ format = linesFormat, opened = true } = {}) {
+function createModel({ format = linesFormat } = {}) {
   const deps = {
     findImportFormat: (id) => (id === format.id ? format : null),
     setDataMode: vi.fn(),
     setModeErrorMessage: vi.fn(),
     errorMessage: ref(''),
-    isDirty: ref(false),
     t: (key, fallback) => fallback,
-    openDataFromText: vi.fn(async () => opened),
+    openDataFromText: vi.fn(async () => true),
   }
   return { ...deps, ...useImportFormatImport(deps) }
 }
 
 describe('useImportFormatImport', () => {
-  test('opens the parsed payload as JSON data that counts as changed', async () => {
+  test('opens the parsed payload as JSON data', async () => {
     const model = createModel()
 
     await model.onImportFormatFileSelected(createFile('ships.lines', 'a'), 'lines')
 
     expect(model.setDataMode).toHaveBeenCalledWith('json')
     expect(model.openDataFromText).toHaveBeenCalledWith(JSON.stringify({ data: [{ line: 'a' }] }), 'ships.json')
-    expect(model.isDirty.value).toBe(true)
-  })
-
-  test('data the JSON path rejects does not count as changed', async () => {
-    const model = createModel({ opened: false })
-    await model.onImportFormatFileSelected(createFile('ships.lines', 'a'), 'lines')
-    expect(model.isDirty.value).toBe(false)
   })
 
   test('a parse error is shown and nothing is opened', async () => {

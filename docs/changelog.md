@@ -5,9 +5,11 @@
 - Features that only one project needs can now come as a plugin from a separate repo
   (`../viewer-editor-plugins/`) instead of growing the editor. A project turns a plugin on in its
   `project.json` (`"plugins": ["wikitable-import"]`); the generic build has none.
-- A plugin can add an import format: an extra button next to `JSON hochladen`. After such an import the
-  data counts as changed, so `JSON herunterladen` (or `CSV herunterladen` after switching to CSV) works at
-  once.
+- A plugin can add an import format: an extra button next to `JSON hochladen`. The imported data can be
+  downloaded as JSON at once, or as CSV after switching to `CSV`.
+- The download button is active as soon as data is loaded, also without changes. Before, a download with
+  timestamp marked the data as saved and disabled the button, so the same data could not be downloaded
+  in the second format.
 - Plugin settings go into the basic config under `plugins.<plugin-id>`.
 - The CSV export writes lists and objects (e.g. Wikidata items) as JSON text instead of `[object Object]`.
 

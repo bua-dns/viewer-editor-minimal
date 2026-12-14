@@ -450,7 +450,6 @@ const { onImportFormatFileSelected } = useImportFormatImport({
   setDataMode,
   setModeErrorMessage,
   errorMessage,
-  isDirty,
   t,
   openDataFromText,
 })

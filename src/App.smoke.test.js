@@ -320,7 +320,9 @@ describe('App.vue offline', () => {
   test('offline viewer settings mark the data dirty and go into the download (scenario 12)', async () => {
     await mountApp()
     await importFile(flatFile, 'woods.json')
-    expect(downloadButton().attributes('disabled')).toBeDefined()
+    // Reset follows the changed state; the download is active with any loaded data.
+    expect(buttonByText('Reset').attributes('disabled')).toBeDefined()
+    expect(downloadButton().attributes('disabled')).toBeUndefined()
 
     await wrapper.find('#tab-database-connection').trigger('click')
     await flushPromises()
@@ -328,7 +330,7 @@ describe('App.vue offline', () => {
     await buttonByText('Apply to data source').trigger('click')
     await flushPromises()
 
-    expect(downloadButton().attributes('disabled')).toBeUndefined()
+    expect(buttonByText('Reset').attributes('disabled')).toBeUndefined()
     const payload = await downloadJson()
     expect(payload.config.primaryColor).toBe('#123456')
   })

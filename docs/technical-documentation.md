@@ -1023,7 +1023,7 @@ nicht-JSON-Typen (`Date`, `Map`, Funktionen).
 - Das Payload geht als JSON-Text durch `openDataFromText` aus `useDataImportExport`, denselben Weg wie ein
   JSON-Import (wie Start-from-Scratch): der
   Datenmodus wechselt auf `json`, damit eine mitgelieferte `config` angewendet wird; der Dateiname wird zu
-  `<name>.json`. Danach ist `isDirty` gesetzt, damit der Download sofort aktiv ist.
+  `<name>.json`. Der Import gilt nicht als Änderung (`Reset` bleibt aus); heruntergeladen werden kann sofort.
 - JSON und CSV sind nicht in dieser Registry: sie sind die Datenmodi und bestimmen auch das Exportformat.
 
 ---
@@ -1042,7 +1042,9 @@ nicht-JSON-Typen (`Date`, `Map`, Funktionen).
 - Dateiname: `<importName>-edited.<json|csv>` bzw. `data-edited.<json|csv>`; mit aktiviertem Timestamp
   `<importName>-edited-YYYY-MM-DD_hh-mm-ss.<json|csv>`. Nur im Timestamp-Fall wird der Stand zusätzlich
   als gespeichert markiert (`markAsSaved`).
-- Der Download-Button ist aktiv, wenn Daten **oder** `replacements` vom Snapshot abweichen.
+- Der Download-Button ist aktiv, sobald Daten geladen sind, auch ohne Änderung: so lässt sich eine Datei
+  nacheinander als JSON und als CSV herunterladen (ein Download mit Timestamp markiert den Stand als
+  gespeichert).
 - **Reset** fragt per `confirm(...)` nach, stellt danach `rawItems`, `suspendedItemIndices` und
   `replacements` aus dem Import-Snapshot wieder her und meldet zurück, ob er tatsächlich ausgeführt
   wurde. Nur dann räumt `App.vue` ausstehende Online-Updates und Entwürfe ab
