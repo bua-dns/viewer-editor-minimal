@@ -184,14 +184,15 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   `null`. Nach jedem Öffnen einer Datenquelle (`onDataSourceOpened` in `App.vue`: JSON-/CSV-Upload,
   Beispieldaten, Importformate) startet `checkItemsOnWikidata(rawItems)` (`useWikidataPresenceStore.js`) im
   Hintergrund: Er sammelt die Lookups aller Items (`collectLookups()` in `domain/wikidataPresence.js`) und
-  fragt den Wikidata Query Service, welche Items die Aussagen tragen (SPARQL `p:/ps:`, also jeder Rang) und
-  welche verknüpften Items existieren (`schema:version`; gelöschte und weitergeleitete Items haben keine);
-  je 200 Werte eine Abfrage (`findOnWikidata()` in `services/wikidataPresenceLookup.js`). Eine neue Datenquelle bricht eine laufende Prüfung ab.
+  fragt den Wikidata Query Service, welche Items die Aussagen tragen (SPARQL `p:/ps:`, also jeder Rang; je 200
+  Werte eine Abfrage), und die Wikidata-API (`action=query&prop=info`, je 50 Items), welche verknüpften Items
+  existieren (gelöschte und weitergeleitete zählen nicht; `findOnWikidata()` in `services/wikidataPresenceLookup.js`). Eine neue Datenquelle bricht eine laufende Prüfung ab.
   `WikidataPresenceBadge.vue` (in `ListItems.vue` vor `DerivedValuesBadge`) zeigt bei gefundenen Items
   `wikidataPresent` („auf Wikidata“), verlinkt auf das Item; tragen mehrere Items denselben Wert, mit Anzahl und
   allen Q-IDs im Tooltip. `DerivedValuesBadge` entfällt dann für diesen Anbieter. `WikidataPresenceStatus.vue` unter der Listenüberschrift meldet „Prüfe …“, „gefunden:
   n / m“ (m = geprüfte Werte und Items) oder den Fehler. Der Query Service hinkt Wikidata um Sekunden bis Minuten
-  hinterher: frisch angelegte Items erscheinen erst nach einem erneuten Öffnen.
+  hinterher: frisch angelegte Items findet die Suche nach Aussagen erst nach einem erneuten Öffnen; verknüpfte
+  Items prüft deshalb die API, die sofort Bescheid weiß.
 - **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
   geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems, context)` auf
   (`buildExport()` in `src/plugins/exportFormats.js`) und zeigt `summary` (Zeilen, z. B. was übersprungen
@@ -500,7 +501,7 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `wikidataApi.js` - `createWikidataClient()`: Wikidata-Suche inkl. Priorisierung, Claim-/Statement-Nachladen,
   Lokalisierung, jeder Request mit Timeout
 - `wikidataPresenceLookup.js` - `findOnWikidata()`: welche Wikidata-Items bestimmte Aussagen tragen und welche
-  verknüpften Items existieren (Wikidata Query Service, SPARQL), für den Abgleich nach dem Öffnen einer Datenquelle
+  verknüpften Items existieren (Query Service per SPARQL bzw. Wikidata-API), für den Abgleich nach dem Öffnen einer Datenquelle
 - `publicConfigUrls.js` - Kandidaten-URLs und Fetch für Konfigurationsdateien in `public/`
 
 ### Assets (`src/assets/`)

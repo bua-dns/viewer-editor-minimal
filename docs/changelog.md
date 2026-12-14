@@ -38,6 +38,8 @@
   duplicates); a line under the list heading shows the progress, the count found or why the check failed.
   Items found there no longer show the `Für Wikidata` badge, and `QuickStatements` leaves them out
   (`übersprungen, schon auf Wikidata`, with the Q-ids); it warns when the check is still running or failed.
+  Linked items are checked on the Wikidata API, so items created minutes ago count; the copied-value search
+  uses the Query Service, which can lag a few minutes.
 
 ## 2026-12 - Large files stay usable
 

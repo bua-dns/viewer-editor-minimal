@@ -1,7 +1,7 @@
 // Is an item already on Wikidata? A derived values provider may name, per item, how to find it there:
 // a statement that identifies it ({ property: 'P14780', value: '908369.01' }, e.g. its copied SDL ID) or the
 // Wikidata item it is already linked to ({ itemId: 'Q142450999' }). These helpers turn such lookups into
-// SPARQL queries and the answers back into "lookup → Q-ids", without any network access.
+// SPARQL queries and the answers (SPARQL, page info) back into "lookup → Q-ids", without any network access.
 import { isPlainObject } from './objects'
 
 const PROPERTY_PATTERN = /^P[1-9]\d*$/
@@ -81,19 +81,6 @@ export function buildStatementQuery(property, values) {
   ].join('\n')
 }
 
-/**
- * SPARQL for the items among `itemIds` that exist. Deleted items have no triples, a redirect only
- * owl:sameAs; neither has a revision (schema:version), so both count as missing.
- */
-export function buildItemExistsQuery(itemIds) {
-  return [
-    'SELECT ?item WHERE {',
-    `  VALUES ?item { ${itemIds.map((itemId) => `wd:${itemId}`).join(' ')} }`,
-    '  ?item schema:version ?revision .',
-    '}',
-  ].join('\n')
-}
-
 function bindingsOf(response) {
   return Array.isArray(response?.results?.bindings) ? response.results.bindings : []
 }
@@ -117,8 +104,16 @@ export function parseStatementQueryResult(property, response) {
   return itemsByKey
 }
 
-/** The existence query's answer as Map "Q142450999" → ["Q142450999"] for each item that exists. */
-export function parseItemExistsResult(response) {
-  const itemIds = bindingsOf(response).map(itemIdOf).filter(Boolean)
+/**
+ * The Wikidata API's page info (action=query&prop=info&formatversion=2) as Map "Q142450999" → ["Q142450999"]
+ * for each item that exists. Missing (never created or deleted) and redirected items do not count.
+ * The API is asked instead of the Query Service, which lags behind and misses items created minutes ago.
+ */
+export function parseExistingItemsResult(response) {
+  const pages = Array.isArray(response?.query?.pages) ? response.query.pages : []
+  const itemIds = pages
+    .filter((page) => !page.missing && !page.invalid && !page.redirect)
+    .map((page) => page.title)
+    .filter((title) => ITEM_ID_PATTERN.test(title))
   return new Map(itemIds.map((itemId) => [itemId, [itemId]]))
 }

@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import {
-  buildItemExistsQuery,
   buildStatementQuery,
   collectLookups,
   countLookups,
   lookupKey,
   lookupOf,
-  parseItemExistsResult,
+  parseExistingItemsResult,
   parseStatementQueryResult,
 } from './wikidataPresence'
 
@@ -69,12 +68,6 @@ test('buildStatementQuery matches any rank and escapes quotes in values', () => 
   expect(query).toContain('?item p:P14780/ps:P14780 ?value .')
 })
 
-test('buildItemExistsQuery asks for a revision, which deleted and redirected items lack', () => {
-  const query = buildItemExistsQuery(['Q1', 'Q142450999'])
-  expect(query).toContain('VALUES ?item { wd:Q1 wd:Q142450999 }')
-  expect(query).toContain('?item schema:version ?revision .')
-})
-
 const entity = (qid) => ({ type: 'uri', value: `http://www.wikidata.org/entity/${qid}` })
 
 test('parseStatementQueryResult maps each statement to its Q-ids, duplicates included once', () => {
@@ -89,8 +82,17 @@ test('parseStatementQueryResult maps each statement to its Q-ids, duplicates inc
   expect(parseStatementQueryResult('P14780', {})).toEqual(new Map())
 })
 
-test('parseItemExistsResult lists the items that exist', () => {
-  const response = { results: { bindings: [{ item: entity('Q5') }, { item: { value: 'junk' } }] } }
-  expect(parseItemExistsResult(response)).toEqual(new Map([['Q5', ['Q5']]]))
-  expect(parseItemExistsResult(null)).toEqual(new Map())
+test('parseExistingItemsResult lists the items that exist, without missing or redirected ones', () => {
+  const response = {
+    query: {
+      pages: [
+        { pageid: 133, ns: 0, title: 'Q5' },
+        { ns: 0, title: 'Q999999999999', missing: true },
+        { pageid: 7, ns: 0, title: 'Q7', redirect: true },
+        { pageid: 8, ns: 0, title: 'Talk:Q8' },
+      ],
+    },
+  }
+  expect(parseExistingItemsResult(response)).toEqual(new Map([['Q5', ['Q5']]]))
+  expect(parseExistingItemsResult(null)).toEqual(new Map())
 })

@@ -80,8 +80,9 @@ sie unter `übersprungen, schon auf Wikidata` mit Q-ID). Läuft der Abgleich bei
 fehlgeschlagen, warnt der Dialog oben: dann können schon vorhandene Items im Text stehen. `auf Wikidata (2×)` heißt:
 mehrere Wikidata-Items tragen denselben Wert (Dublette; der Tooltip nennt alle Q-IDs). Gut für den Schritt
 nach QuickStatements: die heruntergeladene Datei wieder hochladen und sehen, welche Items angelegt wurden.
-Wikidatas Abfragedienst hinkt einige Sekunden bis Minuten hinterher; fehlt ein gerade angelegtes Item, die
-Datei später noch einmal hochladen. Der Abgleich ändert die Daten nicht.
+Verknüpfte Items erkennt der Abgleich sofort. Die Suche nach der kopierten SDL-ID nutzt Wikidatas
+Abfragedienst, der einige Sekunden bis Minuten hinterherhinkt; fehlt ein gerade angelegtes Item, die Datei
+später noch einmal hochladen. Der Abgleich ändert die Daten nicht.
 
 **Wichtig:** Offline wird nichts automatisch gespeichert. Schließen oder Neuladen der Seite verwirft
 alles, was Sie nicht heruntergeladen haben (der Browser fragt vorher nach).
