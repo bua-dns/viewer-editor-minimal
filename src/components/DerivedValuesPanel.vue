@@ -34,6 +34,11 @@ async function copyWithFeedback(text, id) {
   }, COPIED_FEEDBACK_MS)
 }
 
+// A value shows "Kopiert" after its own button and after "Alle kopieren" of its section.
+function isCopied(sectionId, entry) {
+  return copiedId.value === `${sectionId}/${entry.key}` || copiedId.value === `${sectionId}/*`
+}
+
 function onCopy(sectionId, entry) {
   return copyWithFeedback(entry.value, `${sectionId}/${entry.key}`)
 }
@@ -70,7 +75,7 @@ function onCopyAll(section) {
             <button v-if="entry.value" type="button" class="derived-value-copy"
               :aria-label="`${t('derivedValuesCopy', 'Kopieren')}: ${entry.key}`"
               @click="onCopy(section.provider.id, entry)">
-              {{ copiedId === `${section.provider.id}/${entry.key}`
+              {{ isCopied(section.provider.id, entry)
                 ? t('derivedValuesCopied', 'Kopiert')
                 : t('derivedValuesCopy', 'Kopieren') }}
             </button>

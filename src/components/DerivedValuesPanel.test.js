@@ -46,6 +46,8 @@ describe('DerivedValuesPanel', () => {
     expect(copyText).toHaveBeenLastCalledWith('label_de\tAnna (Schiff)\nP14780\t908369.01')
     await nextTick()
     expect(wrapper.find('.derived-values-copy-all').text()).toBe('Kopiert')
+    // Every copied value shows it too; the empty one has no button.
+    expect(wrapper.findAll('.derived-value-copy').map((button) => button.text())).toEqual(['Kopiert', 'Kopiert'])
   })
 
   test('"Alle kopieren" is disabled when no value is filled', () => {
