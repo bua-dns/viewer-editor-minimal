@@ -68,6 +68,22 @@ Knopf öffnet einen Dialog mit dem Ergebnis für alle geladenen Items: oben, was
 Zwischenablage (für QuickStatements: unter https://quickstatements.toolforge.org/ einfügen),
 `Herunterladen` speichert ihn als Datei.
 
+**Schon auf Wikidata?** Mit der Einstellung `wikidataLookup` des Plugins `wikidata-values` fragt der Editor
+nach jedem Hochladen oder Importieren einer Datei bei Wikidata nach, welche Items es dort schon gibt: Items,
+die schon mit Wikidata verknüpft sind (z. B. `Schiffsname` = `Q142450999`), daraufhin, ob das Item noch
+existiert; Items mit kopierten Werten über einen Wert, der sie eindeutig macht (z. B. die SDL-ID `P14780`).
+Unter der Überschrift der Liste steht `Prüfe auf Wikidata …`, danach `Auf Wikidata gefunden: 3 / 12`
+(gefunden / geprüft) oder warum der Abgleich fehlschlug. Gefundene Items tragen in der Liste das Badge
+`auf Wikidata`; ein Klick darauf öffnet das Item auf Wikidata in einem neuen Tab. Das Badge `Für Wikidata`
+entfällt bei ihnen, auch wenn Werte kopiert wurden, und `QuickStatements` lässt sie aus (der Dialog nennt
+sie unter `übersprungen, schon auf Wikidata` mit Q-ID). Läuft der Abgleich beim Export noch oder ist er
+fehlgeschlagen, warnt der Dialog oben: dann können schon vorhandene Items im Text stehen. `auf Wikidata (2×)` heißt:
+mehrere Wikidata-Items tragen denselben Wert (Dublette; der Tooltip nennt alle Q-IDs). Gut für den Schritt
+nach QuickStatements: die heruntergeladene Datei wieder hochladen und sehen, welche Items angelegt wurden.
+Verknüpfte Items erkennt der Abgleich sofort. Die Suche nach der kopierten SDL-ID nutzt Wikidatas
+Abfragedienst, der einige Sekunden bis Minuten hinterherhinkt; fehlt ein gerade angelegtes Item, die Datei
+später noch einmal hochladen. Der Abgleich ändert die Daten nicht.
+
 **Wichtig:** Offline wird nichts automatisch gespeichert. Schließen oder Neuladen der Seite verwirft
 alles, was Sie nicht heruntergeladen haben (der Browser fragt vorher nach).
 

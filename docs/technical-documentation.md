@@ -153,8 +153,8 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   | `host.…` | Zweck |
   |---|---|
   | `importFormats.register({ id, labelKey, labelFallback, extensions, acceptsText?, parse })` | ein Importformat, siehe [9.5](#95-importformate-aus-plugins) |
-  | `exportFormats.register({ id, labelKey?, labelFallback, fileName, mimeType?, build })` | ein Exportformat, siehe unten |
-  | `derivedValues.register({ id, titleKey?, titleFallback, derive, exportKey? })` | abgeleitete Werte rechts neben den Feldeditoren, siehe unten |
+  | `exportFormats.register({ id, labelKey?, labelFallback, fileName, mimeType?, build(items, context) })` | ein Exportformat, siehe unten |
+  | `derivedValues.register({ id, titleKey?, titleFallback, derive, exportKey?, wikidataLookup? })` | abgeleitete Werte rechts neben den Feldeditoren, siehe unten |
   | `wording.add({ 'plugin.<id>.<handle>': { de, en } })` | Standardtexte; nur Schlüssel unter `plugin.<id>.` werden übernommen, `wording.json` des Projekts überschreibt sie |
   | `config.get()` | der Block `plugins.<id>` der Grundkonfiguration, sonst `{}` |
 
@@ -178,11 +178,27 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   In der Liste zeigt `DerivedValuesBadge.vue` (in `ListItems.vue`, Zeilen und Karten) den Titel des Anbieters
   als Badge, sobald für das Item Werte kopiert wurden; weicht eine Kopie vom jetzt abgeleiteten Wert ab,
   gestrichelt mit `derivedValuesChanged` („geändert“) und alt/neu als Tooltip (`describeCopiedValues()`).
+- **Abgleich mit Wikidata:** `wikidataLookup(item)` (optional) sagt, wie das Item auf Wikidata zu finden ist:
+  die Aussage, die es eindeutig macht, `{ property: 'P14780', value: '908369.01' }` (beim Plugin
+  `wikidata-values` die kopierte SDL-ID), oder das schon verknüpfte Item `{ itemId: 'Q142450999' }`; sonst
+  `null`. Nach jedem Öffnen einer Datenquelle (`onDataSourceOpened` in `App.vue`: JSON-/CSV-Upload,
+  Beispieldaten, Importformate) startet `checkItemsOnWikidata(rawItems)` (`useWikidataPresenceStore.js`) im
+  Hintergrund: Er sammelt die Lookups aller Items (`collectLookups()` in `domain/wikidataPresence.js`) und
+  fragt den Wikidata Query Service, welche Items die Aussagen tragen (SPARQL `p:/ps:`, also jeder Rang; je 200
+  Werte eine Abfrage), und die Wikidata-API (`action=query&prop=info`, je 50 Items), welche verknüpften Items
+  existieren (gelöschte und weitergeleitete zählen nicht; `findOnWikidata()` in `services/wikidataPresenceLookup.js`). Eine neue Datenquelle bricht eine laufende Prüfung ab.
+  `WikidataPresenceBadge.vue` (in `ListItems.vue` vor `DerivedValuesBadge`) zeigt bei gefundenen Items
+  `wikidataPresent` („auf Wikidata“), verlinkt auf das Item; tragen mehrere Items denselben Wert, mit Anzahl und
+  allen Q-IDs im Tooltip. `DerivedValuesBadge` entfällt dann für diesen Anbieter. `WikidataPresenceStatus.vue` unter der Listenüberschrift meldet „Prüfe …“, „gefunden:
+  n / m“ (m = geprüfte Werte und Items) oder den Fehler. Der Query Service hinkt Wikidata um Sekunden bis Minuten
+  hinterher: frisch angelegte Items findet die Suche nach Aussagen erst nach einem erneuten Öffnen; verknüpfte
+  Items prüft deshalb die API, die sofort Bescheid weiß.
 - **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
-  geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems)` auf
+  geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems, context)` auf
   (`buildExport()` in `src/plugins/exportFormats.js`) und zeigt `summary` (Zeilen, z. B. was übersprungen
   wurde) und `text` schreibgeschützt, mit `Kopieren` und `Herunterladen` (`fileName`, `mimeType`, Standard
-  `text/plain`). Wirft `build` oder fehlt `text`, zeigt der Dialog `exportFormatError`. JSON und CSV bleiben
+  `text/plain`). `context` gibt den Abgleich mit Wikidata weiter, `{ wikidataCheckStatus, wikidataIdsOf(item) }`
+  (siehe unten), damit ein Format schon vorhandene Items auslassen kann (`QuickStatements` tut das). Wirft `build` oder fehlt `text`, zeigt der Dialog `exportFormatError`. JSON und CSV bleiben
   die Datenmodi und sind keine Exportformate.
 - **Fehler:** Ein Plugin mit anderer `apiVersion` oder einem `setup`, das wirft, wird übersprungen und per
   `console.warn` gemeldet; die App startet trotzdem. Plugins laufen mit allen Rechten der Seite (eigener,
@@ -294,6 +310,9 @@ Entscheidungen und Fallstricke:
   `Kopieren`-Knopf (siehe [Plugins](#plugins))
 - `DerivedValuesBadge.vue` - Badge in der Item-Liste: für das Item wurden abgeleitete Werte kopiert
   (`geändert`, wenn eine Kopie nicht mehr zum Wert passt; Tooltip mit alt/neu)
+- `WikidataPresenceBadge.vue` - Badge in der Item-Liste: das Item existiert schon auf Wikidata (Link dorthin;
+  siehe [Plugins](#plugins))
+- `WikidataPresenceStatus.vue` - Zeile unter der Listenüberschrift: Stand des Abgleichs mit Wikidata
 - `ComplexValueView.vue` - Lese-Anzeige für Listen und Objekte in der Sidebar (Labels mit Link statt JSON)
 - `ItemFieldEditor.vue` - Sidebar-Feldeditor; rendert Felder über die Registry und optional die
   Raw-Data-Dev-Preview
@@ -414,6 +433,8 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `wikidataPrioritize.js` - liest die `autosuggest`-Konfiguration eines Wikidata-Felds: Property-IDs und
   Labels der Priorisierungsregeln (`claimPresence`, `claimValueMatch`) und `alsoGetDataFrom`; genutzt von
   `WikidataAutosuggestInput`, `ViewerWikidataField` und `config/AutosuggestFieldConfig`
+- `wikidataPresence.js` - Abgleich mit Wikidata: Lookup eines Items (`lookupOf`: Aussage oder verknüpftes
+  Item), Sammeln, SPARQL-Abfragen bauen und ihre Antworten lesen (siehe [Plugins](#plugins))
 
 ### Stores (`src/stores/`)
 
@@ -426,6 +447,8 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `useUserConfigStore.js` - Feldkonfiguration und Aktionen (Add/Remove, Hinzufügen aus Datenschlüsseln,
   Reorder, Apply), dazu der Listen-Umschalter `editedItemsFirst`, der an der angewendeten Basis hängt
 - `useDataTransferStore.js` - Datenmodus (JSON/CSV), Session-Persistenz, Dateinamenslogik
+- `useWikidataPresenceStore.js` - Abgleich der geöffneten Items mit Wikidata: Stand, gefundene Q-IDs je
+  Lookup (`wikidataIdsOf(item)`); eine neue Prüfung bricht die laufende ab
 - `useReplacementsStore.js` - Ersetzungsregeln inkl. Snapshot, Change-Tracking, Export-Payload und
   Status des letzten Anwendungslaufs
 - `useConnectionProfileStore.js` - Verbindungsprofil (fest aus der Grundkonfiguration oder vom Nutzer
@@ -477,6 +500,8 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
   geänderte Settings bzw. Ersetzungen in ein Collection-Attribut zurück
 - `wikidataApi.js` - `createWikidataClient()`: Wikidata-Suche inkl. Priorisierung, Claim-/Statement-Nachladen,
   Lokalisierung, jeder Request mit Timeout
+- `wikidataPresenceLookup.js` - `findOnWikidata()`: welche Wikidata-Items bestimmte Aussagen tragen und welche
+  verknüpften Items existieren (Query Service per SPARQL bzw. Wikidata-API), für den Abgleich nach dem Öffnen einer Datenquelle
 - `publicConfigUrls.js` - Kandidaten-URLs und Fetch für Konfigurationsdateien in `public/`
 
 ### Assets (`src/assets/`)

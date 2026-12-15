@@ -3,6 +3,7 @@
 // and buttons to copy or download it. Built once per opening from the loaded items.
 import { ref, watch } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
+import { useWikidataPresenceStore } from '../stores/useWikidataPresenceStore'
 import { useModalKeyboard } from '../composables/useModalKeyboard'
 import { useModalFocus } from '../composables/useModalFocus'
 import { buildExport } from '../plugins/exportFormats'
@@ -21,13 +22,19 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const { t } = useAppConfigStore()
+const { status: wikidataCheckStatus, wikidataIdsOf } = useWikidataPresenceStore()
+
+// What the Wikidata check after opening the data found, for formats that skip items already there.
+function exportContext() {
+  return { wikidataCheckStatus: wikidataCheckStatus.value, wikidataIdsOf: (item) => wikidataIdsOf(item) }
+}
 
 const result = ref({ text: '', summary: [], error: '' })
 const isCopied = ref(false)
 
 watch(() => props.format, (format) => {
   isCopied.value = false
-  result.value = format ? buildExport(format, props.items) : { text: '', summary: [], error: '' }
+  result.value = format ? buildExport(format, props.items, exportContext()) : { text: '', summary: [], error: '' }
 }, { immediate: true })
 
 const { modalRef, trapFocus } = useModalFocus({ isOpen: () => Boolean(props.format) })

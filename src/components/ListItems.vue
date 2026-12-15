@@ -8,6 +8,7 @@ import { hasNonEmptyValue } from '../domain/valueChecks'
 import { toDisplayText } from '../domain/valueDisplay'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import DerivedValuesBadge from './DerivedValuesBadge.vue'
+import WikidataPresenceBadge from './WikidataPresenceBadge.vue'
 
 const props = defineProps({
   items: {
@@ -188,6 +189,7 @@ function showsScan(item) {
         <div class="card-caption">
           <span>{{ resolveItemCaption(rawItemOf(item)) || `#${item._index + 1}` }}</span>
           <span class="item-controls-right">
+            <WikidataPresenceBadge :item="rawItemOf(item)" />
             <DerivedValuesBadge :item="rawItemOf(item)" />
             <label v-if="!isEditedItem(rawItemOf(item))" class="suspend-editing-toggle" @click.stop>
               <span>{{ props.suspendEditingLabel }}</span>
@@ -239,6 +241,7 @@ function showsScan(item) {
           <span v-if="itemLocation(item)" class="item-location">{{ itemLocation(item) }}</span>
         </span>
         <span class="item-controls-right">
+          <WikidataPresenceBadge :item="rawItemOf(item)" />
           <DerivedValuesBadge :item="rawItemOf(item)" />
           <label v-if="!isEditedItem(rawItemOf(item))" class="suspend-editing-toggle" @click.stop>
             <span>{{ props.suspendEditingLabel }}</span>

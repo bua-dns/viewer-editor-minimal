@@ -37,6 +37,7 @@ import { useAuthStore } from './stores/useAuthStore'
 import { useOnlineSettingsStore } from './stores/useOnlineSettingsStore'
 import { useOnlineItemsStore } from './stores/useOnlineItemsStore'
 import { useOnlineUpdatesStore } from './stores/useOnlineUpdatesStore'
+import { useWikidataPresenceStore } from './stores/useWikidataPresenceStore'
 import { usePendingOnlineChangesGuard } from './composables/usePendingOnlineChangesGuard'
 import { useCollectionSearch } from './composables/useCollectionSearch'
 import { useRemoteFieldModel } from './composables/useRemoteFieldModel'
@@ -123,6 +124,8 @@ const {
   trackOnlineReplacementUpdatesForRemainingItems,
   hasPendingChangesForItem,
 } = useOnlineUpdatesStore()
+
+const { checkItemsOnWikidata } = useWikidataPresenceStore()
 
 const {
   initializeUserConfig,
@@ -449,7 +452,11 @@ const {
   dataSourceViewerSettings,
   setDataSourceViewerSettings,
   // Called before the new data's config is applied, so the hierarchy watchers see the reset first.
-  onDataSourceOpened: () => hierarchy.resetSelection(),
+  // The Wikidata check runs in the background and marks the items found in the list.
+  onDataSourceOpened: () => {
+    hierarchy.resetSelection()
+    checkItemsOnWikidata(rawItems.value)
+  },
 })
 
 const { onImportFormatFileSelected, onImportFormatTextSubmitted } = useImportFormatImport({

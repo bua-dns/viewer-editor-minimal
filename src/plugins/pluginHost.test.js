@@ -128,6 +128,17 @@ describe('export formats', () => {
     expect(buildExport({ ...definition, build: () => ({}) }, []).error).toContain('{ text }')
     expect(buildExport({ ...definition, build: () => { throw new Error('boom') } }, []).error).toBe('boom')
   })
+
+  test('buildExport passes the Wikidata check; without one, nothing counts as found', () => {
+    const seen = []
+    const probe = { ...definition, build: (items, context) => {
+      seen.push([context.wikidataCheckStatus, context.wikidataIdsOf(items[0])])
+      return { text: '' }
+    } }
+    buildExport(probe, [{}])
+    buildExport(probe, [{}], { wikidataCheckStatus: 'done', wikidataIdsOf: () => ['Q1'] })
+    expect(seen).toEqual([['idle', []], ['done', ['Q1']]])
+  })
 })
 
 describe('copied derived values', () => {
@@ -157,5 +168,15 @@ describe('copied derived values', () => {
     registry.register({ id: 'a', titleFallback: 'A', derive: () => [], exportKey: 'Für Wikidata' })
     registry.register({ id: 'b', titleFallback: 'B', derive: () => [] })
     expect(registry.list().map((entry) => entry.exportKey)).toEqual(['Für Wikidata', ''])
+  })
+
+  test('wikidataLookup is optional, and must be a function when given', () => {
+    const registry = createDerivedValuesRegistry()
+    const lookup = () => null
+    registry.register({ id: 'a', titleFallback: 'A', derive: () => [], wikidataLookup: lookup })
+    registry.register({ id: 'b', titleFallback: 'B', derive: () => [] })
+    expect(registry.list().map((entry) => entry.wikidataLookup)).toEqual([lookup, null])
+    expect(() => registry.register({ id: 'c', titleFallback: 'C', derive: () => [], wikidataLookup: 'P14780' }))
+      .toThrow('"wikidataLookup" must be a function')
   })
 })
