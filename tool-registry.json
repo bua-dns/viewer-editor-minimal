@@ -30,14 +30,15 @@
     "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)",
     "dsm-shiplist: unreproduced report that all derived values show 'Kopiert' after copying one",
     "dsm-shiplist: try the enriched QuickStatements export (S14780 references, P5008, P571) in a real batch; decide whether P5008 gets the reference",
+    "dsm-shiplist: re-upload the JSON and check freshly created ships show 'auf Wikidata'",
     "Plugin system phase 4 (author kit) not done; viewer-editor-plugins repo has no remote"
   ],
   "health": {
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "result": "pass"
   },
   "created": "2026-11-25",
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "sessions": [
     {
       "date": "2026-11-25",
@@ -102,6 +103,12 @@
       "branch": "session/2026-12-14-quickstatements-confirmed",
       "kind": "feature",
       "summary": "QuickStatements export takes only copied (confirmed) values, adds configurable references and fixed statements; dsm-shiplist exports P571, S14780 and P5008."
+    },
+    {
+      "date": "2026-12-15",
+      "branch": "session/2026-12-14-wikidata-exists-check",
+      "kind": "feature",
+      "summary": "After opening a file, items already on Wikidata (by copied SDL ID or linked Q-id) get an 'auf Wikidata' badge, lose the 'Für Wikidata' badge and are left out of the QuickStatements export."
     }
   ],
   "categories": [
