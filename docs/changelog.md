@@ -40,6 +40,10 @@
   (`übersprungen, schon auf Wikidata`, with the Q-ids); it warns when the check is still running or failed.
   Linked items are checked on the Wikidata API, so items created minutes ago count; the copied-value search
   uses the Query Service, which can lag a few minutes.
+- Fix: items already on Wikidata were still marked `Für Wikidata` when their values were copied (or the item
+  linked) after the file was opened, because only the opened file was checked. New lookups are now checked
+  as they appear. `erneut prüfen` after the check's status asks again for all items, e.g. for items created
+  with QuickStatements that the Query Service did not list yet.
 
 ## 2026-12 - Large files stay usable
 

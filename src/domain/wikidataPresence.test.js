@@ -2,11 +2,12 @@ import { describe, expect, test } from 'vitest'
 import {
   buildStatementQuery,
   collectLookups,
-  countLookups,
   lookupKey,
+  lookupKeysOf,
   lookupOf,
   parseExistingItemsResult,
   parseStatementQueryResult,
+  withoutKeys,
 } from './wikidataPresence'
 
 // Linked items by their Q-id, the others by their copied SDL ID.
@@ -53,8 +54,16 @@ test('collectLookups groups statement values by property and lists linked items,
   ]
   const lookups = collectLookups([provider], items)
   expect(lookups).toEqual({ statements: new Map([['P14780', ['1.01', '2.01']]]), itemIds: ['Q5'] })
-  expect(countLookups(lookups)).toBe(3)
+  expect(lookupKeysOf(lookups)).toEqual(['P14780=1.01', 'P14780=2.01', 'Q5'])
   expect(collectLookups([], items)).toEqual({ statements: new Map(), itemIds: [] })
+})
+
+test('withoutKeys leaves out the lookups already asked', () => {
+  const lookups = { statements: new Map([['P14780', ['1.01', '2.01']], ['P1', ['x']]]), itemIds: ['Q5', 'Q6'] }
+  expect(withoutKeys(lookups, new Set(['P14780=1.01', 'P1=x', 'Q5']))).toEqual({
+    statements: new Map([['P14780', ['2.01']]]),
+    itemIds: ['Q6'],
+  })
 })
 
 test('lookupKey', () => {

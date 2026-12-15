@@ -78,8 +78,12 @@ Unter der Überschrift der Liste steht `Prüfe auf Wikidata …`, danach `Auf Wi
 entfällt bei ihnen, auch wenn Werte kopiert wurden, und `QuickStatements` lässt sie aus (der Dialog nennt
 sie unter `übersprungen, schon auf Wikidata` mit Q-ID). Läuft der Abgleich beim Export noch oder ist er
 fehlgeschlagen, warnt der Dialog oben: dann können schon vorhandene Items im Text stehen. `auf Wikidata (2×)` heißt:
-mehrere Wikidata-Items tragen denselben Wert (Dublette; der Tooltip nennt alle Q-IDs). Gut für den Schritt
-nach QuickStatements: die heruntergeladene Datei wieder hochladen und sehen, welche Items angelegt wurden.
+mehrere Wikidata-Items tragen denselben Wert (Dublette; der Tooltip nennt alle Q-IDs). Werte, die erst während
+der Arbeit kopiert werden, und Items, die erst dann verknüpft werden, prüft der Editor sofort mit; die Datei muss
+dafür nicht neu hochgeladen werden. Gut für den Schritt nach QuickStatements: die heruntergeladene Datei wieder
+hochladen und sehen, welche Items angelegt wurden. Frisch angelegte Items findet die Suche über einen Wert wie
+die SDL-ID erst nach einigen Minuten (der Wikidata Query Service hinkt hinterher); stehen sie noch als
+`Für Wikidata` da, später auf `erneut prüfen` hinter dem Stand des Abgleichs klicken.
 Verknüpfte Items erkennt der Abgleich sofort. Die Suche nach der kopierten SDL-ID nutzt Wikidatas
 Abfragedienst, der einige Sekunden bis Minuten hinterherhinkt; fehlt ein gerade angelegtes Item, die Datei
 später noch einmal hochladen. Der Abgleich ändert die Daten nicht.

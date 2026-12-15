@@ -52,6 +52,57 @@ describe('useWikidataPresenceStore', () => {
     expect(store.wikidataIdsOf({ sdl: '1.01' }, providers)).toEqual([])
   })
 
+  test('a lookup that appears later (value copied, item linked) is checked alone; earlier results stay', async () => {
+    const store = useWikidataPresenceStore()
+    const items = [{ sdl: '1.01' }, { name: 'not copied yet' }]
+    await store.checkItemsOnWikidata(items, { providers, find: async () => new Map([['P14780=1.01', ['Q1']]]) })
+    items[1].sdl = '2.01'
+    const find = vi.fn(async () => new Map([['P14780=2.01', ['Q2']]]))
+
+    await store.checkNewLookups(items, { providers, find })
+
+    expect(find).toHaveBeenCalledTimes(1)
+    expect(find.mock.calls[0][0]).toEqual({ statements: new Map([['P14780', ['2.01']]]), itemIds: [] })
+    expect(store.wikidataIdsOf(items[0], providers)).toEqual(['Q1'])
+    expect(store.wikidataIdsOf(items[1], providers)).toEqual(['Q2'])
+    expect(store.checkedCount.value).toBe(2)
+    expect(store.status.value).toBe('done')
+
+    await store.checkNewLookups(items, { providers, find })
+    expect(find).toHaveBeenCalledTimes(1)
+  })
+
+  test('recheck asks again for all items of the last check', async () => {
+    const store = useWikidataPresenceStore()
+    const items = [{ sdl: '1.01' }]
+    await store.checkItemsOnWikidata(items, { providers, find: async () => new Map() })
+    expect(store.wikidataIdsOf(items[0], providers)).toEqual([])
+
+    const find = vi.fn(async () => new Map([['P14780=1.01', ['Q1']]]))
+    await store.recheck({ providers, find })
+
+    expect(find.mock.calls[0][0]).toEqual({ statements: new Map([['P14780', ['1.01']]]), itemIds: [] })
+    expect(store.wikidataIdsOf(items[0], providers)).toEqual(['Q1'])
+  })
+
+  test('a new data source cancels a later check still running', async () => {
+    const store = useWikidataPresenceStore()
+    const items = [{ name: 'x' }]
+    await store.checkItemsOnWikidata(items, { providers, find: async () => new Map() })
+    items[0].sdl = '1.01'
+    let finishLater
+    const later = store.checkNewLookups(items, {
+      providers,
+      find: () => new Promise((resolve) => { finishLater = resolve }),
+    })
+    await store.checkItemsOnWikidata([{ sdl: '2.01' }], { providers, find: async () => new Map() })
+    finishLater(new Map([['P14780=1.01', ['Q1']]]))
+    await later
+
+    expect(store.wikidataIdsOf({ sdl: '1.01' }, providers)).toEqual([])
+    expect(store.status.value).toBe('done')
+  })
+
   test('a newer check wins over one still running', async () => {
     const store = useWikidataPresenceStore()
     let finishFirst
