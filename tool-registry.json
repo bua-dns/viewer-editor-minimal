@@ -26,11 +26,11 @@
   "openItems": [
     "Review 2026-12-03 suite: F5 wording for errors, F7 component tests (incl. the Wikidata input), F8 rest: 3 moderate dev-only advisories via js-beautify (need major upgrades)",
     "Check the three Wikidata components (suggestion labels, config editor) by hand after the prioritize-rule move",
-    "Test the online flow against a real Strapi instance (never done)",
+    "Test the online flow against a real Strapi instance (never done); online data is not checked against Wikidata",
     "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)",
     "dsm-shiplist: unreproduced report that all derived values show 'Kopiert' after copying one",
     "dsm-shiplist: try the enriched QuickStatements export (S14780 references, P5008, P571) in a real batch; decide whether P5008 gets the reference",
-    "dsm-shiplist: re-upload the JSON and check freshly created ships show 'auf Wikidata'",
+    "dsm-shiplist: check that ships copied in-session switch to 'auf Wikidata' and that 'erneut prüfen' finds freshly created ships",
     "Plugin system phase 4 (author kit) not done; viewer-editor-plugins repo has no remote"
   ],
   "health": {
@@ -109,6 +109,12 @@
       "branch": "session/2026-12-14-wikidata-exists-check",
       "kind": "feature",
       "summary": "After opening a file, items already on Wikidata (by copied SDL ID or linked Q-id) get an 'auf Wikidata' badge, lose the 'Für Wikidata' badge and are left out of the QuickStatements export."
+    },
+    {
+      "date": "2026-12-15",
+      "branch": "session/2026-12-15-wikidata-lookup-fix",
+      "kind": "fixes",
+      "summary": "Ships already on Wikidata no longer show 'Für Wikidata': values copied or items linked after opening are checked at once, and 'erneut prüfen' re-runs the check."
     }
   ],
   "categories": [
