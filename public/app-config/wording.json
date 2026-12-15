@@ -1446,5 +1446,13 @@
   "wikidataPresenceFailed": {
     "de": "Abgleich mit Wikidata fehlgeschlagen:",
     "en": "Wikidata check failed:"
+  },
+  "wikidataPresenceRecheck": {
+    "de": "erneut prüfen",
+    "en": "check again"
+  },
+  "wikidataPresenceRecheckHint": {
+    "de": "Neu angelegte Items erscheinen im Wikidata Query Service erst nach einigen Minuten.",
+    "en": "Newly created items appear in the Wikidata Query Service only after a few minutes."
   }
 }

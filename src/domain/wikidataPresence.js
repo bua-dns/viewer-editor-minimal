@@ -62,9 +62,18 @@ export function collectLookups(providers, items) {
   return { statements, itemIds: [...itemIds] }
 }
 
-/** Number of distinct lookups, the "checked" count. */
-export function countLookups({ statements, itemIds }) {
-  return [...statements.values()].reduce((sum, values) => sum + values.length, itemIds.length)
+/** The keys of all lookups (lookupKey()), statements first. */
+export function lookupKeysOf({ statements, itemIds }) {
+  const statementKeys = [...statements].flatMap(([property, values]) => values.map((value) => lookupKey({ property, value })))
+  return [...statementKeys, ...itemIds]
+}
+
+/** The lookups whose key is not in `keys` (a Set), in the shape of collectLookups(). */
+export function withoutKeys({ statements, itemIds }, keys) {
+  const remaining = [...statements]
+    .map(([property, values]) => [property, values.filter((value) => !keys.has(lookupKey({ property, value })))])
+    .filter(([, values]) => values.length)
+  return { statements: new Map(remaining), itemIds: itemIds.filter((itemId) => !keys.has(itemId)) }
 }
 
 function sparqlString(value) {

@@ -187,12 +187,16 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   fragt den Wikidata Query Service, welche Items die Aussagen tragen (SPARQL `p:/ps:`, also jeder Rang; je 200
   Werte eine Abfrage), und die Wikidata-API (`action=query&prop=info`, je 50 Items), welche verknüpften Items
   existieren (gelöschte und weitergeleitete zählen nicht; `findOnWikidata()` in `services/wikidataPresenceLookup.js`). Eine neue Datenquelle bricht eine laufende Prüfung ab.
+  Lookups, die erst später entstehen (Wert kopiert, Item verknüpft), fragt `checkNewLookups(rawItems)` nach:
+  `App.vue` beobachtet `lookupSignature(rawItems)` (die Schlüssel aller Lookups; die Reaktivität verfolgt nur
+  die Felder, die `wikidataLookup` liest), und der Store fragt nur Schlüssel, die er für diese Datenquelle noch
+  nicht gefragt hat (`withoutKeys()`), und ergänzt die Funde. `recheck()` prüft alle Items der letzten Prüfung neu.
   `WikidataPresenceBadge.vue` (in `ListItems.vue` vor `DerivedValuesBadge`) zeigt bei gefundenen Items
   `wikidataPresent` („auf Wikidata“), verlinkt auf das Item; tragen mehrere Items denselben Wert, mit Anzahl und
   allen Q-IDs im Tooltip. `DerivedValuesBadge` entfällt dann für diesen Anbieter. `WikidataPresenceStatus.vue` unter der Listenüberschrift meldet „Prüfe …“, „gefunden:
-  n / m“ (m = geprüfte Werte und Items) oder den Fehler. Der Query Service hinkt Wikidata um Sekunden bis Minuten
-  hinterher: frisch angelegte Items findet die Suche nach Aussagen erst nach einem erneuten Öffnen; verknüpfte
-  Items prüft deshalb die API, die sofort Bescheid weiß.
+  n / m“ (m = geprüfte Werte und Items) oder den Fehler, danach mit dem Knopf „erneut prüfen“ (`recheck()`).
+  Der Query Service hinkt Wikidata um Sekunden bis Minuten hinterher: frisch angelegte Items findet die Suche
+  nach Aussagen erst bei einer späteren Prüfung; verknüpfte Items prüft deshalb die API, die sofort Bescheid weiß.
 - **Exportformate:** je Format ein Knopf hinter dem Download (`DataTransferControls.vue`, aktiv sobald Daten
   geladen sind). Er öffnet `ExportTextDialog.vue`; der ruft beim Öffnen `build(rawItems, context)` auf
   (`buildExport()` in `src/plugins/exportFormats.js`) und zeigt `summary` (Zeilen, z. B. was übersprungen
@@ -312,7 +316,7 @@ Entscheidungen und Fallstricke:
   (`geändert`, wenn eine Kopie nicht mehr zum Wert passt; Tooltip mit alt/neu)
 - `WikidataPresenceBadge.vue` - Badge in der Item-Liste: das Item existiert schon auf Wikidata (Link dorthin;
   siehe [Plugins](#plugins))
-- `WikidataPresenceStatus.vue` - Zeile unter der Listenüberschrift: Stand des Abgleichs mit Wikidata
+- `WikidataPresenceStatus.vue` - Zeile unter der Listenüberschrift: Stand des Abgleichs mit Wikidata, „erneut prüfen“
 - `ComplexValueView.vue` - Lese-Anzeige für Listen und Objekte in der Sidebar (Labels mit Link statt JSON)
 - `ItemFieldEditor.vue` - Sidebar-Feldeditor; rendert Felder über die Registry und optional die
   Raw-Data-Dev-Preview
@@ -448,7 +452,8 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
   Reorder, Apply), dazu der Listen-Umschalter `editedItemsFirst`, der an der angewendeten Basis hängt
 - `useDataTransferStore.js` - Datenmodus (JSON/CSV), Session-Persistenz, Dateinamenslogik
 - `useWikidataPresenceStore.js` - Abgleich der geöffneten Items mit Wikidata: Stand, gefundene Q-IDs je
-  Lookup (`wikidataIdsOf(item)`); eine neue Prüfung bricht die laufende ab
+  Lookup (`wikidataIdsOf(item)`); eine neue Datenquelle bricht laufende Prüfungen ab, später entstandene
+  Lookups prüft `checkNewLookups()` nach, `recheck()` alle neu
 - `useReplacementsStore.js` - Ersetzungsregeln inkl. Snapshot, Change-Tracking, Export-Payload und
   Status des letzten Anwendungslaufs
 - `useConnectionProfileStore.js` - Verbindungsprofil (fest aus der Grundkonfiguration oder vom Nutzer

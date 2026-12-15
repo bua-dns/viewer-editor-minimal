@@ -125,7 +125,7 @@ const {
   hasPendingChangesForItem,
 } = useOnlineUpdatesStore()
 
-const { checkItemsOnWikidata } = useWikidataPresenceStore()
+const { checkItemsOnWikidata, checkNewLookups, lookupSignature } = useWikidataPresenceStore()
 
 const {
   initializeUserConfig,
@@ -458,6 +458,10 @@ const {
     checkItemsOnWikidata(rawItems.value)
   },
 })
+
+// A value copied or an item linked during the session gives a new lookup: it is checked on Wikidata too.
+// (When a data source is opened, the full check above has already asked for every lookup.)
+watch(() => lookupSignature(rawItems.value), () => checkNewLookups(rawItems.value))
 
 const { onImportFormatFileSelected, onImportFormatTextSubmitted } = useImportFormatImport({
   setDataMode,

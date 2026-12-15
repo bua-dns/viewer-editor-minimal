@@ -1,9 +1,10 @@
 // After a data source is opened: which of its items are already on Wikidata? Only items for which a
 // derived values provider names a lookup (wikidataLookup) are checked: an identifying statement (e.g.
 // a ship's copied SDL ID) or the Wikidata item it is linked to. The list marks the items found
-// (WikidataPresenceBadge).
+// (WikidataPresenceBadge). Lookups that appear later (a value copied, a ship linked) are checked when
+// they appear; recheck() asks again for all, e.g. for items created on Wikidata after the file was opened.
 import { computed, ref, shallowRef } from 'vue'
-import { collectLookups, countLookups, lookupKey, lookupOf } from '../domain/wikidataPresence'
+import { collectLookups, lookupKey, lookupKeysOf, lookupOf, withoutKeys } from '../domain/wikidataPresence'
 import { getDerivedValueProviders } from '../plugins/derivedValues'
 import { findOnWikidata } from '../services/wikidataPresenceLookup'
 
@@ -13,7 +14,13 @@ const errorMessage = ref('')
 const checkedCount = ref(0)
 // Map lookupKey → ["Q…"]: what was found on Wikidata ("P14780=908369.01" → ["Q…"], "Q1" → ["Q1"]).
 const foundByLookup = shallowRef(new Map())
-let runningCheck = null
+// Keys of the lookups asked for the current data source, running or answered.
+const askedKeys = new Set()
+// Aborted by the next full check (a new data source or recheck()); shared by the checks started since.
+let controller = new AbortController()
+let runningChecks = 0
+// The items of the last check, for recheck().
+let lastItems = []
 
 const foundCount = computed(() => foundByLookup.value.size)
 
@@ -21,39 +28,62 @@ function isAbort(error) {
   return error?.name === 'AbortError'
 }
 
-function resetResult(nextStatus) {
-  status.value = nextStatus
+function startOver() {
+  controller.abort()
+  controller = new AbortController()
+  runningChecks = 0
+  askedKeys.clear()
+  status.value = 'idle'
   errorMessage.value = ''
+  checkedCount.value = 0
   foundByLookup.value = new Map()
 }
 
+function finishCheck() {
+  runningChecks -= 1
+  if (!runningChecks) status.value = errorMessage.value ? 'failed' : 'done'
+}
+
+// Asks Wikidata for the lookups not asked yet and adds what was found.
+async function askForNew(items, { providers, find }) {
+  lastItems = items
+  const lookups = withoutKeys(collectLookups(providers, Array.isArray(items) ? items : []), askedKeys)
+  const keys = lookupKeysOf(lookups)
+  if (!keys.length) return
+  keys.forEach((key) => askedKeys.add(key))
+  checkedCount.value = askedKeys.size
+  const { signal } = controller
+  runningChecks += 1
+  status.value = 'checking'
+  try {
+    const found = await find(lookups, { signal })
+    if (signal.aborted) return
+    foundByLookup.value = new Map([...foundByLookup.value, ...found])
+    finishCheck()
+  } catch (error) {
+    if (signal.aborted || isAbort(error)) return
+    errorMessage.value = error?.message || String(error)
+    finishCheck()
+  }
+}
+
 /**
- * Checks the items; a newer check (or a new data source) cancels the running one.
+ * Checks all items, forgetting earlier results; a running check is cancelled.
  * `find`: findOnWikidata(lookups, { signal }), replaceable in tests.
  */
 async function checkItemsOnWikidata(items, { providers = getDerivedValueProviders(), find = findOnWikidata } = {}) {
-  runningCheck?.abort()
-  const lookups = collectLookups(providers, Array.isArray(items) ? items : [])
-  checkedCount.value = countLookups(lookups)
-  if (!checkedCount.value) {
-    runningCheck = null
-    resetResult('idle')
-    return
-  }
+  startOver()
+  await askForNew(items, { providers, find })
+}
 
-  const controller = new AbortController()
-  runningCheck = controller
-  resetResult('checking')
-  try {
-    const found = await find(lookups, { signal: controller.signal })
-    if (controller.signal.aborted) return
-    foundByLookup.value = found
-    status.value = 'done'
-  } catch (error) {
-    if (controller.signal.aborted || isAbort(error)) return
-    status.value = 'failed'
-    errorMessage.value = error?.message || String(error)
-  }
+/** Checks only the lookups not asked yet (a value copied or an item linked since); keeps the results. */
+async function checkNewLookups(items, { providers = getDerivedValueProviders(), find = findOnWikidata } = {}) {
+  await askForNew(items, { providers, find })
+}
+
+/** Checks the items of the last check again, all of them. */
+function recheck(options) {
+  return checkItemsOnWikidata(lastItems, options)
 }
 
 /** The Q-ids of the Wikidata items found for the item's lookup; [] when none. */
@@ -66,6 +96,21 @@ function wikidataIdsOf(item, providers = getDerivedValueProviders()) {
   return []
 }
 
+/** Key of everything the items would be looked up by; changes when a lookup appears or changes. */
+function lookupSignature(items, providers = getDerivedValueProviders()) {
+  return lookupKeysOf(collectLookups(providers, Array.isArray(items) ? items : [])).join('\n')
+}
+
 export function useWikidataPresenceStore() {
-  return { status, errorMessage, checkedCount, foundCount, checkItemsOnWikidata, wikidataIdsOf }
+  return {
+    status,
+    errorMessage,
+    checkedCount,
+    foundCount,
+    checkItemsOnWikidata,
+    checkNewLookups,
+    recheck,
+    wikidataIdsOf,
+    lookupSignature,
+  }
 }
