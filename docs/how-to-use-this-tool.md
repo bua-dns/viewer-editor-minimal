@@ -166,7 +166,8 @@ Prüfen Sie das Feld und speichern Sie noch einmal, wenn Ihr Wert gelten soll; d
   zwei Sekunden. Spürbar langsamer (knapp eine halbe Sekunde je Tastendruck) ist nur das Tippen in das Feld,
   das als `Mark-as-edited Basis` gewählt ist.
 - **Blättern:** Mit Vor/Zurück im Bearbeitungsbereich wechseln Sie durch die (gefilterte) Liste.
-- **Scan ansehen:** Klick auf das Bild öffnet die Großansicht, dort gibt es `Vollbild`.
+- **Scan ansehen:** Klick auf das Bild öffnet die Großansicht, dort gibt es `Vollbild`. Steht der Scan
+  neben den Feldern, bleibt er beim Scrollen durch die Felder stehen.
 - **Breiter bearbeiten:** `Volle Breite` vergrößert den Bearbeitungsbereich. Eine Installation kann
   den Bearbeitungsbereich auch dauerhaft breiter stellen (Grundkonfiguration `"editLayout": "wide-editor"`):
   Die Liste links zeigt dann eine größere Karte statt zwei und die Kategorien in zwei Spalten.

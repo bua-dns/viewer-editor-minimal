@@ -190,6 +190,9 @@
     --ve-sticky-top-offset: var(--ve-header-offset, 58px);
     --ve-tabs-row-height: 58px;
     --ve-edit-sticky-stack-height: 220px;
+    // Top edge and visible height of the sticky editing area; the sticky scan column uses them too.
+    --ve-sidebar-top: calc(var(--ve-sticky-top-offset) + var(--ve-tabs-row-height) + var(--ve-edit-sticky-stack-height) + var(--ve-space-3));
+    --ve-sidebar-height: calc(100vh - var(--ve-sidebar-top) - var(--ve-space-4));
   }
 
   // Sticky, damit die Save-/Transfer-Controls unabhaengig von der Scrollposition
@@ -252,8 +255,8 @@
 
   .content-grid.content-grid-selected .sidebar-panel {
     position: sticky;
-    top: calc(var(--ve-sticky-top-offset) + var(--ve-tabs-row-height) + var(--ve-edit-sticky-stack-height) + var(--ve-space-3));
-    max-height: calc(100vh - (var(--ve-sticky-top-offset) + var(--ve-tabs-row-height) + var(--ve-edit-sticky-stack-height) + var(--ve-space-4) + var(--ve-space-3)));
+    top: var(--ve-sidebar-top);
+    max-height: var(--ve-sidebar-height);
     overflow-y: auto;
   }
 
@@ -281,9 +284,8 @@
     box-shadow: none;
   }
 
-  .content-grid.content-grid-selected .sidebar-panel {
-    top: calc(var(--ve-sticky-top-offset) + var(--ve-tabs-row-height) + var(--ve-space-3));
-    max-height: calc(100vh - (var(--ve-sticky-top-offset) + var(--ve-tabs-row-height) + var(--ve-space-4) + var(--ve-space-3)));
+  .app-shell {
+    --ve-sidebar-top: calc(var(--ve-sticky-top-offset) + var(--ve-tabs-row-height) + var(--ve-space-3));
   }
 }
 
@@ -396,6 +398,29 @@
 @container sidebar-content (min-width: 64rem) {
   .sidebar-detail-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+// Scan beside the fields: the scan stays in view while the fields scroll. The scroll container is
+// the sticky sidebar (top 0), in the extended mode the page (below the sticky header stack). The
+// column never grows past the visible height, so the hierarchy and checkbox fields under the scan
+// stay reachable; the image leaves room for them. Stacked (narrow or mobile) it scrolls as before.
+@media (min-width: 769px) {
+  @container sidebar-content (min-width: 32rem) {
+    .scan-column {
+      position: sticky;
+      top: 0;
+      max-height: var(--ve-sidebar-height);
+      overflow-y: auto;
+    }
+
+    .scan-column .scan-preview {
+      max-height: min(70vh, 48rem, calc(var(--ve-sidebar-height) - 10rem));
+    }
+
+    .content-grid-extended .scan-column {
+      top: var(--ve-sidebar-top);
+    }
   }
 }
 

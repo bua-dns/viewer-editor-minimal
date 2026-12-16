@@ -2048,6 +2048,14 @@ Layoutverhalten:
   (`container: sidebar-content`), nicht nach dem Viewport: unter `32rem` steht der Scan über den
   Feldern (max. `40vh` hoch), ab `32rem` nebeneinander im Verhältnis Scan `2fr` / Felder `3fr`, ab
   `64rem` (z. B. erweiterter Modus auf breiten Bildschirmen) `1fr / 1fr`.
+- Sticky Scan: Stehen Scan und Felder nebeneinander (ab `769px` Viewport und `32rem` Containerbreite),
+  ist `.scan-column` sticky und bleibt beim Scrollen der Felder stehen: in der Sidebar oben an ihr
+  (`top: 0`, die Sidebar ist der Scroll-Container), im erweiterten Modus unter dem Sticky-Stack
+  (`--ve-sidebar-top`). Die Spalte ist höchstens so hoch wie der sichtbare Bereich
+  (`--ve-sidebar-height`, sonst scrollt sie selbst), das Bild lässt `10rem` für die Hierarchie- und
+  Checkbox-Felder darunter frei. Gestapelt (schmal, mobil) scrollt der Scan wie bisher mit.
+  `--ve-sidebar-top` und `--ve-sidebar-height` stehen auf `.app-shell` und gelten auch für die Sidebar
+  selbst; bei niedrigen Viewports ohne die Höhe der Edit-Kopfzeile.
 - Feldbreiten (`ItemFieldEditor`, `container: field-grid`): Unter `36rem` Feldspaltenbreite werden
   33-%-Felder zu 50 %, unter `24rem` sind alle Felder volle Breite.
 - Im erweiterten Modus wird die Sidebar nicht sticky gerendert und nutzt die volle Inhaltsbreite
