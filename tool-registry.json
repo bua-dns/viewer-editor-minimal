@@ -33,7 +33,8 @@
     "dsm-shiplist: check that ships copied in-session switch to 'auf Wikidata' and that 'erneut prüfen' finds freshly created ships",
     "Plugin system phase 4 (author kit) not done; viewer-editor-plugins repo has no remote",
     "Xylothek feedback JP (plan-xylothek-feedback-jp.md): config round (labels, order, derivation rule), Q1-Q4 open; then plugin interface E1/E2 and wfo-names plugin",
-    "Xylothek: rebuild and upload the index-cards viewer to ship editLayout wide-editor and the sticky scan"
+    "Xylothek: rebuild and upload the index-cards viewer to ship editLayout wide-editor and the sticky scan",
+    "Date block field type (date): check on a real Strapi collection that the component's three attributes are text fields, then load/edit/save"
   ],
   "health": {
     "date": "2026-12-16",
@@ -123,6 +124,12 @@
       "branch": "session/2026-12-16-layout-options",
       "kind": "feature",
       "summary": "Layout presets per project (editLayout: standard / wide-editor, used by the Xylothek index cards) and the scan stays in view while the fields beside it scroll"
+    },
+    {
+      "date": "2026-12-16",
+      "branch": "session/2026-12-16-date-block",
+      "kind": "feature",
+      "summary": "New field type 'Datum' (date block: display date plus earliest/latest) for every viewer, offline and against the Strapi date component; the list search also finds Wikidata labels and dates."
     }
   ],
   "categories": [
