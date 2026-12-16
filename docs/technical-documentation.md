@@ -208,7 +208,8 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   (siehe unten), damit ein Format schon vorhandene Items auslassen kann (`QuickStatements` tut das). Wirft `build` oder fehlt `text`, zeigt der Dialog `exportFormatError`. JSON und CSV bleiben
   die Datenmodi und sind keine Exportformate.
 - **Fehler:** Ein Plugin mit anderer `apiVersion` oder einem `setup`, das wirft, wird übersprungen und per
-  `console.warn` gemeldet; die App startet trotzdem. Plugins laufen mit allen Rechten der Seite (eigener,
+  `console.warn` gemeldet; die App startet trotzdem. Was es vor dem Fehler registriert hat, wird wieder
+  entfernt (`removePlugin(id)` der Registries), und seine Texte werden erst nach erfolgreichem `setup` übernommen. Plugins laufen mit allen Rechten der Seite (eigener,
   vertrauenswürdiger Code, keine Sandbox).
 - **Neue Erweiterungspunkte** (Feldtypen, Tabs, Item-Aktionen, Daten-Hooks) kommen erst, wenn ein Plugin
   sie braucht; `PLUGIN_API_VERSION` steigt bei jeder Änderung, die bestehende Plugins bricht.
@@ -499,7 +500,9 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 ### Services (`src/services/`)
 
 - `fileDownload.js` - `triggerBrowserDownload()`: Text als Datei-Download (Daten-Download und Exportformate)
-- `clipboard.js` - `copyText()`: Zwischenablage mit Fallback ohne Clipboard-API
+- `clipboard.js` - `copyText()`: Zwischenablage mit Fallback ohne Clipboard-API; lehnt ab, wenn nichts kopiert
+  wurde. Abgeleitete Werte und Exportdialog zeigen dann `clipboardCopyFailed` und markieren nichts als kopiert;
+  die Rohdaten-Vorschau meldet es nur per `console.warn`
 - `strapiApi.js` - Basis des Strapi-HTTP-Zugriffs (`strapiFetchJson` mit Timeout und Fehlerform), Login,
   `/api/users/me`, v1-Settings schreiben, paginiertes Item-Fetching, Item-Create/Update,
   Item-Normalisierung; Query-Aufbau und Abbildung der Komponentenfelder kommen aus `domain/`

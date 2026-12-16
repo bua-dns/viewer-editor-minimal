@@ -331,6 +331,10 @@
     "de": "Kopiert",
     "en": "Copied"
   },
+  "clipboardCopyFailed": {
+    "de": "Kopieren fehlgeschlagen. Bitte in das Fenster klicken und erneut versuchen.",
+    "en": "Copying failed. Click into the window and try again."
+  },
   "exportFormatDownload": {
     "de": "Herunterladen",
     "en": "Download"

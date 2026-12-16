@@ -13,6 +13,7 @@ export function isNonEmptyString(value) {
  */
 export function createPluginRegistry({ kind, rules, toEntry }) {
   const entries = new Map()
+  const ownerById = new Map()
   let sealed = false
 
   function describeInvalid(definition) {
@@ -27,10 +28,21 @@ export function createPluginRegistry({ kind, rules, toEntry }) {
     if (problem) throw new Error(`Invalid ${kind}: ${problem}.`)
     if (entries.has(definition.id)) throw new Error(`The ${kind} "${definition.id}" is already registered.`)
     entries.set(definition.id, Object.freeze(toEntry(definition, pluginId)))
+    ownerById.set(definition.id, pluginId)
+  }
+
+  // Drops what a plugin registered, so a plugin whose setup failed leaves nothing half-installed.
+  function removePlugin(pluginId) {
+    for (const [id, owner] of ownerById) {
+      if (owner !== pluginId) continue
+      entries.delete(id)
+      ownerById.delete(id)
+    }
   }
 
   return {
     register,
+    removePlugin,
     seal() {
       sealed = true
     },

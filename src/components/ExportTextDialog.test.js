@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils'
 import { describe, expect, test, vi } from 'vitest'
+import { nextTick } from 'vue'
 import ExportTextDialog from './ExportTextDialog.vue'
 
 vi.mock('../services/clipboard', () => ({ copyText: vi.fn(async () => {}) }))
@@ -39,6 +40,17 @@ describe('ExportTextDialog', () => {
     const [, copyButton, downloadButton] = wrapper.findAll('.text-dialog-actions button')
     expect(copyButton.attributes('disabled')).toBeDefined()
     expect(downloadButton.attributes('disabled')).toBeDefined()
+  })
+
+  test('a refused copy shows a message instead of "Kopiert"', async () => {
+    const wrapper = mount(ExportTextDialog, { props: { format, items: [{ name: 'a' }] } })
+    copyText.mockRejectedValueOnce(new Error('Document is not focused.'))
+
+    const copyButton = wrapper.findAll('button').find((button) => button.text() === 'Kopieren')
+    await copyButton.trigger('click')
+    await nextTick()
+    expect(wrapper.find('[role="alert"]').text()).toContain('Kopieren fehlgeschlagen')
+    expect(copyButton.text()).toBe('Kopieren')
   })
 
   test('renders nothing while closed', () => {

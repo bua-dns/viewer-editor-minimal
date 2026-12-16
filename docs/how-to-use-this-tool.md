@@ -55,7 +55,9 @@ zeigen `Kopiert`. **Nur kopierte Werte zählen:** Kopieren legt den Wert im Item
 mit `Änderungen speichern` gespeichert (die Collection braucht dafür ein JSON-Feld dieses Namens). Berechnete, aber
 nicht kopierte Werte werden nirgends gespeichert. Ändert sich ein Feld danach, zeigt der Wert wieder
 `Kopieren`. Ein Klick auf `Kopiert` nimmt die Markierung zurück (z. B. nach einem versehentlichen
-`Alle kopieren`); bei `Alle kopieren` für alle Werte des Items. In der Item-Liste tragen Items mit kopierten Werten ein Badge, z. B. `Für Wikidata`; passt eine
+`Alle kopieren`); bei `Alle kopieren` für alle Werte des Items. Lehnt der Browser das Kopieren ab (etwa weil
+das Fenster nicht im Vordergrund ist), steht `Kopieren fehlgeschlagen` über den Werten und nichts wird als
+kopiert markiert. In der Item-Liste tragen Items mit kopierten Werten ein Badge, z. B. `Für Wikidata`; passt eine
 Kopie nicht mehr zum aktuellen Wert, steht `Für Wikidata (geändert)` (gestrichelt), der Tooltip zeigt alt
 und neu. Steht dort `–`, sagt der Hinweis darunter warum
 (z. B. `fehlt: Baujahr`). Kopierte Werte stehen im Download (`JSON herunterladen`, ebenso CSV) je Item unter

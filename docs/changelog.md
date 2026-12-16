@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12 - Review fixes: plugin setup, copy errors, list caption, save progress
+
+- When copying fails (e.g. the window is not in front), the derived values and the export dialog now say
+  `Kopieren fehlgeschlagen`, and nothing is marked as copied. Before, nothing happened and the value
+  could look copied.
+- A plugin whose setup fails part way no longer leaves its formats, derived values or texts behind.
+
 ## 2026-12 - Review fixes: copied values online, date check, Wikidata check
 
 - Values copied from a plugin's derived values (e.g. `Für Wikidata`) are now saved online like any field

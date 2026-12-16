@@ -32,8 +32,11 @@ function exportContext() {
 const result = ref({ text: '', summary: [], error: '' })
 const isCopied = ref(false)
 
+const isCopyFailed = ref(false)
+
 watch(() => props.format, (format) => {
   isCopied.value = false
+  isCopyFailed.value = false
   result.value = format ? buildExport(format, props.items, exportContext()) : { text: '', summary: [], error: '' }
 }, { immediate: true })
 
@@ -44,7 +47,13 @@ function onClose() {
 }
 
 async function onCopy() {
-  await copyText(result.value.text)
+  try {
+    await copyText(result.value.text)
+  } catch {
+    isCopyFailed.value = true
+    return
+  }
+  isCopyFailed.value = false
   isCopied.value = true
   setTimeout(() => { isCopied.value = false }, COPIED_FEEDBACK_MS)
 }
@@ -74,6 +83,9 @@ useModalKeyboard({ isOpen: () => Boolean(props.format), onClose })
       <ul v-if="result.summary.length" class="export-text-summary">
         <li v-for="(line, index) in result.summary" :key="index">{{ line }}</li>
       </ul>
+      <p v-if="isCopyFailed" class="text-dialog-error" role="alert">
+        {{ t('clipboardCopyFailed', 'Kopieren fehlgeschlagen. Bitte in das Fenster klicken und erneut versuchen.') }}
+      </p>
       <textarea v-if="!result.error" :value="result.text" rows="14" spellcheck="false" readonly
         :aria-label="t(format.labelKey, format.labelFallback)" />
       <div class="text-dialog-actions">
