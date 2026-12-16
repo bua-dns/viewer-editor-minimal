@@ -583,7 +583,8 @@ Der Dateiname ist fest: `viewer-editor-app-config.v1.json` (`BASIC_CONFIG_FILE` 
   "languageMode": "multi",
   "primaryColor": "#0066CC",
   "dataInspectionMode": false,
-  "deriveItems": false
+  "deriveItems": false,
+  "editLayout": "standard"
 }
 ```
 
@@ -596,6 +597,7 @@ Der Dateiname ist fest: `viewer-editor-app-config.v1.json` (`BASIC_CONFIG_FILE` 
 | `primaryColor` | CSS-Farbe (`#0066CC`) | wird als `--color-primary` gesetzt (siehe [Kapitel 15](#15-styling-und-responsiveness)) |
 | `dataInspectionMode` | `true` \| `false` (`false`) | blendet im Sidebar-Editor `show/hide raw data` und `Copy raw data` ein |
 | `deriveItems` | `true` \| `false` (`false`) | schaltet `Item ableiten` ein (nur online; nur ein literales `true` gilt), siehe [12.12](#1212-items-ableiten) |
+| `editLayout` | `standard` \| `wide-editor` (`standard`) | Aufteilung im Tab `Bearbeiten` bei gewähltem Item: `wide-editor` gibt dem Editierbereich mehr Platz, zeigt eine größere Karte statt zwei und die Kategorien der ersten Ebene in zwei Spalten; unbekannte Werte gelten als `standard`, siehe [Kapitel 15](#15-styling-und-responsiveness) |
 | `primaryCollection` | Name eines JSON-Props von `viewer-setting` (`''`) | schaltet das Collection-Layout ein: diese Collection ist die Liste; ohne Wert gilt `viewer-setting.settings`, siehe [12.13](#1213-collection-layout-und-verknüpfte-items) |
 | `secondaryCollections` | Liste von Prop-Namen (`[]`) | Collections, deren verknüpfte Items unter dem gewählten Item erscheinen (nur mit `primaryCollection`) |
 | `appTitle` | Sprachmap oder `null` | App-Titel des Deployments; schlägt `wording.appTitle` der Datenquelle |
@@ -2029,7 +2031,13 @@ Layoutverhalten:
 - Responsive Umschaltung auf einspaltiges Layout bei `max-width: 768px`
 - Mit gewähltem Item: Liste `minmax(15rem, 1fr)`, Editierbereich `2fr`; ab `1600px` Viewport-Breite
   `2fr / 3fr`. Alle Spuren mit `minmax(0, …)` bzw. fester Untergrenze, damit breite Inhalte die
-  Spalten nicht aufblähen.
+  Spalten nicht aufblähen. Die Karten der Liste stehen dann in zwei Spalten.
+- Layout-Presets (`editLayout` der Grundkonfiguration): `App.vue` setzt die Klasse `layout-<preset>` am
+  `content-grid`; die Regeln stehen in `assets/styles/layout/_index.scss`. `standard` ist das Layout oben.
+  `wide-editor` gilt ab `769px` bei gewähltem Item (nicht im erweiterten Modus): Liste
+  `minmax(15rem, 1fr)`, Editierbereich `2.5fr` bei jeder Breite, die Karten der Liste einspaltig,
+  die Kästen der ersten Hierarchieebene (`.hierarchy-level1-grid`) in zwei Spalten. Ein neues Preset
+  braucht einen Eintrag in `EDIT_LAYOUTS` (`useAppConfigStore.js`) und einen Regelblock.
 - Niedrige Viewports (`min-width: 769px` und `max-height: 820px`): Die Edit-Kopfzeile (Suche,
   `Neues Item`) ist nicht sticky und scrollt mit; nur Topbar und Tab-Reihe bleiben stehen. Die
   Sidebar rechnet ihr `top`/`max-height` dann ohne `--ve-edit-sticky-stack-height`.
@@ -2040,6 +2048,14 @@ Layoutverhalten:
   (`container: sidebar-content`), nicht nach dem Viewport: unter `32rem` steht der Scan über den
   Feldern (max. `40vh` hoch), ab `32rem` nebeneinander im Verhältnis Scan `2fr` / Felder `3fr`, ab
   `64rem` (z. B. erweiterter Modus auf breiten Bildschirmen) `1fr / 1fr`.
+- Sticky Scan: Stehen Scan und Felder nebeneinander (ab `769px` Viewport und `32rem` Containerbreite),
+  ist `.scan-column` sticky und bleibt beim Scrollen der Felder stehen: in der Sidebar oben an ihr
+  (`top: 0`, die Sidebar ist der Scroll-Container), im erweiterten Modus unter dem Sticky-Stack
+  (`--ve-sidebar-top`). Die Spalte ist höchstens so hoch wie der sichtbare Bereich
+  (`--ve-sidebar-height`, sonst scrollt sie selbst), das Bild lässt `10rem` für die Hierarchie- und
+  Checkbox-Felder darunter frei. Gestapelt (schmal, mobil) scrollt der Scan wie bisher mit.
+  `--ve-sidebar-top` und `--ve-sidebar-height` stehen auf `.app-shell` und gelten auch für die Sidebar
+  selbst; bei niedrigen Viewports ohne die Höhe der Edit-Kopfzeile.
 - Feldbreiten (`ItemFieldEditor`, `container: field-grid`): Unter `36rem` Feldspaltenbreite werden
   33-%-Felder zu 50 %, unter `24rem` sind alle Felder volle Breite.
 - Im erweiterten Modus wird die Sidebar nicht sticky gerendert und nutzt die volle Inhaltsbreite

@@ -65,6 +65,14 @@ function normalizeLanguageMap(value) {
   return entries.length ? Object.fromEntries(entries) : null
 }
 
+// Layout of the edit tab while an item is selected (classes `layout-<preset>` in layout/_index.scss).
+export const EDIT_LAYOUTS = ['standard', 'wide-editor']
+
+function normalizeEditLayout(value) {
+  const normalized = String(value || '').trim()
+  return EDIT_LAYOUTS.includes(normalized) ? normalized : EDIT_LAYOUTS[0]
+}
+
 function normalizePluginSettings(value) {
   if (!isPlainObject(value)) return {}
   return Object.fromEntries(Object.entries(value).filter(([, settings]) => isPlainObject(settings)))
@@ -82,6 +90,7 @@ export function normalizeBasicConfig(input = {}) {
     dataInspectionMode: Boolean(source.dataInspectionMode),
     // Feature switch per deployment: "derive item" (online only, rules in viewer-setting.mappings).
     deriveItems: source.deriveItems === true,
+    editLayout: normalizeEditLayout(source.editLayout),
     // Collection layout (v2): the `viewer-setting` attribute shown as list, and those shown as
     // linked items under it. '' = the classic single-collection `settings`.
     primaryCollection: normalizeCollectionId(source.primaryCollection),
@@ -344,6 +353,7 @@ export function useAppConfigStore() {
     connectionMode,
     basicConnectionProfile,
     isDeriveItemsEnabled: computed(() => basicConfig.value.deriveItems),
+    editLayout: computed(() => basicConfig.value.editLayout),
     primaryCollection: computed(() => basicConfig.value.primaryCollection),
     secondaryCollections: computed(() => basicConfig.value.secondaryCollections),
     dataSourceViewerSettings,
