@@ -105,5 +105,21 @@ describe('DerivedValuesPanel', () => {
     expect(wrapper.emitted('record-copied')).toBeUndefined()
     expect(copyText).not.toHaveBeenCalled()
   })
+
+  test('a refused copy is not recorded and the section says so until the next copy works', async () => {
+    const recorded = { ...provider, exportKey: 'Für Wikidata' }
+    const wrapper = mount(DerivedValuesPanel, { props: { item: reactive({ name: 'Anna' }), providers: [recorded] } })
+    copyText.mockRejectedValueOnce(new Error('Document is not focused.'))
+
+    await wrapper.find('.derived-value-copy').trigger('click')
+    await nextTick()
+    expect(wrapper.emitted('record-copied')).toBeUndefined()
+    expect(wrapper.find('[role="alert"]').text()).toContain('Kopieren fehlgeschlagen')
+
+    await wrapper.find('.derived-value-copy').trigger('click')
+    await nextTick()
+    expect(wrapper.emitted('record-copied')).toHaveLength(1)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
 })
 

@@ -25,6 +25,8 @@ const pendingUpdatesById = ref({})
 const pendingCreatesById = ref({})
 const saveStatus = ref('idle')
 const lastSaveError = ref('')
+// Items handled (saved or failed) of the save that is running; shown as "n / m" for long saves.
+const saveProgress = ref({ done: 0, total: 0 })
 
 function cloneValue(value) {
   if (value === undefined) return undefined
@@ -441,6 +443,7 @@ async function saveEntries(entries, saveEntry, fallbackError) {
         error: normalizeSaveErrorMessage(error, fallbackError),
       })
     }
+    saveProgress.value = { ...saveProgress.value, done: saveProgress.value.done + 1 }
   }
   return results
 }
@@ -537,6 +540,7 @@ async function saveEntryLists({ profile, token, settingsForItemsPath, createEntr
 
   saveStatus.value = 'saving'
   lastSaveError.value = ''
+  saveProgress.value = { done: 0, total: createEntries.length + updateEntries.length }
 
   const context = buildSaveContext({ profile, token, settingsForItemsPath })
   const creates = await saveEntries(
@@ -570,6 +574,7 @@ export function useOnlineUpdatesStore() {
     pendingUpdateCount,
     hasPendingUpdates,
     saveStatus,
+    saveProgress,
     lastSaveError,
     clearOnlineUpdates,
     clearSaveFeedback,

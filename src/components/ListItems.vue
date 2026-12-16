@@ -128,8 +128,6 @@ function isNewItem(item) {
 function resolveItemCaption(item) {
   const configuredCaption = resolveConfiguredCaption(item)
   if (configuredCaption) return configuredCaption
-  const inventoryNumber = String(item?.inventory_number ?? '').trim()
-  if (inventoryNumber) return inventoryNumber
   if (isNewItem(item) && props.newItemFallbackLabel) return props.newItemFallbackLabel
   return ''
 }

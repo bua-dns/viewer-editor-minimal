@@ -255,6 +255,10 @@
     "de": "Speichert...",
     "en": "Saving..."
   },
+  "onlineSaveProgress": {
+    "de": "Speichert... {done} / {total}",
+    "en": "Saving... {done} / {total}"
+  },
   "onlineSaveSuccess": {
     "de": "Gespeichert",
     "en": "Saved"
@@ -330,6 +334,10 @@
   "derivedValuesCopied": {
     "de": "Kopiert",
     "en": "Copied"
+  },
+  "clipboardCopyFailed": {
+    "de": "Kopieren fehlgeschlagen. Bitte in das Fenster klicken und erneut versuchen.",
+    "en": "Copying failed. Click into the window and try again."
   },
   "exportFormatDownload": {
     "de": "Herunterladen",
@@ -776,8 +784,8 @@
     "en": "List: label field"
   },
   "itemListLabelFieldDefault": {
-    "de": "Standard (Nummer / inventory_number)",
-    "en": "Default (number / inventory_number)"
+    "de": "Standard (erstes Textfeld)",
+    "en": "Default (first text field)"
   },
   "markAsEditedBasisLabel": {
     "de": "Liste: Mark-as-edited Basis",

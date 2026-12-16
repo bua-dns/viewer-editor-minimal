@@ -149,9 +149,15 @@ function onRawDataToggle() {
   isRawDataPreviewVisible.value = !isRawDataPreviewVisible.value
 }
 
+// Developer preview only: a refused copy is logged, not shown.
 async function onCopyRawData() {
   const text = rawDataPreviewText.value
-  if (text) await copyText(text)
+  if (!text) return
+  try {
+    await copyText(text)
+  } catch (error) {
+    console.warn('Copying the raw data failed:', error)
+  }
 }
 </script>
 

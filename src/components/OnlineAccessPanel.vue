@@ -1,11 +1,12 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useConnectionProfileStore } from '../stores/useConnectionProfileStore'
 import { useOnlineModeStore } from '../stores/useOnlineModeStore'
 import { useOnlineSettingsStore } from '../stores/useOnlineSettingsStore'
 import { useOnlineItemsStore } from '../stores/useOnlineItemsStore'
+import { useOnlineUpdatesStore } from '../stores/useOnlineUpdatesStore'
 import { usePendingOnlineChangesGuard } from '../composables/usePendingOnlineChangesGuard'
 import { useModalFocus } from '../composables/useModalFocus'
 import { useModalKeyboard } from '../composables/useModalKeyboard'
@@ -32,6 +33,7 @@ const { hasConnectionProfile } = useConnectionProfileStore()
 const { authStatus, isAuthenticated, hasOnlineSession, lastAuthError, login, logout } = useAuthStore()
 const { settingsStatus, lastSettingsError } = useOnlineSettingsStore()
 const { itemsStatus, lastItemsError } = useOnlineItemsStore()
+const { saveProgress } = useOnlineUpdatesStore()
 const { requestDiscard } = usePendingOnlineChangesGuard()
 
 // The modal covers the page and keeps Tab inside, so nothing else (mode switch, Settings tab) can change
@@ -92,6 +94,15 @@ function closeLoginModal() {
   showPassword.value = false
   loginError.value = ''
 }
+
+// One item saves fast; from two on the button counts, so a long collection save shows it is moving.
+const savingLabel = computed(() => {
+  const { done, total } = saveProgress.value
+  if (total < 2) return t('onlineSavePending', 'Saving...')
+  return t('onlineSaveProgress', 'Saving... {done} / {total}')
+    .replaceAll('{done}', String(done))
+    .replaceAll('{total}', String(total))
+})
 
 watch(
   () => props.saveStatus,
@@ -164,7 +175,7 @@ onBeforeUnmount(() => {
         >
           {{
             props.saveStatus === 'saving'
-              ? t('onlineSavePending', 'Saving...')
+              ? savingLabel
               : props.saveStatus === 'success'
                 ? t('onlineSaveSuccess', 'Saved')
                 : t('onlineSaveButton', 'Save changes')

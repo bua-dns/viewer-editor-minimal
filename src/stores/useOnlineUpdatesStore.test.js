@@ -370,6 +370,27 @@ describe('useOnlineUpdatesStore save safety', () => {
     store.trackOnlineFieldChange({ item, snapshotItem: { label: snapshotLabel }, key: 'label', nextValue })
   }
 
+  test('counts saved and failed items while a save runs', async () => {
+    const secondPut = deferred()
+    globalThis.fetch = mockStrapiFetch({
+      'GET /api/cards/doc-1': okResponse({ data: { documentId: 'doc-1', label: 'Original' } }),
+      'GET /api/cards/doc-2': okResponse({ data: { documentId: 'doc-2', label: 'Original' } }),
+      'PUT /api/cards/doc-1': errorResponse(500, 'boom'),
+      'PUT /api/cards/doc-2': () => secondPut.promise,
+    })
+    const store = useOnlineUpdatesStore()
+    trackLabelEdit(store, { from: 'Original', to: 'A', id: 'doc-1' })
+    trackLabelEdit(store, { from: 'Original', to: 'B', id: 'doc-2' })
+
+    const saving = store.saveOnlineUpdates({ profile: PROFILE })
+    await vi.waitFor(() => expect(requestsOf(globalThis.fetch, 'PUT')).toHaveLength(2))
+    expect(store.saveProgress.value).toEqual({ done: 1, total: 2 })
+
+    secondPut.resolve(okResponse({ data: { documentId: 'doc-2' } }))
+    await saving
+    expect(store.saveProgress.value).toEqual({ done: 2, total: 2 })
+  })
+
   test('refuses to overwrite a field someone else changed, and overwrites on the second save', async () => {
     globalThis.fetch = mockStrapiFetch({
       'GET /api/cards/doc-1': okResponse({ data: { documentId: 'doc-1', label: 'Their edit' } }),

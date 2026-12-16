@@ -21,9 +21,12 @@ const emit = defineEmits(['record-copied', 'forget-copied'])
 
 // Copied values of a provider without `exportKey` are only remembered here, for this item.
 const localCopies = ref({})
+// Provider id of the section whose last copy failed (no focus or no clipboard permission).
+const copyFailedProviderId = ref('')
 
 watch(() => props.item, () => {
   localCopies.value = {}
+  copyFailedProviderId.value = ''
 })
 
 function copiesOf(provider) {
@@ -71,13 +74,24 @@ function forgetCopies(provider, entries) {
   localCopies.value = { ...localCopies.value, [provider.id]: kept }
 }
 
+// Records the copy only when the clipboard took it; otherwise the section says so.
+async function copyAndRecord(provider, text, entries) {
+  try {
+    await copyText(text)
+  } catch {
+    copyFailedProviderId.value = provider.id
+    return
+  }
+  copyFailedProviderId.value = ''
+  recordCopies(provider, entries)
+}
+
 async function onCopy(section, entry) {
   if (isCopied(section, entry)) {
     forgetCopies(section.provider, [entry])
     return
   }
-  await copyText(entry.value)
-  recordCopies(section.provider, [entry])
+  await copyAndRecord(section.provider, entry.value, [entry])
 }
 
 async function onCopyAll(section) {
@@ -85,8 +99,7 @@ async function onCopyAll(section) {
     forgetCopies(section.provider, filledEntries(section))
     return
   }
-  await copyText(allValuesText(section))
-  recordCopies(section.provider, filledEntries(section))
+  await copyAndRecord(section.provider, allValuesText(section), filledEntries(section))
 }
 </script>
 
@@ -107,6 +120,9 @@ async function onCopyAll(section) {
       </div>
       <p v-if="section.error" class="derived-values-error" role="alert">
         {{ t('derivedValuesError', 'Werte konnten nicht abgeleitet werden:') }} {{ section.error }}
+      </p>
+      <p v-if="copyFailedProviderId === section.provider.id" class="derived-values-error" role="alert">
+        {{ t('clipboardCopyFailed', 'Kopieren fehlgeschlagen. Bitte in das Fenster klicken und erneut versuchen.') }}
       </p>
       <dl class="derived-values-list">
         <div v-for="entry in section.values" :key="entry.key" class="derived-value">

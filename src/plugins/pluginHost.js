@@ -27,7 +27,8 @@ function pickOwnWording(pluginId, wording) {
   return Object.fromEntries(Object.entries(wording).filter(([key]) => key.startsWith(prefix)))
 }
 
-function createHost(pluginId, services) {
+// `stagedWording` collects the plugin's texts; they are applied only when its setup succeeds.
+function createHost(pluginId, services, stagedWording) {
   return Object.freeze({
     pluginId,
     apiVersion: PLUGIN_API_VERSION,
@@ -41,7 +42,7 @@ function createHost(pluginId, services) {
       register: (definition) => services.derivedValues.register(definition, pluginId),
     }),
     wording: Object.freeze({
-      add: (wording) => services.addWording(pickOwnWording(pluginId, wording)),
+      add: (wording) => stagedWording.push(pickOwnWording(pluginId, wording)),
     }),
     config: Object.freeze({
       // The plugin's own block `plugins.<id>` of the basic config; `{}` when not set.
@@ -50,11 +51,20 @@ function createHost(pluginId, services) {
   })
 }
 
+const REGISTRY_KEYS = ['importFormats', 'exportFormats', 'derivedValues']
+
 function installOne(plugin, services, installedIds) {
   const problem = describeInvalidPlugin(plugin)
   if (problem) throw new Error(problem)
   if (installedIds.has(plugin.id)) throw new Error('listed twice')
-  plugin.setup(createHost(plugin.id, services))
+  const stagedWording = []
+  try {
+    plugin.setup(createHost(plugin.id, services, stagedWording))
+  } catch (error) {
+    REGISTRY_KEYS.forEach((key) => services[key].removePlugin(plugin.id))
+    throw error
+  }
+  stagedWording.forEach((wording) => services.addWording(wording))
   installedIds.add(plugin.id)
 }
 
@@ -73,8 +83,6 @@ export function installPlugins(plugins, services) {
       failed.push({ id: typeof plugin?.id === 'string' ? plugin.id : '(unknown)', error: error.message })
     }
   }
-  services.importFormats.seal()
-  services.exportFormats.seal()
-  services.derivedValues.seal()
+  REGISTRY_KEYS.forEach((key) => services[key].seal())
   return { installed: [...installedIds], failed }
 }

@@ -208,7 +208,8 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   (siehe unten), damit ein Format schon vorhandene Items auslassen kann (`QuickStatements` tut das). Wirft `build` oder fehlt `text`, zeigt der Dialog `exportFormatError`. JSON und CSV bleiben
   die Datenmodi und sind keine Exportformate.
 - **Fehler:** Ein Plugin mit anderer `apiVersion` oder einem `setup`, das wirft, wird übersprungen und per
-  `console.warn` gemeldet; die App startet trotzdem. Plugins laufen mit allen Rechten der Seite (eigener,
+  `console.warn` gemeldet; die App startet trotzdem. Was es vor dem Fehler registriert hat, wird wieder
+  entfernt (`removePlugin(id)` der Registries), und seine Texte werden erst nach erfolgreichem `setup` übernommen. Plugins laufen mit allen Rechten der Seite (eigener,
   vertrauenswürdiger Code, keine Sandbox).
 - **Neue Erweiterungspunkte** (Feldtypen, Tabs, Item-Aktionen, Daten-Hooks) kommen erst, wenn ein Plugin
   sie braucht; `PLUGIN_API_VERSION` steigt bei jeder Änderung, die bestehende Plugins bricht.
@@ -416,6 +417,8 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `derivationRules.js` - reine Logik der Ableitungsregeln: Normalisieren, Regel je Quell-Collection,
   Validierung, Zielwerte (Kopie, Präfix, fester Wert) und Relation (`connect`)
 - `hierarchyConfig.js` - reine Hierarchie-Helfer: Feldlisten normalisieren, Hierarchie-Felder aus Settings auflösen, Level-1-/Level-2-Optionen aus Items zählen
+- `itemCaption.js` - `resolveCaptionFieldKey`: aus welchem Feld die Listenkarten ihre Beschriftung nehmen
+  (`itemLabelField`, sonst das erste Textfeld)
 - `itemProgress.js` - `countItemProgress`: Zahl der bearbeiteten und ausgesetzten Objekte über alle
   geladenen Objekte (nicht die gefilterte Liste) für die Anzeige in der Kopfzeile; nimmt die schon
   bekannte Menge der bearbeiteten Indizes (`editedItemIndexSet`), statt die Items erneut zu lesen
@@ -480,7 +483,7 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `useDerivationRulesStore.js` - Ableitungsregeln (`viewer-setting.mappings`) der geöffneten Datenquelle
   und Speichern einer Regel
 - `useOnlineUpdatesStore.js` - Delta-Tracking für Updates, Draft-Creates und Ersetzungsläufe über die
-  gesamte Collection, Save-Orchestrator, Save-Status
+  gesamte Collection, Save-Orchestrator, Save-Status und Fortschritt (`saveProgress`)
 
 ### Feldtypen (`src/fields/`)
 
@@ -499,7 +502,9 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 ### Services (`src/services/`)
 
 - `fileDownload.js` - `triggerBrowserDownload()`: Text als Datei-Download (Daten-Download und Exportformate)
-- `clipboard.js` - `copyText()`: Zwischenablage mit Fallback ohne Clipboard-API
+- `clipboard.js` - `copyText()`: Zwischenablage mit Fallback ohne Clipboard-API; lehnt ab, wenn nichts kopiert
+  wurde. Abgeleitete Werte und Exportdialog zeigen dann `clipboardCopyFailed` und markieren nichts als kopiert;
+  die Rohdaten-Vorschau meldet es nur per `console.warn`
 - `strapiApi.js` - Basis des Strapi-HTTP-Zugriffs (`strapiFetchJson` mit Timeout und Fehlerform), Login,
   `/api/users/me`, v1-Settings schreiben, paginiertes Item-Fetching, Item-Create/Update,
   Item-Normalisierung; Query-Aufbau und Abbildung der Komponentenfelder kommen aus `domain/`
@@ -886,7 +891,8 @@ Zusätzlich können Felder manuell angelegt und wieder entfernt werden.
 
 ### 7.2 Globale Optionen
 
-- `itemLabelField` - Feldschlüssel für das Item-Label in Karten-/Listenansicht (sonst Fallback);
+- `itemLabelField` - Feldschlüssel für das Item-Label in Karten-/Listenansicht; ohne Wert das erste
+  Textfeld (Typ `normal`) in Feldreihenfolge (`resolveCaptionFieldKey`, Store: `appliedCaptionFieldKey`);
   beeinflusst zusätzlich die Suchsortierung (siehe [6.4](#64-sortierung-von-filteredviewitems)).
 - `markAsEditedBasis` - Feldschlüssel, dessen Inhalt den **Bearbeitungsstand** eines Items definiert:
   - Ein Item gilt als "bearbeitet", sobald dieses Feld einen nicht-leeren Wert hat
@@ -1562,7 +1568,9 @@ Strapi-Instanz.
 
 - Änderungen werden als Feld-Deltas gegen den Snapshot verfolgt (`useOnlineUpdatesStore`); ein
   Rücksetzen auf den Ursprungswert entfernt das Delta wieder.
-- Gespeichert wird sequenziell über `updateCollectionItemInStrapi(...)`:
+- Gespeichert wird sequenziell (`saveProgress` = `{ done, total }` zählt gespeicherte und gescheiterte
+  Einträge mit; `OnlineAccessPanel` zeigt ab zwei Einträgen `onlineSaveProgress`) über
+  `updateCollectionItemInStrapi(...)`:
   `PUT <itemsPath>/<documentId>` mit `{ data: <changedFields> }`, gebaut über
   `buildStrapiUpdatePayload(...)`; Wikidata- und Datumsfelder werden dabei über
   `normalizeOnlineChangedFieldsForStrapi(...)` in die Strapi-Komponentenform gebracht.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12 - Review fixes: plugin setup, copy errors, list caption, save progress
+
+- When copying fails (e.g. the window is not in front), the derived values and the export dialog now say
+  `Kopieren fehlgeschlagen`, and nothing is marked as copied. Before, nothing happened and the value
+  could look copied.
+- A plugin whose setup fails part way no longer leaves its formats, derived values or texts behind.
+- Without a configured list label, list cards now show the first text field instead of a field called
+  `inventory_number` (which only one data set had). The option reads `Standard (erstes Textfeld)`.
+- `Änderungen speichern` counts while it saves more than one item (`Speichert... 12 / 340`), so a long
+  save after a replacements run shows that it is moving.
+
 ## 2026-12 - Review fixes: copied values online, date check, Wikidata check
 
 - Values copied from a plugin's derived values (e.g. `Für Wikidata`) are now saved online like any field

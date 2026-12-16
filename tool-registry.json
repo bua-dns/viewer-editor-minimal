@@ -24,7 +24,7 @@
     "docs/changelog.md"
   ],
   "openItems": [
-    "Review 2026-12-16 suite: open F4-F12, all low (plugin setup rollback, clipboard error, type checks outside the registry, ListItems props, inventory_number default, wording, save progress, component tests, 4 moderate dev-only audit advisories)",
+    "Review 2026-12-16 suite: open F6, F7, F9, F11, F12, all low (type checks outside the field registry, ListItems props, wording of validation errors, component tests, 4 moderate dev-only audit advisories)",
     "Check the three Wikidata components (suggestion labels, config editor) by hand after the prioritize-rule move",
     "Test the online flow against a real Strapi instance (never done); online data is not checked against Wikidata",
     "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)",
@@ -136,6 +136,12 @@
       "branch": "session/2026-12-16-review-fixes",
       "kind": "fixes",
       "summary": "Review fixes: copied derived values are saved online, the data-model check covers date fields, the Wikidata check survives line breaks in values."
+    },
+    {
+      "date": "2026-12-16",
+      "branch": "session/2026-12-16-review-quick-fixes",
+      "kind": "fixes",
+      "summary": "Review fixes F4, F5, F8, F10: a failed plugin setup leaves nothing behind, refused clipboard copies are reported, list captions fall back to the first text field, multi-item saves show their progress."
     }
   ],
   "categories": [

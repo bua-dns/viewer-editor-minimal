@@ -45,6 +45,25 @@ describe('installPlugins', () => {
     expect(result).toEqual({ installed: [], failed: [{ id: 'broken', error: 'boom' }] })
   })
 
+  test('a plugin whose setup throws midway keeps none of its registrations or wording', () => {
+    const services = createServices()
+    const halfDone = {
+      id: 'half',
+      apiVersion: PLUGIN_API_VERSION,
+      setup: (host) => {
+        host.wording.add({ 'plugin.half.label': { de: 'Halb' } })
+        host.importFormats.register({ id: 'half-format', labelFallback: 'H', extensions: ['.h'], parse() {} })
+        throw new Error('step two failed')
+      },
+    }
+    const result = installPlugins([halfDone, fixturePlugin], services)
+
+    expect(result).toEqual({ installed: ['fixture-format'], failed: [{ id: 'half', error: 'step two failed' }] })
+    expect(services.importFormats.find('half-format')).toBeNull()
+    expect(services.importFormats.find('lines')).not.toBeNull()
+    expect(services.addWording).not.toHaveBeenCalledWith({ 'plugin.half.label': { de: 'Halb' } })
+  })
+
   test('a plugin listed twice is set up once', () => {
     const result = installPlugins([fixturePlugin, fixturePlugin], createServices())
     expect(result.installed).toEqual(['fixture-format'])
