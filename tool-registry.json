@@ -31,14 +31,16 @@
     "dsm-shiplist: unreproduced report that all derived values show 'Kopiert' after copying one",
     "dsm-shiplist: try the enriched QuickStatements export (S14780 references, P5008, P571) in a real batch; decide whether P5008 gets the reference",
     "dsm-shiplist: check that ships copied in-session switch to 'auf Wikidata' and that 'erneut prüfen' finds freshly created ships",
-    "Plugin system phase 4 (author kit) not done; viewer-editor-plugins repo has no remote"
+    "Plugin system phase 4 (author kit) not done; viewer-editor-plugins repo has no remote",
+    "Xylothek feedback JP (plan-xylothek-feedback-jp.md): config round (labels, order, derivation rule), Q1-Q4 open; then plugin interface E1/E2 and wfo-names plugin",
+    "Xylothek: rebuild and upload the index-cards viewer to ship editLayout wide-editor and the sticky scan"
   ],
   "health": {
-    "date": "2026-12-15",
+    "date": "2026-12-16",
     "result": "pass"
   },
   "created": "2026-11-25",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "sessions": [
     {
       "date": "2026-11-25",
@@ -115,6 +117,12 @@
       "branch": "session/2026-12-15-wikidata-lookup-fix",
       "kind": "fixes",
       "summary": "Ships already on Wikidata no longer show 'Für Wikidata': values copied or items linked after opening are checked at once, and 'erneut prüfen' re-runs the check."
+    },
+    {
+      "date": "2026-12-16",
+      "branch": "session/2026-12-16-layout-options",
+      "kind": "feature",
+      "summary": "Layout presets per project (editLayout: standard / wide-editor, used by the Xylothek index cards) and the scan stays in view while the fields beside it scroll"
     }
   ],
   "categories": [
