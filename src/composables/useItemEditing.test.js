@@ -19,6 +19,8 @@ function createHarness({ online = false, items = woods, fieldConfigs = { title: 
     suspendedItemIndices: model.suspendedItemIndices,
     searchQuery: model.searchQuery,
     updateField: model.updateField,
+    recordCopiedValues: model.recordCopiedValues,
+    forgetCopiedValues: model.forgetCopiedValues,
     selectItem: model.selectItem,
     toggleSuspendEditingByUid: model.toggleSuspendEditingByUid,
     appendOnlineDraftItem: model.appendOnlineDraftItem,
@@ -127,6 +129,55 @@ describe('useItemEditing: field changes', () => {
     expect(deps.trackOnlineFieldChange).toHaveBeenCalledWith(
       expect.objectContaining({ item: draft, snapshotItem: {}, key: 'title', nextValue: 'Ulme' }),
     )
+  })
+})
+
+describe('useItemEditing: copied derived values (review F1)', () => {
+  const EXPORT_KEY = 'Für Wikidata'
+
+  test('offline a copy is recorded in the item but not tracked', () => {
+    const { model, deps, editing } = createHarness()
+    model.selectItem(uidOf(model, 'Kiefer'))
+    editing.onRecordCopied(EXPORT_KEY, { label_de: 'Kiefer' })
+
+    expect(model.rawItems.value[1][EXPORT_KEY]).toEqual({ label_de: 'Kiefer' })
+    expect(deps.trackOnlineFieldChange).not.toHaveBeenCalled()
+  })
+
+  test('online a copy is tracked like a field change, so the save sends it', () => {
+    const { model, deps, editing } = createHarness({ online: true })
+    model.selectItem(uidOf(model, 'Kiefer'))
+    editing.onRecordCopied(EXPORT_KEY, { label_de: 'Kiefer' })
+
+    expect(deps.trackOnlineFieldChange).toHaveBeenCalledWith({
+      item: model.rawItems.value[1],
+      snapshotItem: model.importSnapshot.value[1],
+      key: EXPORT_KEY,
+      nextValue: { label_de: 'Kiefer' },
+    })
+  })
+
+  test('forgetting the last copy sends null when the server has copies, nothing new otherwise', () => {
+    const items = [{ title: 'Eiche', scan: '', [EXPORT_KEY]: { label_de: 'Eiche' } }, { title: 'Kiefer', scan: '' }]
+    const { model, deps, editing } = createHarness({ online: true, items })
+
+    model.selectItem(uidOf(model, 'Eiche'))
+    editing.onForgetCopied(EXPORT_KEY, ['label_de'])
+    expect(deps.trackOnlineFieldChange).toHaveBeenLastCalledWith(expect.objectContaining({ key: EXPORT_KEY, nextValue: null }))
+
+    model.selectItem(uidOf(model, 'Kiefer'))
+    editing.onRecordCopied(EXPORT_KEY, { label_de: 'Kiefer' })
+    editing.onForgetCopied(EXPORT_KEY, ['label_de'])
+    expect(deps.trackOnlineFieldChange).toHaveBeenLastCalledWith(expect.objectContaining({ key: EXPORT_KEY, nextValue: undefined }))
+  })
+
+  test('a copy that changes nothing is not tracked', () => {
+    const items = [{ title: 'Eiche', scan: '', [EXPORT_KEY]: { label_de: 'Eiche' } }]
+    const { model, deps, editing } = createHarness({ online: true, items })
+    model.selectItem(uidOf(model, 'Eiche'))
+    editing.onRecordCopied(EXPORT_KEY, { label_de: 'Eiche' })
+
+    expect(deps.trackOnlineFieldChange).not.toHaveBeenCalled()
   })
 })
 

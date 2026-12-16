@@ -170,6 +170,9 @@ billig, eine Kernfunktion wieder zu entfernen nicht.
   (`record-copied` → `recordCopiedValues(key, values)` in `useViewerData.js`); sie werden im Item unter
   `exportKey` abgelegt, mit früheren Kopien zusammengeführt (`"Für Wikidata": { "label_de": "…" }`). Das ist
   eine Änderung wie jede andere (Reset, ungespeichert-Hinweis) und steht so im Download (JSON und CSV);
+  online läuft sie über `useItemEditing` (`onRecordCopied`/`onForgetCopied`) in dieselbe Delta-Verfolgung wie
+  eine Feldänderung, eine zurückgenommene letzte Kopie wird als `null` gesendet. Die Collection braucht dann
+  ein JSON-Feld namens `exportKey`, sonst lehnt Strapi das Speichern ab;
   berechnete, aber nicht kopierte Werte stehen nirgends. Ein Knopf zeigt `Kopiert`, solange die abgelegte
   Kopie dem jetzt abgeleiteten Wert gleicht (`copiedValuesOf()`); ein Klick auf `Kopiert` nimmt die Kopie
   zurück (`forget-copied` → `forgetCopiedValues()`, ohne verbleibende Kopie entfällt der Schlüssel). Ohne `exportKey` merkt sich das Panel
@@ -361,7 +364,7 @@ Vue-Composables und Abläufe, die über Stores Zustand lesen oder ändern.
 - `useSelectionNavigation.js` - Auswahlindex, Vor/Zurück-Navigation, Auswahl aufheben
 - `useIncrementalList.js` - rendert eine lange Liste blockweise: ein `IntersectionObserver` auf ein
   Sentinel-Element am Listenende fügt den nächsten Block an (siehe [6.6](#66-große-dateien))
-- `useItemEditing.js` - Items bearbeiten: Feldänderungen (online mit Delta-Tracking), neues Item online und
+- `useItemEditing.js` - Items bearbeiten: Feldänderungen und kopierte abgeleitete Werte (online mit Delta-Tracking), neues Item online und
   offline, Aussetzen mit Weiterschalten, Kandidaten übernehmen; ein Auswahl-Watcher leert die
   übernommenen Kandidaten (Prefills)
 - `useModalKeyboard.js` - gemeinsames Escape-Handling für Modals
@@ -1637,14 +1640,15 @@ sichtbar, und ohne eigenen Titel zeigt die Liste `Neues Objekt`.
 ### 12.10 Datenmodell-Prüfung (Tab `Einstellungen`)
 
 `checkDataModelImplementationInStrapi(...)` (`services/strapiDataModelCheck.js`) prüft, ob Strapi die
-Wikidata-Felder jeder Collection in der vom Viewer erwarteten Form liefert. Ablauf:
+Komponentenfelder (`wikidata-autosuggest`, `date`) jeder Collection in der vom Viewer erwarteten Form liefert.
+Ablauf:
 
 1. Den Settings-Datensatz roh lesen und mit `readViewerSettingsLayout` im Layout der Grundkonfiguration
    auflösen ([12.13](#1213-collection-layout-und-verknüpfte-items)): v1 prüft die eine `settings`
    (`collectionId` `''`), v2 die primäre und jede sekundäre Collection. Fehlt das Attribut der primären
    Collection (bzw. v1 `settings`), bricht die Prüfung mit Fehler ab.
-2. Je Collection: `itemsPath` auflösen, alle `wikidata-autosuggest`-Feldschlüssel ermitteln und eine
-   Probe-Anfrage mit `pageSize=1` und `populate[]` für genau diese Felder stellen. Fehlt das Attribut
+2. Je Collection: `itemsPath` auflösen, alle `wikidata-autosuggest`- und `date`-Feldschlüssel ermitteln und
+   eine Probe-Anfrage mit `pageSize=1` und `populate[]` für genau diese Felder stellen. Fehlt das Attribut
    einer sekundären Collection oder ihr `itemsPath`, ist das ein Fehler dieser Collection.
 3. Lehnt Strapi einen `populate`-Key ab (`invalid key <name>`), wird dieser Key entfernt und die Probe
    wiederholt; die entfernten Keys stehen in `droppedPopulateKeys`.
@@ -1654,8 +1658,15 @@ Wikidata-Felder jeder Collection in der vom Viewer erwarteten Form liefert. Abla
    - `error` mit expliziter Meldung, wenn die Entities `wikidata_id` statt `id`+`label` verwenden
    - `warning`: Feld ist ein leeres Array (Form nicht verifizierbar)
    - `ok`: Entities haben `id` und `label`
+
+   Für jedes `date`-Feld:
+   - `error`: Feld fehlt, ist ein einfacher Wert statt einer Komponente (typisch: ein Textattribut, dessen
+     `populate`-Key Strapi abgelehnt hat), einer der Teile `date_display`, `date_earliest`, `date_latest`
+     fehlt, oder ein Teil ist kein Text
+   - `warning`: Feld ist `null` (leere Komponente, Form nicht verifizierbar)
+   - `ok`: Komponente mit den drei Teilen, jeder Text oder `null`
 5. Rückgabe: `{ ok, status, collections }`; je Collection `{ collectionId, status, itemsPath, probePath,
-   droppedPopulateKeys, wikidataFieldKeys, checks, rowCount }`. Der Status ist jeweils der schlechteste
+   droppedPopulateKeys, wikidataFieldKeys, dateFieldKeys, checks, rowCount }`. Der Status ist jeweils der schlechteste
    (`error` vor `warning` vor `ok`); verworfene populate-Keys ergeben `warning`.
 
 `DatabaseConnectionPanel.vue` ruft die Prüfung über `useConnectionProfileStore.checkDataModelImplementation(...)`
@@ -2129,11 +2140,12 @@ Formularzustand, nicht über Layout-Klassen:
 
 **Composables und Komponenten aus `App.vue`.** Jedes herausgelöste Composable hat einen eigenen Test in
 `node` mit injizierten Abhängigkeiten (`useHierarchyNavigation`, `useOnlineSession`, `useConfigApply`,
-`useItemEditing`; `useStickyHeaderMetrics` in `jsdom`); `AppTabs`, `ItemSidebar` und `ConfirmDiscardModal`
-(über `usePendingOnlineChangesGuard.test.js`), `ConfigurationPanel` und `OnlineAccessPanel` werden in
-`jsdom` montiert.
+`useItemEditing`; `useStickyHeaderMetrics` in `jsdom`). Komponenten werden in `jsdom` montiert, wo es neben
+ihnen eine `*.test.js` gibt (u. a. `AppTabs`, `ItemSidebar`, `ConfigurationPanel`, `OnlineAccessPanel`,
+`DerivedValuesPanel`, `DateBlockField`); `ConfirmDiscardModal` über `usePendingOnlineChangesGuard.test.js`.
 
-**Nicht getestet:** die übrigen Komponenten (`.vue`) haben keine eigenen Tests, u. a. der Auswahlabbruch und
+**Nicht getestet:** Komponenten ohne eigene `*.test.js`, darunter `DatabaseConnectionPanel`,
+`WikidataAutosuggestInput`, `ListPanel`/`ListItems` und `UserConfigPanel`; damit u. a. der Auswahlabbruch und
 `missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab
 `Konfiguration` und das Layout (Sticky-Stack, Container Queries), die Plugin-Importknöpfe in
 `DataTransferControls.vue` (der Importweg dahinter ist in `useImportFormatImport.test.js`, der Einfüge-Dialog in

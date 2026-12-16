@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12 - Review fixes: copied values online, date check, Wikidata check
+
+- Values copied from a plugin's derived values (e.g. `Für Wikidata`) are now saved online like any field
+  change. Before, they were never sent; the unsaved-changes warning then stayed, or the copies were lost
+  with the next save. The collection needs a JSON field of that name.
+- `Datenmodell-Implementierung prüfen` also checks `Datum` fields: a plain text field instead of the date
+  component, missing parts or parts that are no text are reported.
+- The Wikidata check no longer fails for all items when one identifying value contains a line break or tab.
+
 ## 2026-12 - Date block field type
 
 - New field type `Datum` (`date` in the configuration) for every viewer: a date as it is shown

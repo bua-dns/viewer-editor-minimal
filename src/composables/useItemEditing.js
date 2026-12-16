@@ -1,13 +1,15 @@
 import { computed, ref, watch } from 'vue'
 
 /**
- * Editing the loaded items: field changes (with the online delta tracking), creating items online
- * and offline, suspending an item (with auto-advance) and accepting a candidate value.
+ * Editing the loaded items: field changes and copied derived values (both with the online delta
+ * tracking), creating items online and offline, suspending an item (with auto-advance) and accepting
+ * a candidate value.
  *
  * @param {object} deps
  * - from useViewerData: refs `rawItems`, `importSnapshot`, `selectedViewItem`,
- *   `suspendedItemIndices`, `searchQuery`; functions `updateField`, `selectItem`,
- *   `toggleSuspendEditingByUid`, `appendOnlineDraftItem`, `appendLocalItem`
+ *   `suspendedItemIndices`, `searchQuery`; functions `updateField`, `recordCopiedValues`,
+ *   `forgetCopiedValues`, `selectItem`, `toggleSuspendEditingByUid`, `appendOnlineDraftItem`,
+ *   `appendLocalItem`
  * - `navigableViewItems`: the items prev/next and the auto-advance move through (useCollectionSearch)
  * - `isOnlineSession`, `appMode`, `activeItemsPath`, `appliedUserConfigFields`: refs
  * - `trackOnlineFieldChange`, `trackOnlineDraftCreate`: from useOnlineUpdatesStore
@@ -19,6 +21,8 @@ export function useItemEditing({
   suspendedItemIndices,
   searchQuery,
   updateField,
+  recordCopiedValues,
+  forgetCopiedValues,
   selectItem,
   toggleSuspendEditingByUid,
   appendOnlineDraftItem,
@@ -62,26 +66,44 @@ export function useItemEditing({
     return importSnapshot.value[index]
   }
 
-  function onFieldChange(key, value, configuredType) {
-    const selectedIndex = selectedViewItem.value?._index
-    const changed = updateField(key, value, configuredType)
-    if (!changed) return
+  // A key the change removed from the item is sent as null when the server has it, so it is cleared.
+  function trackedValueOf(item, snapshotItem, key) {
+    if (Object.prototype.hasOwnProperty.call(item, key)) return item[key]
+    return Object.prototype.hasOwnProperty.call(snapshotItem, key) ? null : undefined
+  }
 
-    if (!isOnlineSession.value) return
-    if (!Number.isInteger(selectedIndex)) return
+  // Records a change of `key` on the item at `index` as an online delta (online sessions only).
+  function trackOnlineChange(index, key) {
+    if (!isOnlineSession.value || !Number.isInteger(index)) return
 
-    const currentItem = rawItems.value[selectedIndex]
+    const currentItem = rawItems.value[index]
     if (!currentItem) return
 
-    const snapshotItem = onlineSnapshotOf(currentItem, selectedIndex)
+    const snapshotItem = onlineSnapshotOf(currentItem, index)
     if (!snapshotItem) return
 
     trackOnlineFieldChange({
       item: currentItem,
       snapshotItem,
       key,
-      nextValue: currentItem[key],
+      nextValue: trackedValueOf(currentItem, snapshotItem, key),
     })
+  }
+
+  function onFieldChange(key, value, configuredType) {
+    const selectedIndex = selectedViewItem.value?._index
+    if (updateField(key, value, configuredType)) trackOnlineChange(selectedIndex, key)
+  }
+
+  // Copied derived values (`exportKey` of a plugin) are a change of that field like any other.
+  function onRecordCopied(key, values) {
+    const selectedIndex = selectedViewItem.value?._index
+    if (recordCopiedValues(key, values)) trackOnlineChange(selectedIndex, key)
+  }
+
+  function onForgetCopied(key, valueKeys) {
+    const selectedIndex = selectedViewItem.value?._index
+    if (forgetCopiedValues(key, valueKeys)) trackOnlineChange(selectedIndex, key)
   }
 
   const canCreateOnlineItem = computed(() => isOnlineSession.value && Boolean(activeItemsPath.value))
@@ -180,6 +202,8 @@ export function useItemEditing({
     isSelectedItemSuspended,
     candidateAutosuggestPrefills,
     onFieldChange,
+    onRecordCopied,
+    onForgetCopied,
     canCreateItem,
     onCreateItem,
     onSuspendEditingToggle,

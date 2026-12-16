@@ -77,6 +77,12 @@ test('buildStatementQuery matches any rank and escapes quotes in values', () => 
   expect(query).toContain('?item p:P14780/ps:P14780 ?value .')
 })
 
+test('buildStatementQuery escapes line breaks and tabs, so one such value cannot break the query (review F3)', () => {
+  const query = buildStatementQuery('P14780', ['a\r\nb\tc'])
+  expect(query).toContain('VALUES ?value { "a\\r\\nb\\tc" }')
+  expect(query).not.toMatch(/[\r\t]/)
+})
+
 const entity = (qid) => ({ type: 'uri', value: `http://www.wikidata.org/entity/${qid}` })
 
 test('parseStatementQueryResult maps each statement to its Q-ids, duplicates included once', () => {
