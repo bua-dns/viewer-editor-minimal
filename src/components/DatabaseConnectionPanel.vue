@@ -249,6 +249,10 @@ function formatCollectionCheck(collection) {
   return parts.filter(Boolean).join(' ')
 }
 
+function hasCheckedFields(collection) {
+  return Boolean(collection.wikidataFieldKeys?.length || collection.dateFieldKeys?.length)
+}
+
 function formatDataModelCheckStatus(result) {
   const collections = result?.details?.collections
   if (!Array.isArray(collections)) {
@@ -256,7 +260,7 @@ function formatDataModelCheckStatus(result) {
   }
 
   const summary = collections
-    .filter((collection) => collection.wikidataFieldKeys?.length || collection.status !== 'ok')
+    .filter((collection) => hasCheckedFields(collection) || collection.status !== 'ok')
     .map(formatCollectionCheck)
     .filter(Boolean)
     .join(' · ')

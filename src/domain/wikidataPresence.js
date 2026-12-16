@@ -76,8 +76,11 @@ export function withoutKeys({ statements, itemIds }, keys) {
   return { statements: new Map(remaining), itemIds: itemIds.filter((itemId) => !keys.has(itemId)) }
 }
 
+// SPARQL string literals may not contain a raw quote, backslash, line feed or carriage return.
+const SPARQL_ESCAPES = { '\\': '\\\\', '"': '\\"', '\n': '\\n', '\r': '\\r', '\t': '\\t' }
+
 function sparqlString(value) {
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`
+  return `"${value.replace(/[\\"\n\r\t]/g, (char) => SPARQL_ESCAPES[char])}"`
 }
 
 /** SPARQL for the items that have one of `values` as a `property` statement (any rank). */

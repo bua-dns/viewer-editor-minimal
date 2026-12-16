@@ -124,4 +124,49 @@ describe('checkDataModelImplementationInStrapi', () => {
     await expect(checkDataModelImplementationInStrapi({ profile, token: 'jwt-1' })).rejects.toThrow('not JSON')
     expect(globalThis.fetch).toHaveBeenCalledTimes(2)
   })
+
+  describe('date fields (review F2)', () => {
+    const dateFields = { label: { type: 'normal' }, dating: { type: 'date' } }
+
+    async function checkDating(row, { rejectPopulate = false } = {}) {
+      const fetch = vi.fn().mockResolvedValueOnce(json({ data: { settings: { itemsPath: '/api/index-cards', fields: dateFields } } }))
+      if (rejectPopulate) fetch.mockResolvedValueOnce(json({ error: { message: 'Invalid key dating' } }, 400))
+      fetch.mockResolvedValueOnce(itemsResponse([row]))
+      globalThis.fetch = fetch
+      const [collection] = (await checkDataModelImplementationInStrapi({ profile, token: 'jwt-1' })).collections
+      return collection
+    }
+
+    test('populates the date field and accepts the component with three text parts', async () => {
+      const collection = await checkDating({
+        documentId: 'doc-1',
+        dating: { id: 4, date_display: 'um 1850', date_earliest: '1845', date_latest: null },
+      })
+
+      expect(collection.probePath).toContain('populate%5B0%5D=dating')
+      expect(collection.dateFieldKeys).toEqual(['dating'])
+      expect(collection.status).toBe('ok')
+    })
+
+    test('a plain text attribute instead of a component is an error, also after the populate key was dropped', async () => {
+      const collection = await checkDating({ documentId: 'doc-1', dating: 'um 1850' }, { rejectPopulate: true })
+
+      expect(collection.status).toBe('error')
+      expect(collection.droppedPopulateKeys).toEqual(['dating'])
+      expect(collection.checks[0].message).toContain('must be a component')
+    })
+
+    test('names missing parts and parts that are no text', async () => {
+      const missing = await checkDating({ documentId: 'doc-1', dating: { date_display: '1850' } })
+      expect(missing.checks[0].message).toContain('lacks date_earliest, date_latest')
+
+      const numeric = await checkDating({ documentId: 'doc-1', dating: { date_display: '1850', date_earliest: 1845, date_latest: 1855 } })
+      expect(numeric.checks[0].message).toContain('date_earliest, date_latest must be text fields')
+    })
+
+    test('an empty component is a warning, a missing field an error', async () => {
+      expect((await checkDating({ documentId: 'doc-1', dating: null })).status).toBe('warning')
+      expect((await checkDating({ documentId: 'doc-1' })).status).toBe('error')
+    })
+  })
 })

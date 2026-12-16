@@ -51,7 +51,8 @@ gewohnt, rechts die abgeleiteten Werte (bei schmalem Fenster darunter), z. B. un
 Feldern; `Kopieren` legt einen Wert in die Zwischenablage, `Alle kopieren` alle gefüllten Werte des Items
 (je Zeile Name und Wert, durch Tab getrennt; in eine Tabelle eingefügt zwei Spalten). Kopierte Werte
 zeigen `Kopiert`. **Nur kopierte Werte zählen:** Kopieren legt den Wert im Item ab (z. B. unter
-`Für Wikidata`); das ist eine Änderung (`Reset` nimmt sie zurück) und steht im Download. Berechnete, aber
+`Für Wikidata`); das ist eine Änderung (`Reset` nimmt sie zurück) und steht im Download, online wird sie
+mit `Änderungen speichern` gespeichert (die Collection braucht dafür ein JSON-Feld dieses Namens). Berechnete, aber
 nicht kopierte Werte werden nirgends gespeichert. Ändert sich ein Feld danach, zeigt der Wert wieder
 `Kopieren`. Ein Klick auf `Kopiert` nimmt die Markierung zurück (z. B. nach einem versehentlichen
 `Alle kopieren`); bei `Alle kopieren` für alle Werte des Items. In der Item-Liste tragen Items mit kopierten Werten ein Badge, z. B. `Für Wikidata`; passt eine
@@ -210,7 +211,8 @@ Treffer werden nicht geladen; fassen Sie die Suche dann genauer oder wählen Sie
 - `Datum` ist ein Datumsblock mit drei Eingaben: `Datum (Anzeige)` – so, wie das Datum gezeigt wird (z. B.
   „um 1850“) –, `frühestens` und `spätestens` für den Zeitraum, für den es steht. In der Liste erscheint die
   Anzeige, ohne sie der Zeitraum. Online passt der Typ zu einer Strapi-Komponente mit den Textfeldern
-  `date_display`, `date_earliest` und `date_latest`; beim Hinzufügen aus dem Datenmodell den Typ `Datum`
+  `date_display`, `date_earliest` und `date_latest` (ob das passt, zeigt `Datenmodell-Implementierung
+  prüfen` im Tab `Einstellungen`); beim Hinzufügen aus dem Datenmodell den Typ `Datum`
   selbst wählen. Details: [Konventionen](conventions.md#konfiguration-json).
 - Für die ganze Liste: welches Feld als Titel erscheint, die `Mark-as-edited Basis`, `Nur nicht-leere
   Felder anzeigen`, die Hierarchie-Felder und eine feste Reihenfolge der Kästen der ersten Ebene.

@@ -596,6 +596,8 @@ const {
   isSelectedItemSuspended,
   candidateAutosuggestPrefills,
   onFieldChange,
+  onRecordCopied,
+  onForgetCopied,
   canCreateItem,
   onCreateItem,
   onSuspendEditingToggle,
@@ -607,6 +609,8 @@ const {
   suspendedItemIndices,
   searchQuery,
   updateField,
+  recordCopiedValues,
+  forgetCopiedValues,
   selectItem,
   toggleSuspendEditingByUid,
   appendOnlineDraftItem,
@@ -739,8 +743,8 @@ const { isOnlineItemsLoading } = onlineSession
             @previous="selectPreviousItem" @next="selectNextItem" @toggle-extended="toggleExtendedEditMode"
             @close="clearSelection" @field-change="onFieldChange" @accept-candidate="onAcceptCandidate"
             @toggle-suspend="onSuspendEditingToggle" @open-lightbox="openLightbox"
-            @record-copied="({ key, values }) => recordCopiedValues(key, values)"
-            @forget-copied="({ key, valueKeys }) => forgetCopiedValues(key, valueKeys)" />
+            @record-copied="({ key, values }) => onRecordCopied(key, values)"
+            @forget-copied="({ key, valueKeys }) => onForgetCopied(key, valueKeys)" />
 
           <section class="status-panel">
             <div>
