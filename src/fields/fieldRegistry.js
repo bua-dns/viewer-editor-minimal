@@ -1,4 +1,5 @@
 import { normalizeWikidataAutosuggestValue } from './wikidataAutosuggestField'
+import { normalizeDateBlockValue } from '../domain/dateBlock'
 
 const FALLBACK_FIELD_TYPE = 'normal'
 
@@ -157,6 +158,19 @@ function coerceIntegerForConfigApply(value) {
   return null
 }
 
+function createDateBlockBinding({ fieldId, value, readOnly = false }) {
+  return {
+    component: 'DateBlockField',
+    componentProps: { fieldId, modelValue: value, readOnly },
+    eventName: 'update:modelValue',
+    readEventValue(nextValue) {
+      return nextValue
+    },
+  }
+}
+
+// `isStructured`: the value is an object or list, edited only through its own component.
+// `normalizeEdit`: turns an edit of a structured field into the stored value.
 const FIELD_REGISTRY = Object.freeze({
   normal: {
     key: 'normal',
@@ -253,12 +267,27 @@ const FIELD_REGISTRY = Object.freeze({
         },
       }
     },
+    isStructured: true,
+    normalizeEdit: normalizeWikidataAutosuggestValue,
     createDefaultValue() {
       return []
     },
     normalizeValueForConfigApply(currentValue) {
       return normalizeWikidataAutosuggestValue(currentValue)
     },
+  },
+  date: {
+    key: 'date',
+    labelKey: 'configTypeDate',
+    labelFallback: 'Datum (date)',
+    createEditorBinding: createDateBlockBinding,
+    isStructured: true,
+    supportsPrefill: false,
+    normalizeEdit: normalizeDateBlockValue,
+    createDefaultValue() {
+      return null
+    },
+    normalizeValueForConfigApply: normalizeDateBlockValue,
   },
 })
 
@@ -273,6 +302,11 @@ function inferFieldTypeFromValue(value) {
 // Every type but checkbox can take a proposal from another field (config key prefillWith).
 export function supportsPrefill(type) {
   return FIELD_REGISTRY[resolveConfiguredFieldType(type)].supportsPrefill !== false
+}
+
+// Wikidata and date fields hold objects or lists; the others hold plain values.
+export function isStructuredFieldType(type) {
+  return hasRegisteredFieldType(type) && FIELD_REGISTRY[type].isStructured === true
 }
 
 export function hasRegisteredFieldType(type) {
@@ -348,9 +382,10 @@ export function normalizeValueForConfiguredType(configuredType, currentValue) {
 
 export function normalizeUpdatedFieldValue(currentValue, nextRawValue, configuredType = null) {
   const resolvedType = resolveConfiguredFieldType(configuredType)
+  const { normalizeEdit } = FIELD_REGISTRY[resolvedType]
 
-  if (resolvedType === 'wikidata-autosuggest') {
-    return { ok: true, value: normalizeWikidataAutosuggestValue(nextRawValue) }
+  if (normalizeEdit) {
+    return { ok: true, value: normalizeEdit(nextRawValue) }
   }
 
   // Item 1 (refactor 2026-07-06): coercion is driven by the CONFIGURED type,

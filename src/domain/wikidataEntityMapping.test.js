@@ -2,13 +2,9 @@ import { describe, expect, test } from 'vitest'
 import {
   getWikidataAutosuggestFieldKeysFromSettings,
   isWikidataAutosuggestType,
-  normalizeOnlineChangedFieldsForStrapi,
-  normalizeOnlineFieldValueFromStrapi,
   normalizeWikidataEntityForStrapi,
   normalizeWikidataEntityFromStrapi,
 } from './wikidataEntityMapping'
-
-const WIKIDATA_FIELD = { type: 'wikidata-autosuggest' }
 
 describe('isWikidataAutosuggestType', () => {
   test('accepts the type regardless of case and surrounding blanks', () => {
@@ -73,28 +69,4 @@ describe('normalizeWikidataEntityForStrapi', () => {
     ).toEqual({ wikidata_id: 'Q2', label: 'a', description: undefined, additional_data: { k: 1 } })
     expect(normalizeWikidataEntityForStrapi({ id: 'Q3', label: 'b' })).not.toHaveProperty('additional_data')
   })
-})
-
-test('normalizes viewer wikidata entities into Strapi component shape on save', () => {
-  const changedFields = normalizeOnlineChangedFieldsForStrapi(
-    {
-      locations: [{ id: 'Q146351', label: 'Liberec', description: 'city', geoNames: ['3071961'] }],
-      title: 'unchanged',
-    },
-    { locations: WIKIDATA_FIELD, title: { type: 'normal' } },
-  )
-
-  expect(changedFields.locations[0]).toEqual({
-    wikidata_id: 'Q146351',
-    label: 'Liberec',
-    description: 'city',
-    additional_data: { geoNames: ['3071961'] },
-  })
-  expect(changedFields.title).toBe('unchanged')
-})
-
-test('maps only array values of Wikidata fields when loading', () => {
-  expect(normalizeOnlineFieldValueFromStrapi([{ wikidata_id: 'Q1' }], WIKIDATA_FIELD)).toEqual([{ id: 'Q1' }])
-  expect(normalizeOnlineFieldValueFromStrapi('Q1', WIKIDATA_FIELD)).toBe('Q1')
-  expect(normalizeOnlineFieldValueFromStrapi([{ wikidata_id: 'Q1' }], { type: 'normal' })).toEqual([{ wikidata_id: 'Q1' }])
 })

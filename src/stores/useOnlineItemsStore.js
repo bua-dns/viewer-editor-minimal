@@ -8,7 +8,7 @@ import {
 } from '../services/strapiApi'
 import { resolveSearchableFieldKeys, searchCollectionItemsInStrapi } from '../services/strapiSearch'
 import { tokenizeSearchQuery } from '../domain/searchQuery'
-import { getWikidataAutosuggestFieldKeysFromSettings } from '../domain/wikidataEntityMapping'
+import { getPopulatedFieldKeysFromSettings } from '../domain/onlineFieldValues'
 import {
   buildHierarchyLevel1OptionsFromValues,
   normalizeHierarchyValue,
@@ -74,7 +74,7 @@ function resolveItemsLoadContext(settings, { profile, token }) {
       profile,
       itemsPath,
       token: token || '',
-      populateFields: getWikidataAutosuggestFieldKeysFromSettings(settings),
+      populateFields: getPopulatedFieldKeysFromSettings(settings),
     },
     normalizeRow: (rawRow) => normalizeStrapiItem(rawRow, settingsFields, itemsPath, scanFieldKey),
   }

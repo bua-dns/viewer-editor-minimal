@@ -324,6 +324,7 @@ Entscheidungen und Fallstricke:
 - `ConfigurationPanel.vue` - dünner Wrapper, der `UserConfigPanel` im Tab fest geöffnet rendert
 - `config/AutosuggestFieldConfig.vue` - GUI-Editor für autosuggest-spezifische Feldoptionen
 - `ViewerWikidataField.vue` - Viewer-Wrapper für den Feldtyp `wikidata-autosuggest`
+- `DateBlockField.vue` - Editor des Feldtyps `date`: drei Texteingaben, sendet bei jeder Eingabe den ganzen Block
 - `WikidataAutosuggestInput.vue` - generische Autosuggest-Eingabe (Konfiguration als Pass-through)
 - `DataTransferControls.vue` - Upload/Download/Reset/Datenmodus/Beispieldaten im Header, Knöpfe der
   Plugin-Importformate
@@ -404,6 +405,9 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `collectionPath.js` - `normalizeCollectionPath` / `sameCollectionPath`: Collection-Pfade ohne Query,
   Fragment und abschließende `/` vergleichen (Settings, Ableitungsregeln, sekundäre Collections)
 - `connectionProfile.js` - Validator/Normalizer für Verbindungsprofile + URL-Join-Helper
+- `dateBlock.js` - Datumsblock (Feldtyp `date`): Normalisierung auf `{ date_display, date_earliest,
+  date_latest }` oder `null` (`normalizeDateBlockValue`, auch für Edits, Config-Apply und Strapi in beide
+  Richtungen), Anzeigetext `formatDateBlock`
 - `csvFormat.js` - CSV lesen (`parseCsvRecords`, quote-aware über Zeilenumbrüche) und schreiben
   (`toCsvCell`); genutzt von Import, Export und Start-from-Scratch (siehe [9.3](#93-csv-import))
 - `derivationRules.js` - reine Logik der Ableitungsregeln: Normalisieren, Regel je Quell-Collection,
@@ -418,6 +422,10 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
   Verknüpfungsziel, Schlüssel, Felder mit Defaults, Kopfzeile, Sprach-Fallback
 - `objects.js` - `isPlainObject`, auch von `build-tools/` genutzt
 - `renderWindow.js` - Blockgröße (200) und Wachstum der blockweise gerenderten Liste
+- `onlineFieldValues.js` - Feldwerte zwischen Viewer und Strapi: nur die Komponenten-Feldtypen
+  (`wikidata-autosuggest`, `date`) werden beim Laden (`normalizeOnlineFieldValueFromStrapi`) und Speichern
+  (`normalizeOnlineChangedFieldsForStrapi`) umgeformt; `getPopulatedFieldKeysFromSettings` nennt die Felder
+  für `populate`
 - `onlineSaveConflicts.js` - Konfliktprüfung beim Speichern: welche Felder auf dem Server seit dem
   Laden geändert wurden (leere Werte gleich, Zahl = String-Form, Objektschlüssel-Reihenfolge egal)
 - `replacementRules.js` - reine Regel-Logik der Ersetzungen (ersetzbare Felder, Matching, Diff-Berechnung)
@@ -432,8 +440,8 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `valueChecks.js` - `hasNonEmptyValue`: Grundlage für "bearbeitet", für die online gesendeten Felder und den
   Konfliktvergleich beim Speichern
 - `wikidataEntityMapping.js` - Wikidata-Felder zwischen Viewer (flaches Objekt mit `id`) und Strapi
-  (Komponente mit `wikidata_id` und `additional_data`) in beide Richtungen; Typprüfung
-  `isWikidataAutosuggestType` und die Schlüssel der Wikidata-Felder (für `populate`)
+  (Komponente mit `wikidata_id` und `additional_data`) für ein Entity in beide Richtungen; Typprüfung
+  `isWikidataAutosuggestType` und die Schlüssel der Wikidata-Felder (für die Datenmodell-Prüfung)
 - `wikidataPrioritize.js` - liest die `autosuggest`-Konfiguration eines Wikidata-Felds: Property-IDs und
   Labels der Priorisierungsregeln (`claimPresence`, `claimValueMatch`) und `alsoGetDataFrom`; genutzt von
   `WikidataAutosuggestInput`, `ViewerWikidataField` und `config/AutosuggestFieldConfig`
@@ -491,8 +499,8 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `clipboard.js` - `copyText()`: Zwischenablage mit Fallback ohne Clipboard-API
 - `strapiApi.js` - Basis des Strapi-HTTP-Zugriffs (`strapiFetchJson` mit Timeout und Fehlerform), Login,
   `/api/users/me`, v1-Settings schreiben, paginiertes Item-Fetching, Item-Create/Update,
-  Item-Normalisierung; Query-Aufbau und Wikidata-Abbildung kommen aus `domain/` (`strapiQuery.js`,
-  `wikidataEntityMapping.js`)
+  Item-Normalisierung; Query-Aufbau und Abbildung der Komponentenfelder kommen aus `domain/`
+  (`strapiQuery.js`, `onlineFieldValues.js`)
 - `strapiDataModelCheck.js` - Datenmodell-Prüfung je Collection (siehe [12.10](#1210-datenmodell-prüfung-tab-einstellungen))
 - `strapiSearch.js` - bestandsweite Textsuche mit Strapi-Filtern (`$containsi`): durchsuchbare Felder,
   Filteraufbau, Wiederholung ohne abgelehnte Felder, Trefferobergrenze (`MAX_SEARCH_HITS`)
@@ -730,7 +738,8 @@ Die zentrale Logik liegt in `useViewerData()` (`src/composables/useViewerData.js
 
 ### 6.3 Suche
 
-- `toSearchText(item)` kombiniert alle Feldwerte zu einem lowercase String.
+- `toSearchText(item)` kombiniert alle Feldwerte zu einem lowercase String; Listen und Objekte (Wikidata-
+  Einträge, Datumsblöcke) mit ihrem lesbaren Text (`toDisplayText`), `__onlineMeta` nicht.
 - `tokenizeSearchQuery(query)` (`searchQuery.js`) normalisiert und splittet die Suchanfrage; dieselben
   Regeln gelten für die Serversuche (siehe [6.5](#65-bestandsweite-suche-in-der-hierarchie)).
 - **Die Suche greift erst ab drei Zeichen** (`MIN_SEARCH_QUERY_LENGTH`); kürzere Eingaben filtern nicht.
@@ -951,12 +960,15 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
 ### 8.1 Registry und Contract
 
 - `src/fields/fieldRegistry.js` ist der **einzige** Registrierungsort für Feldtypen
-  (`normal`, `text`, `integer`, `checkbox`, `candidate`, `wikidata-autosuggest`).
+  (`normal`, `text`, `integer`, `checkbox`, `candidate`, `wikidata-autosuggest`, `date`).
 - Jeder Feldtyp implementiert denselben Contract:
   - `createEditorBinding(...)` für UI-Bindings (`component`, Props, Event, Event-Value-Mapping)
   - `createDefaultValue()` für neu hinzugefügte Felder
   - `normalizeValueForConfigApply(...)` für die Konfigurations-Anwendung auf bestehende Daten
-  - optional `normalizeUpdatedFieldValue(...)` für die Edit-Normalisierung
+  - optional `isStructured: true` für Typen, deren Wert eine Liste oder ein Objekt ist (`wikidata-autosuggest`,
+    `date`): nur sie rendern ihren Editor auch für solche Werte (`isStructuredFieldType`)
+  - optional `normalizeEdit(rawValue)` für die Edit-Normalisierung strukturierter Typen
+  - optional `supportsPrefill: false` (`checkbox`, `date`): kein `prefillWith`
 - Unbekannte konfigurierte Typen fallen auf einen aus dem Wert abgeleiteten Editor-Typ zurück.
 - `useFieldMapping.js` liefert Label-/Sortier-Mapping und delegiert das Feld-Rendering an die Registry;
   `useItemEditing` reicht die Feld-Update-Events an `useViewerData` weiter und zeichnet online die Deltas auf.
@@ -975,6 +987,9 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
 - `wikidata-autosuggest` rendert über `ViewerWikidataField.vue` und speichert immer ein Array von
   Entity-Objekten mit stabiler `id`. Der Wrapper reicht `field.autosuggest` unverändert an
   `WikidataAutosuggestInput.vue` weiter; die Viewer-Core-Logik interpretiert keine autosuggest-Schlüssel.
+- `date` rendert über `DateBlockField.vue` (drei Texteingaben, `readOnly` möglich). Ein geleerter Block wird
+  `null`. Online lädt die App das Feld mit `populate` und verwirft die `id` der Komponente: Strapi legt die
+  Komponente bei jedem Speichern neu an, eine behaltene `id` ließe die Konfliktprüfung fremde Änderungen sehen.
 
 ### 8.3 Wert-Normalisierung beim Editieren
 
@@ -988,17 +1003,19 @@ Offline bleibt `Konfiguration anwenden` eine rein lokale Operation.
 - `boolean`: `Boolean(...)`
 - `string`: direkte Übernahme
 - `wikidata-autosuggest`: Normalisierung auf ein dedupliziertes Entity-Array
+- `date`: Normalisierung auf den Block mit genau drei Teilen (leere Teile `null`, leerer Block `null`)
 - Legacy-Pfade ohne `configuredType`: `null` (leerer String wird wieder `null`) und
   `number` (String via `Number(...)`, nicht-endliche Werte werden verworfen)
 
 Nach erfolgreicher Änderung wird der Wert in `rawItems` aktualisiert, `_searchText` für das Item neu
 berechnet und `isDirty` gesetzt.
 
-**Nicht editierbare Werte** (Listen, Objekte; außer bei `wikidata-autosuggest`) zeigt `ComplexValueView.vue`
+**Nicht editierbare Werte** (Listen, Objekte; außer bei `wikidata-autosuggest` und `date`) zeigt `ComplexValueView.vue`
 nur lesend, aufbereitet durch `describeComplexValue` (`src/domain/valueDisplay.js`): je Eintrag ein Kästchen mit
 Label (`label`, `title` oder `name`), Detail (Wikidata-Id oder `language`) und Link (`url`, sonst die
 Wikidata-Seite der Id; nur `http(s)`). Erkannt werden so Wikidata-Einträge `{ id, label }`, Links
-`{ url, label }` und Sitelinks `{ language, title, url }`. Hat ein Eintrag kein lesbares Label, bleibt der ganze
+`{ url, label }`, Sitelinks `{ language, title, url }` und Datumsblöcke (Label `date_display`, sonst
+`date_earliest–date_latest`). Hat ein Eintrag kein lesbares Label, bleibt der ganze
 Wert JSON in `<pre>`, damit nichts verschwindet. Die Listenbeschriftung (`itemLabelField`) nutzt
 `toDisplayText` und zeigt bei solchen Werten die Labels, durch `, ` getrennt.
 
@@ -1383,7 +1400,7 @@ Alle Item-Requests werden über `buildItemsPathWithPopulate(itemsPath, options)`
 | Option | Erzeugte Parameter | Zweck |
 | --- | --- | --- |
 | `page`, `pageSize` | `pagination[page]`, `pagination[pageSize]` | Paginierung (Default `pageSize: 100`, bei Feldwert-Abfragen 250) |
-| `populateFields` | `populate[0]`, `populate[1]`, … | Nachladen komplexer Felder. Befüllt aus `getWikidataAutosuggestFieldKeysFromSettings(settings)`, also allen Feldern mit Typ `wikidata-autosuggest`. |
+| `populateFields` | `populate[0]`, `populate[1]`, … | Nachladen komplexer Felder. Befüllt aus `getPopulatedFieldKeysFromSettings(settings)`, also allen Feldern mit Typ `wikidata-autosuggest` oder `date`. |
 | `fieldKeys` | `fields[0]`, `fields[1]`, … | Projektion auf einzelne Felder (genutzt für Level-1-Werte, um keine Voll-Items zu laden) |
 | `filtersEq` | `filters[<key>][$eq]=<value>` | Serverseitige Filterung, genutzt für das Nachladen eines Level-1-Wertes |
 | `filterEmptyField` | `filters[$or][0][<key>][$null]=true`, `filters[$or][1][<key>][$eq]=` | Items ohne Wert im Feld (null oder leer), genutzt für den `isUnassigned`-Bucket |
@@ -1544,7 +1561,7 @@ Strapi-Instanz.
   Rücksetzen auf den Ursprungswert entfernt das Delta wieder.
 - Gespeichert wird sequenziell über `updateCollectionItemInStrapi(...)`:
   `PUT <itemsPath>/<documentId>` mit `{ data: <changedFields> }`, gebaut über
-  `buildStrapiUpdatePayload(...)`; Wikidata-Felder werden dabei über
+  `buildStrapiUpdatePayload(...)`; Wikidata- und Datumsfelder werden dabei über
   `normalizeOnlineChangedFieldsForStrapi(...)` in die Strapi-Komponentenform gebracht.
 - **Konfliktprüfung:** Je geändertem Feld merkt sich der Eintrag den beim Laden gesehenen
   Serverwert (`baselineFields`). Vor jedem `PUT` lädt der Save das Item neu

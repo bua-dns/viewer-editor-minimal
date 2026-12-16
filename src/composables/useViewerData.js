@@ -1,12 +1,13 @@
 import { computed, ref, toRaw, unref } from 'vue'
 import { useReplacementsStore } from '../stores/useReplacementsStore'
 import { computeReplacementChanges, countChangedFields } from '../domain/replacementRules'
-import { createDefaultValueForFieldType, normalizeUpdatedFieldValue } from '../fields/fieldRegistry'
+import { createDefaultValueForFieldType, isStructuredFieldType, normalizeUpdatedFieldValue } from '../fields/fieldRegistry'
 import { markItemAsCreated } from './createdItems'
 import { collectEditedIndices, filterViewItems } from '../domain/listFilter'
 import { tokenizeSearchQuery } from '../domain/searchQuery'
 import { parseCsvRecords, splitCsvLine, toCsvCell } from '../domain/csvFormat'
 import { isPlainObject } from '../domain/objects'
+import { toDisplayText } from '../domain/valueDisplay'
 import { validateImportedConfigPayload } from '../domain/userConfigValidation'
 
 function uid() {
@@ -20,9 +21,12 @@ function cloneData(data) {
   return JSON.parse(JSON.stringify(data))
 }
 
+// Objects and lists (Wikidata items, date blocks) are searched by their readable text; the online
+// bookkeeping (`__onlineMeta`) is not content.
 function toSearchText(item) {
-  return Object.values(item)
-    .map((value) => String(value ?? '').toLowerCase())
+  return Object.entries(item)
+    .filter(([key]) => key !== '__onlineMeta')
+    .map(([, value]) => toDisplayText(value).toLowerCase())
     .join(' ')
 }
 
@@ -318,8 +322,7 @@ export function useViewerData(options = {}) {
     const item = rawItems.value[itemIndex]
     if (!item || !Object.prototype.hasOwnProperty.call(item, key)) return false
 
-    const isStructuredField = configuredType === 'wikidata-autosuggest'
-    if (!isStructuredField && !isEditableSimpleValue(item[key])) return false
+    if (!isStructuredFieldType(configuredType) && !isEditableSimpleValue(item[key])) return false
 
     const normalization = normalizeUpdatedFieldValue(item[key], nextRawValue, configuredType)
     if (!normalization.ok) return false

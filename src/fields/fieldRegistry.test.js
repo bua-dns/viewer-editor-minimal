@@ -3,9 +3,11 @@ import {
   createDefaultValueForFieldType,
   createFieldEditorBinding,
   getRegisteredFieldTypes,
+  isStructuredFieldType,
   normalizeUpdatedFieldValue,
   normalizeValueForConfiguredType,
   resolveFieldTypeForEditor,
+  supportsPrefill,
 } from './fieldRegistry'
 
 describe('fieldRegistry', () => {
@@ -17,6 +19,7 @@ describe('fieldRegistry', () => {
       'checkbox',
       'candidate',
       'wikidata-autosuggest',
+      'date',
     ])
   })
 
@@ -204,6 +207,42 @@ describe('fieldRegistry', () => {
     expect(normalizeUpdatedFieldValue([], nextValue, 'wikidata-autosuggest')).toEqual({
       ok: true,
       value: [{ id: 'Q42', label: 'Douglas Adams', ranking: { score: 10 } }],
+    })
+  })
+
+  describe('date', () => {
+    test('is a structured type without prefill, empty by default', () => {
+      expect(isStructuredFieldType('date')).toBe(true)
+      expect(isStructuredFieldType('wikidata-autosuggest')).toBe(true)
+      expect(isStructuredFieldType('normal')).toBe(false)
+      expect(isStructuredFieldType('unknown')).toBe(false)
+      expect(supportsPrefill('date')).toBe(false)
+      expect(createDefaultValueForFieldType('date')).toBeNull()
+    })
+
+    test('binds the date block editor', () => {
+      const value = { date_display: '1850', date_earliest: null, date_latest: null }
+      const binding = createFieldEditorBinding({ fieldId: 'field-date', configuredType: 'date', value, readOnly: true })
+
+      expect(binding.component).toBe('DateBlockField')
+      expect(binding.componentProps).toEqual({ fieldId: 'field-date', modelValue: value, readOnly: true })
+      expect(binding.eventName).toBe('update:modelValue')
+    })
+
+    test('normalizes edits, and an emptied block to null', () => {
+      expect(normalizeUpdatedFieldValue(null, { date_display: 'um 1850', date_earliest: '', date_latest: '' }, 'date')).toEqual({
+        ok: true,
+        value: { date_display: 'um 1850', date_earliest: null, date_latest: null },
+      })
+      expect(normalizeUpdatedFieldValue({ date_display: 'x' }, { date_display: '' }, 'date')).toEqual({ ok: true, value: null })
+    })
+
+    test('a text value becomes the display date when the type is switched to date', () => {
+      expect(normalizeValueForConfiguredType('date', 'um 1850')).toEqual({
+        date_display: 'um 1850',
+        date_earliest: null,
+        date_latest: null,
+      })
     })
   })
 })
