@@ -6,6 +6,7 @@ import { useConnectionProfileStore } from '../stores/useConnectionProfileStore'
 import { useOnlineModeStore } from '../stores/useOnlineModeStore'
 import { useOnlineSettingsStore } from '../stores/useOnlineSettingsStore'
 import { useOnlineItemsStore } from '../stores/useOnlineItemsStore'
+import { useOnlineUpdatesStore } from '../stores/useOnlineUpdatesStore'
 import { usePendingOnlineChangesGuard } from '../composables/usePendingOnlineChangesGuard'
 import { useModalFocus } from '../composables/useModalFocus'
 import { useModalKeyboard } from '../composables/useModalKeyboard'
@@ -14,8 +15,6 @@ const props = defineProps({
   hasPendingOnlineUpdates: { type: Boolean, default: false },
   pendingOnlineUpdateCount: { type: Number, default: 0 },
   saveStatus: { type: String, default: 'idle' },
-  // { done, total } of the running save (useOnlineUpdatesStore.saveProgress).
-  saveProgress: { type: Object, default: () => ({ done: 0, total: 0 }) },
   saveError: { type: String, default: '' },
 })
 
@@ -34,6 +33,7 @@ const { hasConnectionProfile } = useConnectionProfileStore()
 const { authStatus, isAuthenticated, hasOnlineSession, lastAuthError, login, logout } = useAuthStore()
 const { settingsStatus, lastSettingsError } = useOnlineSettingsStore()
 const { itemsStatus, lastItemsError } = useOnlineItemsStore()
+const { saveProgress } = useOnlineUpdatesStore()
 const { requestDiscard } = usePendingOnlineChangesGuard()
 
 // The modal covers the page and keeps Tab inside, so nothing else (mode switch, Settings tab) can change
@@ -97,7 +97,7 @@ function closeLoginModal() {
 
 // One item saves fast; from two on the button counts, so a long collection save shows it is moving.
 const savingLabel = computed(() => {
-  const { done, total } = props.saveProgress
+  const { done, total } = saveProgress.value
   if (total < 2) return t('onlineSavePending', 'Saving...')
   return t('onlineSaveProgress', 'Saving... {done} / {total}')
     .replaceAll('{done}', String(done))
