@@ -7,7 +7,7 @@ import {
   parseInvalidStrapiQueryKey,
   uniqueFieldNames,
 } from '../domain/strapiQuery'
-import { normalizeOnlineFieldValueFromStrapi } from '../domain/wikidataEntityMapping'
+import { normalizeOnlineFieldValueFromStrapi } from '../domain/onlineFieldValues'
 
 const ONLINE_META_KEY = '__onlineMeta'
 

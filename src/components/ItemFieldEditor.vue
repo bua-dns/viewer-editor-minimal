@@ -4,6 +4,7 @@ import { useFieldMapping } from '../composables/useFieldMapping'
 import FieldEditorControl from './FieldEditorControl.vue'
 import ComplexValueView from './ComplexValueView.vue'
 import { copyText } from '../services/clipboard'
+import { isStructuredFieldType } from '../fields/fieldRegistry'
 
 const props = defineProps({
   selectedRawItem: { type: Object, required: true },
@@ -108,7 +109,7 @@ function onFieldChange(row, nextValue) {
 }
 
 function shouldRenderEditor(row) {
-  if (row.editorBinding.resolvedType === 'wikidata-autosuggest') return true
+  if (isStructuredFieldType(row.editorBinding.resolvedType)) return true
   return props.isEditableSimpleValue(row.value)
 }
 

@@ -715,6 +715,22 @@
     "de": "Wikidata Autosuggest",
     "en": "Wikidata autosuggest"
   },
+  "configTypeDate": {
+    "de": "Datum (date)",
+    "en": "Date (date)"
+  },
+  "dateBlockDisplayLabel": {
+    "de": "Datum (Anzeige)",
+    "en": "Date (display)"
+  },
+  "dateBlockEarliestLabel": {
+    "de": "frühestens",
+    "en": "earliest"
+  },
+  "dateBlockLatestLabel": {
+    "de": "spätestens",
+    "en": "latest"
+  },
   "candidateTargetFieldLabel": {
     "de": "Ziel-Feld",
     "en": "Target field"

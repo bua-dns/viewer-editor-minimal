@@ -1,6 +1,7 @@
 // Wikidata fields between the viewer and Strapi. The viewer keeps an entity flat
 // (`{ id, label, description, ...extra }`); Strapi stores it as a component
-// (`{ wikidata_id, label, description, additional_data: { ...extra } }`).
+// (`{ wikidata_id, label, description, additional_data: { ...extra } }`). Whole field values are
+// mapped in onlineFieldValues.
 import { isPlainObject } from './objects'
 
 const WIKIDATA_AUTOSUGGEST_TYPE = 'wikidata-autosuggest'
@@ -46,29 +47,7 @@ export function normalizeWikidataEntityForStrapi(entity) {
   return nextEntity
 }
 
-function mapWikidataFieldValue(value, fieldConfig, mapEntity) {
-  if (!isWikidataAutosuggestType(fieldConfig?.type) || !Array.isArray(value)) return value
-  return value.map(mapEntity)
-}
-
-/** A field value as loaded from Strapi, in viewer shape (only Wikidata fields change). */
-export function normalizeOnlineFieldValueFromStrapi(value, fieldConfig) {
-  return mapWikidataFieldValue(value, fieldConfig, normalizeWikidataEntityFromStrapi)
-}
-
-/** Changed fields in the shape Strapi expects (only Wikidata fields change). */
-export function normalizeOnlineChangedFieldsForStrapi(changedFields = {}, fieldConfigs = {}) {
-  if (!isPlainObject(changedFields)) return {}
-
-  const normalizedFieldConfigs = isPlainObject(fieldConfigs) ? fieldConfigs : {}
-  const nextFields = {}
-  Object.entries(changedFields).forEach(([fieldKey, value]) => {
-    nextFields[fieldKey] = mapWikidataFieldValue(value, normalizedFieldConfigs[fieldKey], normalizeWikidataEntityForStrapi)
-  })
-  return nextFields
-}
-
-/** Keys of the Wikidata fields in `settings.fields` (these need `populate` in Strapi requests). */
+/** Keys of the Wikidata fields in `settings.fields` (for every component field: onlineFieldValues). */
 export function getWikidataAutosuggestFieldKeysFromSettings(settings = {}) {
   const fields = settings?.fields
   if (!isPlainObject(fields)) return []

@@ -30,7 +30,7 @@ Die App hat fünf Tabs:
    `Mit Beispieldaten arbeiten`.
 3. Im Tab `Editieren` ein Objekt in der Liste anklicken und rechts die Felder bearbeiten. Felder mit Listen
    oder Objekten (z. B. verlinkte Wikidata-Einträge oder Links) zeigen ihre Einträge als Kästchen mit Link;
-   bearbeiten lassen sie sich dort nicht (außer im Feldtyp `wikidata-autosuggest`).
+   bearbeiten lassen sie sich dort nicht (außer in den Feldtypen `wikidata-autosuggest` und `Datum`).
 4. Am Ende `JSON herunterladen` (oder `CSV herunterladen`). Die Datei heißt wie die geladene, mit dem
    Zusatz `-edited`; mit `Dateiname mit Timestamp` kommen Datum und Uhrzeit dazu.
 
@@ -206,7 +206,12 @@ Treffer werden nicht geladen; fassen Sie die Suche dann genauer oder wählen Sie
 - Je Feld: Typ, Beschriftung, Eingabehinweis, Hinweis, Feldbreite (33 / 50 / 100 %), Reihenfolge per
   Ziehen, ausblenden, schreibgeschützt.
 - Typen: `normal` (einzeilig), `Textfeld` (mehrzeilig), `Zahl`, `Ja/Nein`, `Kandidat` (ein Vorschlag, den
-  man in ein Ziel-Feld übernimmt), `Wikidata Autosuggest`.
+  man in ein Ziel-Feld übernimmt), `Wikidata Autosuggest`, `Datum`.
+- `Datum` ist ein Datumsblock mit drei Eingaben: `Datum (Anzeige)` – so, wie das Datum gezeigt wird (z. B.
+  „um 1850“) –, `frühestens` und `spätestens` für den Zeitraum, für den es steht. In der Liste erscheint die
+  Anzeige, ohne sie der Zeitraum. Online passt der Typ zu einer Strapi-Komponente mit den Textfeldern
+  `date_display`, `date_earliest` und `date_latest`; beim Hinzufügen aus dem Datenmodell den Typ `Datum`
+  selbst wählen. Details: [Konventionen](conventions.md#konfiguration-json).
 - Für die ganze Liste: welches Feld als Titel erscheint, die `Mark-as-edited Basis`, `Nur nicht-leere
   Felder anzeigen`, die Hierarchie-Felder und eine feste Reihenfolge der Kästen der ersten Ebene.
 - **Erst `Konfiguration anwenden` wirkt.** Entfernte Felder verschwinden dann auch aus den geladenen

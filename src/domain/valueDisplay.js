@@ -2,9 +2,11 @@
 //   Wikidata item  { id: 'Q1055', label: 'Hamburg' }           → "Hamburg" · Q1055, linked to Wikidata
 //   link           { url, label }                              → "label", linked to url
 //   sitelink       { language: 'de', title, url }              → "title" · de, linked to url
+//   date block     { date_display, date_earliest, date_latest } → "date_display", else "earliest–latest"
 // An entry needs a `label`, `title` or `name` (or at least a Wikidata id or URL); otherwise the
 // whole value stays JSON, so nothing is hidden.
 import { isPlainObject } from './objects'
+import { formatDateBlock, looksLikeDateBlock } from './dateBlock'
 
 const WIKIDATA_ID = /^Q\d+$/i
 const HTTP_URL = /^https?:\/\//i
@@ -30,6 +32,7 @@ function readUrl(entry) {
 }
 
 function describeObject(entry) {
+  if (looksLikeDateBlock(entry)) return { label: formatDateBlock(entry), detail: '', href: '' }
   const id = readWikidataId(entry)
   const url = readUrl(entry)
   const label = readLabel(entry) || id || url

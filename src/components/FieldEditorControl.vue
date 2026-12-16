@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import ViewerWikidataField from './ViewerWikidataField.vue'
+import DateBlockField from './DateBlockField.vue'
 
-// One field editor (input, textarea, checkbox or Wikidata field) from a field registry binding.
+// One field editor (input, textarea, checkbox, Wikidata field or date block) from a field registry binding.
 // With a prefill `proposal` the empty field shows that text as a proposal: typing changes and saves
 // it, the check button or Enter (Ctrl+Enter in a textarea) saves it unchanged, the x discards it.
 const props = defineProps({
@@ -17,9 +18,10 @@ const { t } = useAppConfigStore()
 
 const hasProposal = computed(() => Boolean(props.proposal))
 
-const editorComponent = computed(() =>
-  props.binding.component === 'ViewerWikidataField' ? ViewerWikidataField : props.binding.component,
-)
+// Bindings name their own components by string; native elements ('input', 'textarea') pass through.
+const OWN_COMPONENTS = { ViewerWikidataField, DateBlockField }
+
+const editorComponent = computed(() => OWN_COMPONENTS[props.binding.component] || props.binding.component)
 
 const editorProps = computed(() => {
   if (!hasProposal.value) return props.binding.componentProps

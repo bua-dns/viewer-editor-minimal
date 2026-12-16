@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12 - Date block field type
+
+- New field type `Datum` (`date` in the configuration) for every viewer: a date as it is shown
+  (`date_display`, e.g. "um 1850") plus the range it stands for (`date_earliest`, `date_latest`). The editor
+  shows three inputs; online it reads and writes the Strapi component with these three text fields.
+- Lists and the item title show the display date, or the range when there is none.
+- The list search now also finds the text of Wikidata items and date blocks (before, such values were not
+  searchable).
+- A date block written to CSV as JSON text becomes a block again when the configuration is applied; any other
+  text in a field switched to `Datum` becomes its display date.
+
 ## 2026-12 - Roomier edit tab: layout presets, scan stays in view
 
 - A deployment can choose how the edit tab is split while an item is selected: `"editLayout"` in the basic

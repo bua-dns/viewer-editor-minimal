@@ -9,7 +9,7 @@ import {
 } from '../services/strapiCollectionConfig'
 import { fetchRelationAttributeFromStrapi } from '../services/strapiDataModel'
 import { normalizeStrapiItem, resolveScanFieldFromSettings } from '../services/strapiApi'
-import { getWikidataAutosuggestFieldKeysFromSettings } from '../domain/wikidataEntityMapping'
+import { getPopulatedFieldKeysFromSettings } from '../domain/onlineFieldValues'
 import { normalizeUpdatedFieldValue } from '../fields/fieldRegistry'
 import { mergeOnlineSettings } from '../services/viewerSettingsLayout'
 import { VIEWER_SETTING_KEYS, useAppConfigStore } from '../stores/useAppConfigStore'
@@ -160,7 +160,7 @@ export function useSecondaryItems({ selectedItem, saveItem, confirmAction = (mes
       itemsPath: section.settings.itemsPath,
       relationAttribute,
       linkedTo,
-      populateFields: getWikidataAutosuggestFieldKeysFromSettings(section.settings),
+      populateFields: getPopulatedFieldKeysFromSettings(section.settings),
     })
   }
 

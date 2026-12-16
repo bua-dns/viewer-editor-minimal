@@ -139,7 +139,7 @@ describe('validateImportedConfigPayload', () => {
     const result = validateImportedConfigPayload({
       fields: {
         species: {
-          type: 'date',
+          type: 'datetime',
         },
       },
     })

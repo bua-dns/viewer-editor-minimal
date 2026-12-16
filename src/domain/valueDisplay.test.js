@@ -2,6 +2,13 @@ import { describe, expect, test } from 'vitest'
 import { describeComplexValue, toDisplayText } from './valueDisplay'
 
 describe('describeComplexValue', () => {
+  test('a date block shows its display date, else its range', () => {
+    expect(describeComplexValue({ date_display: 'um 1850', date_earliest: '1845', date_latest: '1855' })).toEqual([
+      { label: 'um 1850', detail: '', href: '' },
+    ])
+    expect(toDisplayText({ date_display: null, date_earliest: '1845', date_latest: '1855' })).toBe('1845–1855')
+  })
+
   test('Wikidata items link to Wikidata and show their id', () => {
     expect(describeComplexValue([{ id: 'q1055', label: 'Hamburg' }])).toEqual([
       { label: 'Hamburg', detail: 'Q1055', href: 'https://www.wikidata.org/wiki/Q1055' },

@@ -14,9 +14,9 @@ import {
 } from '../services/strapiApi'
 import { computeReplacementChangesForItem } from '../domain/replacementRules'
 import {
-  getWikidataAutosuggestFieldKeysFromSettings,
+  getPopulatedFieldKeysFromSettings,
   normalizeOnlineChangedFieldsForStrapi,
-} from '../domain/wikidataEntityMapping'
+} from '../domain/onlineFieldValues'
 import { findConflictingFields } from '../domain/onlineSaveConflicts'
 
 const ONLINE_META_KEY = '__onlineMeta'
@@ -161,7 +161,7 @@ async function trackOnlineReplacementUpdatesForRemainingItems({
 
   const settingsFields = settings?.fields && typeof settings.fields === 'object' ? settings.fields : {}
   const scanFieldKey = resolveScanFieldFromSettings(settings)
-  const populateFields = getWikidataAutosuggestFieldKeysFromSettings(settings)
+  const populateFields = getPopulatedFieldKeysFromSettings(settings)
   const skippedIds = new Set(loadedIds.map((id) => String(id)))
 
   let changedItemCount = 0
@@ -257,7 +257,7 @@ function describeCollectionForSave(collectionSettings) {
   return {
     fieldConfigs,
     scanFieldKey: resolveScanFieldFromSettings(collectionSettings),
-    wikidataFieldKeys: getWikidataAutosuggestFieldKeysFromSettings(collectionSettings),
+    populatedFieldKeys: getPopulatedFieldKeysFromSettings(collectionSettings),
     createKeyField: resolveCreateKeyFieldFromSettings(collectionSettings),
   }
 }
@@ -285,7 +285,7 @@ async function loadServerItem(context, entry, fieldKeys) {
     itemsPath: entry.itemsPath,
     token: context.token,
     id: entry.id,
-    populateFields: fieldKeys.filter((key) => collection.wikidataFieldKeys.includes(key)),
+    populateFields: fieldKeys.filter((key) => collection.populatedFieldKeys.includes(key)),
   })
   const knownFields = { ...Object.fromEntries(fieldKeys.map((key) => [key, {}])), ...collection.fieldConfigs }
   return normalizeStrapiItem(row, knownFields, entry.itemsPath, collection.scanFieldKey)

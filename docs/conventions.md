@@ -80,7 +80,7 @@ A.51-98-6-778,Cedrus atlantica,Georg August Schweinfurth,https://example.org/car
 - Das Feld `scan` ist für die Bildvorschau reserviert.
 - Für die automatische Vorschau sollte `scan` auf eine direkt ladbare Bild-URL zeigen (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`).
 - Das über `scanField` benannte Quellfeld ist damit ebenfalls reserviert und sollte nicht zusätzlich in `config.fields` konfiguriert werden.
-- Alle übrigen Felder können über die Konfiguration als `normal`, `text`, `integer`, `checkbox`, `candidate` oder `wikidata-autosuggest` typisiert werden.
+- Alle übrigen Felder können über die Konfiguration als `normal`, `text`, `integer`, `checkbox`, `candidate`, `wikidata-autosuggest` oder `date` typisiert werden.
 - Das globale Config-Feld `itemLabelField` kann auf einen vorhandenen Feldschlüssel zeigen und steuert dann die Item-Beschriftung in Karten-/Listenansicht.
 
 ## Konfiguration (JSON)
@@ -93,16 +93,22 @@ A.51-98-6-778,Cedrus atlantica,Georg August Schweinfurth,https://example.org/car
 - Optional pro Feld: `fieldWidth` mit `33%`, `50%` oder `100%` (Layout im Sidebar-Editor: 3/2/1 Felder pro Zeile).
 - Für Nicht-`wikidata-autosuggest`-Felder ist zusätzlich `readOnly` (Boolean) erlaubt.
 - Für alle Feldtypen ist optional `hidden` (Boolean) erlaubt: das Feld wird im Editor nicht angezeigt, bleibt aber in Daten und Config (z. B. als `prefillWith`-Quelle).
-- Für alle Feldtypen außer `checkbox` ist optional `prefillWith` (String) erlaubt:
+- Für alle Feldtypen außer `checkbox` und `date` ist optional `prefillWith` (String) erlaubt:
   - muss auf ein vorhandenes Feld in `config.fields` vom Typ `normal` verweisen
   - `wikidata-autosuggest`: der Wert wird beim Öffnen eines Items in die Suche übernommen; die automatische Suche startet nur, wenn im Feld noch keine Entity ausgewählt ist
   - alle anderen Typen: ist das Feld leer, zeigt es den Wert grau und kursiv als Vorschlag; gespeichert wird erst, wenn der Vorschlag mit dem Haken rechts im Feld (oder Enter, im Textfeld Strg+Enter) übernommen oder bearbeitet wird
   - das x rechts im Feld verwirft einen Vorschlag bzw. einen vorbefüllten Wikidata-Suchbegriff (bis zum nächsten Öffnen des Items)
   - ältere Configs mit `autosuggest.prefillWith` werden weiter gelesen und beim Laden nach `prefillWith` verschoben
 - Für `wikidata-autosuggest` ist `readOnly` nicht erlaubt; stattdessen ist optional `autosuggest` als pass-through Objekt vorgesehen.
+- `date` (Datumsblock) speichert ein Objekt mit drei Texten, genau die Form der gleichnamigen Strapi-Komponente:
+  - `{ "date_display": "um 1850", "date_earliest": "1845", "date_latest": "1855" }` – das Datum, wie es angezeigt wird, und der Zeitraum, für den es steht
+  - nicht gesetzte Teile sind `null`; ein ganz leerer Block ist `null` (online wird die Komponente damit entfernt)
+  - in Strapi müssen die drei Attribute der Komponente Textfelder sein und genau so heißen; das Feld der Collection ist eine nicht wiederholbare Komponente
+  - in Listen und als Titel erscheint `date_display`, ohne diesen Wert `date_earliest–date_latest`
+  - im CSV steht der Block als JSON-Text; beim Anwenden der Konfiguration wird dieser Text wieder zum Block, jeder andere Text wird zu `date_display`
 - Für `candidate` ist zusätzlich ein Objekt `candidate` erforderlich:
   - `candidate.targetField` (Pflicht, String): muss auf ein vorhandenes Feld zeigen, darf nicht auf sich selbst und nicht auf ein weiteres `candidate`-Feld zeigen.
-  - erlaubte Zieltypen: `normal`, `text`, `integer`, `checkbox`, `wikidata-autosuggest`.
+  - erlaubte Zieltypen: `normal`, `text`, `integer`, `checkbox`, `wikidata-autosuggest` (nicht `date`).
   - `candidate.inputType` (optional): `normal` (Default) oder `text`.
   - der Candidate-Wert selbst bleibt ein String-Feld und wird beim Übernehmen in den Zieltyp normalisiert.
   - bei Zieltyp `wikidata-autosuggest` wird der Wert als Such-Query vorbefüllt und die Suche sofort gestartet (ohne Auto-Selektion).
