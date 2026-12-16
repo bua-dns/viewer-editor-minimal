@@ -389,7 +389,7 @@ function onRemoveHierarchyField(index) {
       <div class="user-config-label-row">
         <strong>{{ t('itemListLabelFieldLabel', 'Liste: Label-Feld') }}</strong>
         <select :value="itemLabelField" @change="onItemLabelFieldChange">
-          <option value="">{{ t('itemListLabelFieldDefault', 'Standard (Nummer / inventory_number)') }}</option>
+          <option value="">{{ t('itemListLabelFieldDefault', 'Standard (erstes Textfeld)') }}</option>
           <option v-for="fieldKey in itemLabelFieldOptions" :key="fieldKey" :value="fieldKey">{{ fieldKey }}</option>
         </select>
       </div>

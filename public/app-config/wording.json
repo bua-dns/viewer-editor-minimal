@@ -780,8 +780,8 @@
     "en": "List: label field"
   },
   "itemListLabelFieldDefault": {
-    "de": "Standard (Nummer / inventory_number)",
-    "en": "Default (number / inventory_number)"
+    "de": "Standard (erstes Textfeld)",
+    "en": "Default (first text field)"
   },
   "markAsEditedBasisLabel": {
     "de": "Liste: Mark-as-edited Basis",

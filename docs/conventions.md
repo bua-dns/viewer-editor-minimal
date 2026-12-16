@@ -81,7 +81,7 @@ A.51-98-6-778,Cedrus atlantica,Georg August Schweinfurth,https://example.org/car
 - Für die automatische Vorschau sollte `scan` auf eine direkt ladbare Bild-URL zeigen (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`).
 - Das über `scanField` benannte Quellfeld ist damit ebenfalls reserviert und sollte nicht zusätzlich in `config.fields` konfiguriert werden.
 - Alle übrigen Felder können über die Konfiguration als `normal`, `text`, `integer`, `checkbox`, `candidate`, `wikidata-autosuggest` oder `date` typisiert werden.
-- Das globale Config-Feld `itemLabelField` kann auf einen vorhandenen Feldschlüssel zeigen und steuert dann die Item-Beschriftung in Karten-/Listenansicht.
+- Das globale Config-Feld `itemLabelField` kann auf einen vorhandenen Feldschlüssel zeigen und steuert dann die Item-Beschriftung in Karten-/Listenansicht. Ohne Wert gilt das erste Textfeld (Typ `normal`) in Feldreihenfolge.
 
 ## Konfiguration (JSON)
 

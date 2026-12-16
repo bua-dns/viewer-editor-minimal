@@ -6,6 +6,8 @@
   `Kopieren fehlgeschlagen`, and nothing is marked as copied. Before, nothing happened and the value
   could look copied.
 - A plugin whose setup fails part way no longer leaves its formats, derived values or texts behind.
+- Without a configured list label, list cards now show the first text field instead of a field called
+  `inventory_number` (which only one data set had). The option reads `Standard (erstes Textfeld)`.
 
 ## 2026-12 - Review fixes: copied values online, date check, Wikidata check
 

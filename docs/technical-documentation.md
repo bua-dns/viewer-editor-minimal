@@ -417,6 +417,8 @@ nie umgekehrt; `domain/` nutzt nur `fields/`.
 - `derivationRules.js` - reine Logik der Ableitungsregeln: Normalisieren, Regel je Quell-Collection,
   Validierung, Zielwerte (Kopie, Präfix, fester Wert) und Relation (`connect`)
 - `hierarchyConfig.js` - reine Hierarchie-Helfer: Feldlisten normalisieren, Hierarchie-Felder aus Settings auflösen, Level-1-/Level-2-Optionen aus Items zählen
+- `itemCaption.js` - `resolveCaptionFieldKey`: aus welchem Feld die Listenkarten ihre Beschriftung nehmen
+  (`itemLabelField`, sonst das erste Textfeld)
 - `itemProgress.js` - `countItemProgress`: Zahl der bearbeiteten und ausgesetzten Objekte über alle
   geladenen Objekte (nicht die gefilterte Liste) für die Anzeige in der Kopfzeile; nimmt die schon
   bekannte Menge der bearbeiteten Indizes (`editedItemIndexSet`), statt die Items erneut zu lesen
@@ -889,7 +891,8 @@ Zusätzlich können Felder manuell angelegt und wieder entfernt werden.
 
 ### 7.2 Globale Optionen
 
-- `itemLabelField` - Feldschlüssel für das Item-Label in Karten-/Listenansicht (sonst Fallback);
+- `itemLabelField` - Feldschlüssel für das Item-Label in Karten-/Listenansicht; ohne Wert das erste
+  Textfeld (Typ `normal`) in Feldreihenfolge (`resolveCaptionFieldKey`, Store: `appliedCaptionFieldKey`);
   beeinflusst zusätzlich die Suchsortierung (siehe [6.4](#64-sortierung-von-filteredviewitems)).
 - `markAsEditedBasis` - Feldschlüssel, dessen Inhalt den **Bearbeitungsstand** eines Items definiert:
   - Ein Item gilt als "bearbeitet", sobald dieses Feld einen nicht-leeren Wert hat

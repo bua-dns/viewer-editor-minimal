@@ -7,6 +7,7 @@ import {
   supportsPrefill,
 } from '../fields/fieldRegistry'
 import { isPlainObject } from '../domain/objects'
+import { resolveCaptionFieldKey } from '../domain/itemCaption'
 import { resolveFirstLevelStaticList, resolveHierarchyFieldsFromSettings } from '../domain/hierarchyConfig'
 
 const EXCLUDED_CONFIG_FIELD_KEYS = new Set(['scan', 'suspendEditing', '__onlineMeta'])
@@ -215,6 +216,11 @@ function createUserConfigState() {
 
   const sortedConfigFieldEntries = computed(() =>
     Object.entries(userConfigFields.value).sort((a, b) => (a[1].order || 0) - (b[1].order || 0)),
+  )
+
+  // The field list cards take their caption from: itemLabelField, else the first text field.
+  const appliedCaptionFieldKey = computed(() =>
+    resolveCaptionFieldKey(appliedUserConfigFields.value, appliedItemLabelField.value),
   )
 
   function setAppliedMarkAsEditedBasis(fieldKey) {
@@ -580,6 +586,7 @@ function createUserConfigState() {
     appliedUserConfigFields,
     itemLabelField,
     appliedItemLabelField,
+    appliedCaptionFieldKey,
     markAsEditedBasis,
     appliedMarkAsEditedBasis,
     editedItemsFirst,
