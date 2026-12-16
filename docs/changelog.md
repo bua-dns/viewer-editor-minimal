@@ -8,6 +8,8 @@
 - A plugin whose setup fails part way no longer leaves its formats, derived values or texts behind.
 - Without a configured list label, list cards now show the first text field instead of a field called
   `inventory_number` (which only one data set had). The option reads `Standard (erstes Textfeld)`.
+- `Änderungen speichern` counts while it saves more than one item (`Speichert... 12 / 340`), so a long
+  save after a replacements run shows that it is moving.
 
 ## 2026-12 - Review fixes: copied values online, date check, Wikidata check
 

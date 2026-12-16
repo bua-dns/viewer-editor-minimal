@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useAppConfigStore } from '../stores/useAppConfigStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useConnectionProfileStore } from '../stores/useConnectionProfileStore'
@@ -14,6 +14,8 @@ const props = defineProps({
   hasPendingOnlineUpdates: { type: Boolean, default: false },
   pendingOnlineUpdateCount: { type: Number, default: 0 },
   saveStatus: { type: String, default: 'idle' },
+  // { done, total } of the running save (useOnlineUpdatesStore.saveProgress).
+  saveProgress: { type: Object, default: () => ({ done: 0, total: 0 }) },
   saveError: { type: String, default: '' },
 })
 
@@ -93,6 +95,15 @@ function closeLoginModal() {
   loginError.value = ''
 }
 
+// One item saves fast; from two on the button counts, so a long collection save shows it is moving.
+const savingLabel = computed(() => {
+  const { done, total } = props.saveProgress
+  if (total < 2) return t('onlineSavePending', 'Saving...')
+  return t('onlineSaveProgress', 'Saving... {done} / {total}')
+    .replaceAll('{done}', String(done))
+    .replaceAll('{total}', String(total))
+})
+
 watch(
   () => props.saveStatus,
   (nextSaveStatus) => {
@@ -164,7 +175,7 @@ onBeforeUnmount(() => {
         >
           {{
             props.saveStatus === 'saving'
-              ? t('onlineSavePending', 'Saving...')
+              ? savingLabel
               : props.saveStatus === 'success'
                 ? t('onlineSaveSuccess', 'Saved')
                 : t('onlineSaveButton', 'Save changes')

@@ -125,6 +125,7 @@ Konfiguration wieder mit.
    Items`).
 5. Speichern:
    - `Änderungen speichern` schreibt alle Änderungen und geänderte Ersetzungsregeln in die Datenbank;
+     bei mehr als einem Objekt zählt der Knopf dabei mit (`Speichert... 12 / 340`);
    - `Item speichern` im Kopf des Bearbeitungsbereichs speichert nur das gerade offene Objekt.
 
 Die Anmeldung gilt für die Datenbank, bei der Sie sich angemeldet haben. Speichern Sie ein Profil mit einer

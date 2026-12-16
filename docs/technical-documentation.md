@@ -483,7 +483,7 @@ der Aufrufer. So lassen sie sich ohne den Zustand anderer Stores testen und aufr
 - `useDerivationRulesStore.js` - Ableitungsregeln (`viewer-setting.mappings`) der geöffneten Datenquelle
   und Speichern einer Regel
 - `useOnlineUpdatesStore.js` - Delta-Tracking für Updates, Draft-Creates und Ersetzungsläufe über die
-  gesamte Collection, Save-Orchestrator, Save-Status
+  gesamte Collection, Save-Orchestrator, Save-Status und Fortschritt (`saveProgress`)
 
 ### Feldtypen (`src/fields/`)
 
@@ -1568,7 +1568,9 @@ Strapi-Instanz.
 
 - Änderungen werden als Feld-Deltas gegen den Snapshot verfolgt (`useOnlineUpdatesStore`); ein
   Rücksetzen auf den Ursprungswert entfernt das Delta wieder.
-- Gespeichert wird sequenziell über `updateCollectionItemInStrapi(...)`:
+- Gespeichert wird sequenziell (`saveProgress` = `{ done, total }` zählt gespeicherte und gescheiterte
+  Einträge mit; `OnlineAccessPanel` zeigt ab zwei Einträgen `onlineSaveProgress`) über
+  `updateCollectionItemInStrapi(...)`:
   `PUT <itemsPath>/<documentId>` mit `{ data: <changedFields> }`, gebaut über
   `buildStrapiUpdatePayload(...)`; Wikidata- und Datumsfelder werden dabei über
   `normalizeOnlineChangedFieldsForStrapi(...)` in die Strapi-Komponentenform gebracht.

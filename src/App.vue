@@ -118,6 +118,7 @@ const {
 const {
   pendingUpdateCount,
   saveStatus: onlineSaveStatus,
+  saveProgress: onlineSaveProgress,
   lastSaveError: onlineSaveError,
   clearSaveFeedback,
   trackOnlineDraftCreate,
@@ -681,6 +682,7 @@ const { isOnlineItemsLoading } = onlineSession
           :has-pending-online-updates="hasPendingOnlineChanges"
           :pending-online-update-count="pendingUpdateCount"
           :save-status="onlineSaveStatus"
+          :save-progress="onlineSaveProgress"
           :save-error="onlineSaveError"
           @open-connection-tab="openDatabaseConnectionTab"
           @save-online-updates="onSaveOnlineChanges"

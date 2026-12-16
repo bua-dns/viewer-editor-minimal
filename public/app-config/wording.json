@@ -255,6 +255,10 @@
     "de": "Speichert...",
     "en": "Saving..."
   },
+  "onlineSaveProgress": {
+    "de": "Speichert... {done} / {total}",
+    "en": "Saving... {done} / {total}"
+  },
   "onlineSaveSuccess": {
     "de": "Gespeichert",
     "en": "Saved"
