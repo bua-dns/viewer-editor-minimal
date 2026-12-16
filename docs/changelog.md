@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12 - Layout presets for the edit tab
+
+- A deployment can choose how the edit tab is split while an item is selected: `"editLayout"` in the basic
+  config. `standard` (the default) keeps today's layout. `wide-editor` gives the editor more room
+  (list : editor = 1 : 2.5 at every width), shows one larger card in the list instead of two, and puts the
+  first-level categories in two columns. The `Einstellungen` tab shows the value under `Grundkonfiguration`.
+- The FU Xylothek index cards use `wide-editor`.
+
 ## 2026-12 - Plugins for project-specific features
 
 - Features that only one project needs can now come as a plugin from a separate repo

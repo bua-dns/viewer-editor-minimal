@@ -457,6 +457,7 @@ async function onCheckDataModel() {
       <div><dt>{{ t('appSettingsPrimaryColorField', 'Primary color') }}</dt><dd>{{ basicConfig.primaryColor }}</dd></div>
       <div><dt>{{ t('appSettingsDataInspectionModeField', 'Data inspection mode') }}</dt><dd>{{ basicConfig.dataInspectionMode }}</dd></div>
       <div><dt>{{ t('appSettingsDeriveItemsField', 'Derive items') }}</dt><dd>{{ basicConfig.deriveItems }}</dd></div>
+      <div><dt>{{ t('appSettingsEditLayoutField', 'Edit layout') }}</dt><dd>{{ basicConfig.editLayout }}</dd></div>
     </dl>
 
     <div class="connection-actions">

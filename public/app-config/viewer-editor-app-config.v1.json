@@ -6,5 +6,6 @@
   "languageMode": "multi",
   "primaryColor": "#1f7a8c",
   "dataInspectionMode": false,
-  "deriveItems": false
+  "deriveItems": false,
+  "editLayout": "standard"
 }

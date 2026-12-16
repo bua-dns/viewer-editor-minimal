@@ -147,6 +147,22 @@
   }
 }
 
+// editLayout "wide-editor" (basic config): narrow list beside a wide editor, one larger card,
+// the level-1 boxes (drawers) in two columns. Below 769px every layout stacks the same way.
+@media (min-width: 769px) {
+  .content-grid.layout-wide-editor.content-grid-selected:not(.content-grid-extended) {
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.5fr);
+  }
+
+  .content-grid.layout-wide-editor.content-grid-selected .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .content-grid.layout-wide-editor.content-grid-selected .hierarchy-level1-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .content-grid.content-grid-selected.content-grid-extended {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:

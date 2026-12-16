@@ -167,7 +167,9 @@ Prüfen Sie das Feld und speichern Sie noch einmal, wenn Ihr Wert gelten soll; d
   das als `Mark-as-edited Basis` gewählt ist.
 - **Blättern:** Mit Vor/Zurück im Bearbeitungsbereich wechseln Sie durch die (gefilterte) Liste.
 - **Scan ansehen:** Klick auf das Bild öffnet die Großansicht, dort gibt es `Vollbild`.
-- **Breiter bearbeiten:** `Volle Breite` vergrößert den Bearbeitungsbereich.
+- **Breiter bearbeiten:** `Volle Breite` vergrößert den Bearbeitungsbereich. Eine Installation kann
+  den Bearbeitungsbereich auch dauerhaft breiter stellen (Grundkonfiguration `"editLayout": "wide-editor"`):
+  Die Liste links zeigt dann eine größere Karte statt zwei und die Kategorien in zwei Spalten.
 - **Zurückstellen:** `Bearbeitung aussetzen` markiert ein Objekt, um es später zu bearbeiten; es wandert
   in der Liste nach hinten.
 - **Bearbeitet-Markierung:** Ist in der Konfiguration ein Feld als `Mark-as-edited Basis` gewählt, gelten

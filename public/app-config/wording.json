@@ -1183,6 +1183,10 @@
     "de": "Items ableiten",
     "en": "Derive items"
   },
+  "appSettingsEditLayoutField": {
+    "de": "Layout beim Bearbeiten",
+    "en": "Edit layout"
+  },
   "deriveItemButton": {
     "de": "Item ableiten",
     "en": "Derive item"

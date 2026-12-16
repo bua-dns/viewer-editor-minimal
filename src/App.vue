@@ -91,6 +91,7 @@ const {
   setDataSourceViewerSettings,
   clearDataSourceViewerSettings,
   isDeriveItemsEnabled,
+  editLayout,
   primaryCollection,
   secondaryCollections,
 } = useAppConfigStore()
@@ -711,7 +712,7 @@ const { isOnlineItemsLoading } = onlineSession
       <main class="tab-content">
         <section v-if="activeTab === 'edit'" id="panel-edit" class="content-grid tab-sheet-panel" role="tabpanel"
           aria-labelledby="tab-edit"
-          :class="{ 'content-grid-selected': !!selectedRawItem, 'content-grid-extended': !!selectedRawItem && isExtendedEditMode }">
+          :class="[`layout-${editLayout}`, { 'content-grid-selected': !!selectedRawItem, 'content-grid-extended': !!selectedRawItem && isExtendedEditMode }]">
           <ListPanel v-if="!isExtendedEditMode" v-bind="listPanelSharedProps" :render-header="false"
             :render-body="true" :hierarchy-fields="hierarchicalFields"
             :hierarchy-level1-options="hierarchyLevel1Options" :hierarchy-loading="isOnlineItemsLoading"

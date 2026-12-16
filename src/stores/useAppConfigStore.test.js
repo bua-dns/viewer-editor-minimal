@@ -288,6 +288,7 @@ describe('useAppConfigStore basic config', () => {
         primaryColor: '#222222',
         dataInspectionMode: true,
         deriveItems: true,
+        editLayout: 'wide-editor',
       }),
     )
 
@@ -300,6 +301,7 @@ describe('useAppConfigStore basic config', () => {
       primaryColor: '#222222',
       dataInspectionMode: true,
       deriveItems: true,
+      editLayout: 'wide-editor',
     })
     // Exporting does not change the basic config in effect.
     expect(store.primaryColor.value).toBe('#111111')
@@ -314,6 +316,24 @@ describe('useAppConfigStore basic config', () => {
 
     expect(globalThis.localStorage.getItem('viewerEditor.appConfig.v1')).toBe(null)
     expect(store.primaryColor.value).toBe('#123456')
+  })
+})
+
+describe('useAppConfigStore edit layout', () => {
+  afterEach(() => {
+    useAppConfigStore().applyBasicConfig({})
+  })
+
+  test('keeps the standard layout unless a known preset is named', () => {
+    expect(normalizeBasicConfig({}).editLayout).toBe('standard')
+    expect(normalizeBasicConfig({ editLayout: 'unknown' }).editLayout).toBe('standard')
+    expect(normalizeBasicConfig({ editLayout: ' wide-editor ' }).editLayout).toBe('wide-editor')
+  })
+
+  test('exposes the preset of the basic config in effect', () => {
+    const store = useAppConfigStore()
+    store.applyBasicConfig({ editLayout: 'wide-editor' })
+    expect(store.editLayout.value).toBe('wide-editor')
   })
 })
 
