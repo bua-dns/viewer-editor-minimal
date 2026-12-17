@@ -1,5 +1,6 @@
 _INTERN/
 _planning/
+sample-data/
 
 # dependencies
 node_modules/

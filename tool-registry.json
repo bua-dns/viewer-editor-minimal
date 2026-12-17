@@ -41,7 +41,7 @@
     "result": "pass"
   },
   "created": "2026-11-25",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "sessions": [
     {
       "date": "2026-11-25",
@@ -142,6 +142,12 @@
       "branch": "session/2026-12-16-review-quick-fixes",
       "kind": "fixes",
       "summary": "Review fixes F4, F5, F8, F10: a failed plugin setup leaves nothing behind, refused clipboard copies are reported, list captions fall back to the first text field, multi-item saves show their progress."
+    },
+    {
+      "date": "2026-12-17",
+      "branch": "session/2026-12-17-housekeeping",
+      "kind": "other",
+      "summary": "Housekeeping: left-overs re-checked against the code, finished plugin plan and superseded review removed, build output cleared, sample-data/ ignored"
     }
   ],
   "categories": [
