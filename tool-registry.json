@@ -24,7 +24,7 @@
     "docs/changelog.md"
   ],
   "openItems": [
-    "Review 2026-12-16 suite: open F6, F7, F9, F11, F12, all low (type checks outside the field registry, ListItems props, wording of validation errors, component tests, 4 moderate dev-only audit advisories)",
+    "Review 2026-12-17 suite: F1 suspended (copied derived values online, plugin-only; decide before a plugin project goes online); open low: F2 type checks outside the field registry, F4 wording of validation errors, F5 component tests, F6 dev-only audit advisories",
     "Check the three Wikidata components (suggestion labels, config editor) by hand after the prioritize-rule move",
     "Test the online flow against a real Strapi instance (never done); online data is not checked against Wikidata",
     "Decide whether to add a 'show only configured fields' setting (unconfigured item keys currently render as raw JSON)",
@@ -37,11 +37,11 @@
     "Date block field type (date): run the data-model check and load/edit/save on a real Strapi collection"
   ],
   "health": {
-    "date": "2026-12-16",
+    "date": "2026-12-18",
     "result": "pass"
   },
   "created": "2026-11-25",
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "sessions": [
     {
       "date": "2026-11-25",
@@ -148,6 +148,12 @@
       "branch": "session/2026-12-17-housekeeping",
       "kind": "other",
       "summary": "Housekeeping: left-overs re-checked against the code, finished plugin plan and superseded review removed, build output cleared, sample-data/ ignored"
+    },
+    {
+      "date": "2026-12-18",
+      "branch": "session/2026-12-18-listitems-props",
+      "kind": "fixes",
+      "summary": "ListPanel passes the shared ListItems props once (review F3), with a new ListPanel test; review F1 suspended as plugin-only"
     }
   ],
   "categories": [
