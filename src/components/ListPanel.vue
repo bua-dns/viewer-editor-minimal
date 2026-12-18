@@ -201,6 +201,31 @@ function onListImageFailed(uid) {
   emit('list-image-failed', uid)
 }
 
+// What every list view (flat list, hierarchy group, search results) passes to ListItems; each call
+// adds only its items and, where needed, resetKey, listClass and resolveItemLocation.
+const listItemsProps = computed(() => ({
+  rawItems: props.rawItems,
+  asCards: props.hasScanField,
+  selectedViewItem: props.selectedViewItem,
+  hasData: props.hasData,
+  suspendedItemIndices: props.suspendedItemIndices,
+  itemCaptionFieldKey: props.itemCaptionFieldKey,
+  markAsEditedBasisField: props.markAsEditedBasisField,
+  editedItemIconLabel: props.editedItemIconLabel,
+  suspendEditingLabel: props.suspendEditingLabel,
+  scanPreviewAlt: props.scanPreviewAlt,
+  scanUnavailableLabel: props.scanUnavailableLabel,
+  newItemFallbackLabel: props.newItemFallbackLabel,
+  looksLikeImageUrl: props.looksLikeImageUrl,
+  hasListImageFailed: props.hasListImageFailed,
+}))
+
+const listItemsListeners = {
+  'select-item': onSelectItem,
+  'list-image-failed': onListImageFailed,
+  'toggle-suspend-editing': (payload) => emit('toggle-suspend-editing', payload),
+}
+
 function onSearchInput(event) {
   emit('update:search-query', event.target.value)
 }
@@ -421,25 +446,10 @@ function resolveItemLocation(rawItem) {
               <ListItems
                 v-else
                 :items="props.filteredViewItems"
-                :as-cards="props.hasScanField"
                 :reset-key="props.searchQuery"
                 :resolve-item-location="resolveItemLocation"
-                :raw-items="props.rawItems"
-                :selected-view-item="props.selectedViewItem"
-                :has-data="props.hasData"
-                :suspended-item-indices="props.suspendedItemIndices"
-                :item-caption-field-key="props.itemCaptionFieldKey"
-                :mark-as-edited-basis-field="props.markAsEditedBasisField"
-                :edited-item-icon-label="props.editedItemIconLabel"
-                :suspend-editing-label="props.suspendEditingLabel"
-                :scan-preview-alt="props.scanPreviewAlt"
-                :scan-unavailable-label="props.scanUnavailableLabel"
-                :new-item-fallback-label="props.newItemFallbackLabel"
-                :looks-like-image-url="props.looksLikeImageUrl"
-                :has-list-image-failed="props.hasListImageFailed"
-                @select-item="onSelectItem"
-                @list-image-failed="onListImageFailed"
-                @toggle-suspend-editing="emit('toggle-suspend-editing', $event)"
+                v-bind="listItemsProps"
+                v-on="listItemsListeners"
               />
             </template>
           </section>
@@ -472,24 +482,9 @@ function resolveItemLocation(rawItem) {
               <ListItems
                 v-if="isHierarchyLevel2Expanded(group.value)"
                 :items="group.items"
-                :as-cards="props.hasScanField"
                 list-class="hierarchy-group-items"
-                :raw-items="props.rawItems"
-                :selected-view-item="props.selectedViewItem"
-                :has-data="props.hasData"
-                :suspended-item-indices="props.suspendedItemIndices"
-                :item-caption-field-key="props.itemCaptionFieldKey"
-                :mark-as-edited-basis-field="props.markAsEditedBasisField"
-                :edited-item-icon-label="props.editedItemIconLabel"
-                :suspend-editing-label="props.suspendEditingLabel"
-                :scan-preview-alt="props.scanPreviewAlt"
-                :scan-unavailable-label="props.scanUnavailableLabel"
-                :new-item-fallback-label="props.newItemFallbackLabel"
-                :looks-like-image-url="props.looksLikeImageUrl"
-                :has-list-image-failed="props.hasListImageFailed"
-                @select-item="onSelectItem"
-                @list-image-failed="onListImageFailed"
-                @toggle-suspend-editing="emit('toggle-suspend-editing', $event)"
+                v-bind="listItemsProps"
+                v-on="listItemsListeners"
               />
             </section>
           </template>
@@ -500,24 +495,9 @@ function resolveItemLocation(rawItem) {
       <ListItems
         v-else
         :items="props.filteredViewItems"
-        :as-cards="props.hasScanField"
         :reset-key="props.searchQuery"
-        :raw-items="props.rawItems"
-        :selected-view-item="props.selectedViewItem"
-        :has-data="props.hasData"
-        :suspended-item-indices="props.suspendedItemIndices"
-        :item-caption-field-key="props.itemCaptionFieldKey"
-        :mark-as-edited-basis-field="props.markAsEditedBasisField"
-        :edited-item-icon-label="props.editedItemIconLabel"
-        :suspend-editing-label="props.suspendEditingLabel"
-        :scan-preview-alt="props.scanPreviewAlt"
-        :scan-unavailable-label="props.scanUnavailableLabel"
-        :new-item-fallback-label="props.newItemFallbackLabel"
-        :looks-like-image-url="props.looksLikeImageUrl"
-        :has-list-image-failed="props.hasListImageFailed"
-        @select-item="onSelectItem"
-        @list-image-failed="onListImageFailed"
-        @toggle-suspend-editing="emit('toggle-suspend-editing', $event)"
+        v-bind="listItemsProps"
+        v-on="listItemsListeners"
       />
     </template>
   </section>
