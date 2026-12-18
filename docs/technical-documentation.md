@@ -2150,10 +2150,11 @@ Formularzustand, nicht über Layout-Klassen:
 `node` mit injizierten Abhängigkeiten (`useHierarchyNavigation`, `useOnlineSession`, `useConfigApply`,
 `useItemEditing`; `useStickyHeaderMetrics` in `jsdom`). Komponenten werden in `jsdom` montiert, wo es neben
 ihnen eine `*.test.js` gibt (u. a. `AppTabs`, `ItemSidebar`, `ConfigurationPanel`, `OnlineAccessPanel`,
-`DerivedValuesPanel`, `DateBlockField`); `ConfirmDiscardModal` über `usePendingOnlineChangesGuard.test.js`.
+`DerivedValuesPanel`, `DateBlockField`; `ListPanel` nur die Übergabe an `ListItems` je Listenansicht);
+`ConfirmDiscardModal` über `usePendingOnlineChangesGuard.test.js`.
 
 **Nicht getestet:** Komponenten ohne eigene `*.test.js`, darunter `DatabaseConnectionPanel`,
-`WikidataAutosuggestInput`, `ListPanel`/`ListItems` und `UserConfigPanel`; damit u. a. der Auswahlabbruch und
+`WikidataAutosuggestInput`, `ListItems` und `UserConfigPanel` (dazu die Hierarchie-Bedienung in `ListPanel`); damit u. a. der Auswahlabbruch und
 `missingData` im Wikidata-Feld ([Kapitel 13](#13-wikidata-autosuggest)), Drag-and-Drop im Tab
 `Konfiguration` und das Layout (Sticky-Stack, Container Queries), die Plugin-Importknöpfe in
 `DataTransferControls.vue` (der Importweg dahinter ist in `useImportFormatImport.test.js`, der Einfüge-Dialog in
